@@ -9,7 +9,7 @@
       "default": {
         "pods": {},
         "deployments": {
-          "web": { "name": "web", "namespace": "default", "image": "nginx:latest", "replicas": 3, "readyReplicas": 3, "labels": { "app": "web" }, "createdAt": 0 }
+          "web": { "name": "web", "namespace": "default", "image": "nginx:latest", "replicas": 3, "selector": { "app": "web" }, "labels": { "app": "web" }, "strategy": "RollingUpdate" }
         },
         "replicasets": {},
         "services": {},

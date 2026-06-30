@@ -9,11 +9,11 @@
       "default": {
         "pods": {},
         "deployments": {
-          "legacy": { "name": "legacy", "namespace": "default", "image": "httpd:2.4", "replicas": 2, "readyReplicas": 2, "labels": { "app": "legacy" }, "createdAt": 0 }
+          "legacy": { "name": "legacy", "namespace": "default", "image": "httpd:2.4", "replicas": 2, "selector": { "app": "legacy" }, "labels": { "app": "legacy" }, "strategy": "RollingUpdate" }
         },
         "replicasets": {},
         "services": {
-          "legacy": { "name": "legacy", "namespace": "default", "type": "ClusterIP", "port": 80, "targetPort": 80, "selector": { "app": "legacy" }, "createdAt": 0 }
+          "legacy": { "name": "legacy", "namespace": "default", "type": "ClusterIP", "port": 80, "targetPort": 80, "selector": { "app": "legacy" }, "labels": { "app": "legacy" } }
         },
         "configmaps": {},
         "secrets": {},

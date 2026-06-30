@@ -9,7 +9,7 @@
       "default": {
         "pods": {},
         "deployments": {
-          "web": { "name": "web", "namespace": "default", "image": "nginx:latest", "replicas": 1, "readyReplicas": 1, "labels": { "app": "web" }, "createdAt": 0 }
+          "web": { "name": "web", "namespace": "default", "image": "nginx:latest", "replicas": 1, "selector": { "app": "web" }, "labels": { "app": "web" }, "strategy": "RollingUpdate" }
         },
         "replicasets": {},
         "services": {},
@@ -23,7 +23,7 @@
     "time": 0
   },
   "objectives": [
-    { "description": "Service 'web' exists in default namespace", "check": { "type": "serviceExists", "namespace": "default", "name": "web" } }
+    { "description": "Service 'web' exists in default namespace", "check": { "type": "serviceExists", "namespace": "default", "name": "web", "serviceType": "ClusterIP" } }
   ],
   "hints": [
     "Use kubectl expose to create a service from a deployment",
