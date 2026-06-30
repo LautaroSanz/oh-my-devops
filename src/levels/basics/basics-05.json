@@ -1,0 +1,26 @@
+{
+  "id": "basics-05",
+  "title": "Multi-Namespace",
+  "description": "Create a namespace called 'staging', then run a pod named 'app' with image 'python:3.11' in the 'staging' namespace.",
+  "category": "basics",
+  "difficulty": 2,
+  "initialState": {
+    "namespaces": {
+      "default": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} }
+    },
+    "currentNamespace": "default",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "Namespace 'staging' exists", "check": { "type": "namespaceExists", "name": "staging" } },
+    { "description": "Pod 'app' is running in 'staging'", "check": { "type": "podStatus", "namespace": "staging", "name": "app", "status": "Running", "image": "python:3.11" } }
+  ],
+  "hints": [
+    "Create the namespace first: kubectl create namespace staging",
+    "Run the pod in staging: kubectl run app --image=python:3.11 -n staging"
+  ],
+  "maxCommands": 5,
+  "unlocks": ["workloads-01"],
+  "concepts": ["namespaces", "cross-namespace", "-n flag"]
+}
