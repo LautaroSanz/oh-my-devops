@@ -1,6 +1,5 @@
 <script lang="ts">
   import { currentPods, currentDeployments, currentServices, currentNamespace } from '../lib/stores/cluster'
-  import type { Pod } from '../lib/engine/resources'
 
   function statusColor(status: string): string {
     switch (status) {
@@ -156,7 +155,7 @@
   }
 
   .svc-icon {
-    color: '#a6e3a1';
+    color: #a6e3a1;
   }
 
   .status-icon {

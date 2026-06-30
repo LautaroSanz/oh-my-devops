@@ -156,7 +156,7 @@
   }
 
   .objective.done {
-    color: '#a6e3a1';
+    color: #a6e3a1;
   }
 
   .check {
@@ -166,7 +166,7 @@
   }
 
   .objective.done .check {
-    color: '#a6e3a1';
+    color: #a6e3a1;
   }
 
   .obj-text {
@@ -205,7 +205,7 @@
   }
 
   .hint {
-    color: '#f9e2af';
+    color: #f9e2af;
     font-size: 12px;
     padding: 6px 8px;
     background: #1e1e2e;
