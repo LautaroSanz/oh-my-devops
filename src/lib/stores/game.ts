@@ -6,6 +6,7 @@ import { applyCommand } from '../engine/simulator'
 import { checkAllObjectives } from '../game/levelManager'
 import { calculateScore } from '../game/scoring'
 import { clusterState, resetCluster } from './cluster'
+import { updateLevelProgress, saveToFile } from './player'
 
 export type GameScreen = 'menu' | 'game' | 'sandbox' | 'achievements' | 'settings'
 
@@ -99,6 +100,26 @@ export function getLevelResult(): { score: number; stars: number } | null {
 
   const timeSeconds = Math.floor((Date.now() - $g.startTime) / 1000)
   return calculateScore($g.currentLevel, $g.hintsUsed, $g.commandCount, timeSeconds)
+}
+
+export function completeLevel(): { score: number; stars: number } | null {
+  const $g = get(gameState)
+  if (!$g.currentLevel || !$g.completed) return null
+
+  const timeSeconds = Math.floor((Date.now() - $g.startTime) / 1000)
+  const result = calculateScore($g.currentLevel, $g.hintsUsed, $g.commandCount, timeSeconds)
+
+  updateLevelProgress($g.currentLevel.id, {
+    completed: true,
+    stars: result.stars,
+    bestTime: timeSeconds,
+    bestCommands: $g.commandCount,
+    hintsUsed: $g.hintsUsed,
+  })
+
+  saveToFile()
+
+  return result
 }
 
 export function setScreen(screen: GameScreen): void {

@@ -1,22 +1,46 @@
 <script lang="ts">
   import { onDestroy } from 'svelte'
-  import { gameState, isLevelComplete, revealHint } from '../lib/stores/game'
+  import { gameState, isLevelComplete, revealHint, completeLevel, setScreen, startLevel } from '../lib/stores/game'
+  import { loadLevel } from '../lib/game/levelManager'
 
   let revealedHints: string[] = $state([])
   let elapsed = $state(0)
   let interval: ReturnType<typeof setInterval> | undefined
+  let result: { score: number; stars: number } | null = $state(null)
 
   $effect(() => {
     const level = $gameState.currentLevel
     if (level) {
       elapsed = 0
       revealedHints = []
+      result = null
       if (interval) clearInterval(interval)
       interval = setInterval(() => {
         elapsed = Math.floor((Date.now() - $gameState.startTime) / 1000)
       }, 1000)
     }
   })
+
+  $effect(() => {
+    if ($isLevelComplete && !result) {
+      result = completeLevel()
+    }
+  })
+
+  function nextLevel() {
+    const level = $gameState.currentLevel
+    if (!level || level.unlocks.length === 0) {
+      setScreen('menu')
+      return
+    }
+    const next = loadLevel(level.unlocks[0])
+    if (next) {
+      result = null
+      startLevel(next)
+    } else {
+      setScreen('menu')
+    }
+  }
 
   function formatTime(s: number): string {
     const min = Math.floor(s / 60).toString().padStart(2, '0')
@@ -59,6 +83,17 @@
 
     {#if $isLevelComplete}
       <div class="complete-banner">✓ Level Complete!</div>
+    {/if}
+
+    {#if result}
+      <div class="result">
+        <div class="stars-big">{'★'.repeat(result.stars)}{'☆'.repeat(3 - result.stars)}</div>
+        <div class="score">Score: {result.score}</div>
+        <div class="result-actions">
+          <button onclick={nextLevel}>Next Level →</button>
+          <button onclick={() => setScreen('menu')}>Menu</button>
+        </div>
+      </div>
     {/if}
 
     <div class="stats">
@@ -234,5 +269,48 @@
     padding: 12px;
     color: #6c7086;
     font-size: 12px;
+  }
+
+  .result {
+    text-align: center;
+    padding: 12px;
+    background: #1e1e2e;
+    border-radius: 6px;
+    border: 1px solid #313244;
+  }
+
+  .stars-big {
+    font-size: 32px;
+    color: #f9e2af;
+    letter-spacing: 4px;
+  }
+
+  .score {
+    font-size: 18px;
+    margin: 8px 0;
+    color: #cdd6f4;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .result-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 10px;
+  }
+
+  .result-actions button {
+    padding: 8px 16px;
+    border-radius: 6px;
+    border: 1px solid #45475a;
+    background: #313244;
+    color: #cdd6f4;
+    cursor: pointer;
+    font-size: 12px;
+    transition: background 0.15s;
+  }
+
+  .result-actions button:hover {
+    background: #45475a;
   }
 </style>
