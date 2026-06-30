@@ -1,0 +1,87 @@
+import { writable, get } from 'svelte/store'
+import type { LevelProgress } from '../game/objectives'
+import type { PlayerStats } from '../gamification/achievements'
+
+export interface PlayerSettings {
+  theme: 'dark' | 'light'
+  fontSize: number
+  locale: 'en' | 'es'
+}
+
+export interface PlayerSave {
+  levels: Record<string, LevelProgress>
+  achievements: string[]
+  totalScore: number
+  stats: PlayerStats
+  settings: PlayerSettings
+}
+
+const defaultSave: PlayerSave = {
+  levels: {},
+  achievements: [],
+  totalScore: 0,
+  stats: {
+    totalPodsCreated: 0,
+    totalNamespacesUsed: 0,
+    maxReplicasScaled: 0,
+    totalApplyUsed: 0,
+    totalSandboxResources: 0,
+  },
+  settings: { theme: 'dark', fontSize: 14, locale: 'en' },
+}
+
+export const playerSave = writable<PlayerSave>(defaultSave)
+
+export function updateLevelProgress(levelId: string, progress: LevelProgress): void {
+  playerSave.update(($p) => {
+    const existing = $p.levels[levelId]
+    const merged: LevelProgress = existing
+      ? {
+          completed: progress.completed || existing.completed,
+          stars: Math.max(progress.stars, existing.stars),
+          bestTime:
+            progress.bestTime !== undefined
+              ? existing.bestTime !== undefined
+                ? Math.min(progress.bestTime, existing.bestTime)
+                : progress.bestTime
+              : existing.bestTime,
+          bestCommands:
+            progress.bestCommands !== undefined
+              ? existing.bestCommands !== undefined
+                ? Math.min(progress.bestCommands, existing.bestCommands)
+                : progress.bestCommands
+              : existing.bestCommands,
+          hintsUsed: Math.min(progress.hintsUsed, existing.hintsUsed),
+        }
+      : progress
+
+    const updatedLevels = { ...$p.levels, [levelId]: merged }
+    const totalScore = Object.values(updatedLevels).reduce(
+      (sum, lp) => sum + lp.stars * 100,
+      0,
+    )
+
+    return { ...$p, levels: updatedLevels, totalScore }
+  })
+}
+
+export async function saveToFile(): Promise<void> {
+  try {
+    const { writeTextFile, BaseDirectory } = await import('@tauri-apps/plugin-fs')
+    const data = JSON.stringify(get(playerSave), null, 2)
+    await writeTextFile('oh-my-kube-save.json', data, { baseDir: BaseDirectory.AppData })
+  } catch {
+    localStorage.setItem('oh-my-kube-save', JSON.stringify(get(playerSave)))
+  }
+}
+
+export async function loadFromFile(): Promise<void> {
+  try {
+    const { readTextFile, BaseDirectory } = await import('@tauri-apps/plugin-fs')
+    const data = await readTextFile('oh-my-kube-save.json', { baseDir: BaseDirectory.AppData })
+    playerSave.set(JSON.parse(data) as PlayerSave)
+  } catch {
+    const local = localStorage.getItem('oh-my-kube-save')
+    if (local) playerSave.set(JSON.parse(local) as PlayerSave)
+  }
+}
