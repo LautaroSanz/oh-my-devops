@@ -564,7 +564,12 @@ function handleExpose(
   }
 
   const targetPort = parseInt(cmd.flags['target-port'] ?? String(port), 10)
-  const type = (cmd.flags['type'] ?? 'ClusterIP') as ServiceType
+  const validTypes = ['ClusterIP', 'NodePort', 'LoadBalancer'] as const
+  const typeFlag = cmd.flags['type'] ?? 'ClusterIP'
+  if (!validTypes.includes(typeFlag as (typeof validTypes)[number])) {
+    return { state, output: `error: invalid service type "${typeFlag}"`, error: true }
+  }
+  const type = typeFlag as ServiceType
 
   const svc: Service = {
     name,
@@ -661,6 +666,37 @@ function handleCreateConfigMap(
   return { state: newState, output: `configmap/${name} created` }
 }
 
+function handleGetConfigMaps(
+  state: ClusterState,
+  ns: string,
+  name?: string,
+): CommandResult {
+  const cms = state.namespaces[ns].configmaps
+
+  if (name) {
+    if (!cms[name]) {
+      return {
+        state,
+        output: `Error from server (NotFound): configmaps "${name}" not found`,
+        error: true,
+      }
+    }
+    const cm = cms[name]
+    const row = { NAME: cm.name, DATA: String(Object.keys(cm.data).length), AGE: '0s' }
+    return { state, output: formatGetTable([row], ['NAME', 'DATA', 'AGE']) }
+  }
+
+  const list = Object.values(cms)
+  if (list.length === 0) return { state, output: `No resources found in ${ns} namespace.` }
+
+  const rows = list.map((cm) => ({
+    NAME: cm.name,
+    DATA: String(Object.keys(cm.data).length),
+    AGE: '0s',
+  }))
+  return { state, output: formatGetTable(rows, ['NAME', 'DATA', 'AGE']) }
+}
+
 // ---------------------------------------------------------------------------
 // Secret handlers
 // ---------------------------------------------------------------------------
@@ -694,6 +730,38 @@ function handleCreateSecret(
   }))
 
   return { state: newState, output: `secret/${name} created` }
+}
+
+function handleGetSecrets(
+  state: ClusterState,
+  ns: string,
+  name?: string,
+): CommandResult {
+  const secrets = state.namespaces[ns].secrets
+
+  if (name) {
+    if (!secrets[name]) {
+      return {
+        state,
+        output: `Error from server (NotFound): secrets "${name}" not found`,
+        error: true,
+      }
+    }
+    const s = secrets[name]
+    const row = { NAME: s.name, TYPE: s.type, DATA: String(Object.keys(s.data).length), AGE: '0s' }
+    return { state, output: formatGetTable([row], ['NAME', 'TYPE', 'DATA', 'AGE']) }
+  }
+
+  const list = Object.values(secrets)
+  if (list.length === 0) return { state, output: `No resources found in ${ns} namespace.` }
+
+  const rows = list.map((s) => ({
+    NAME: s.name,
+    TYPE: s.type,
+    DATA: String(Object.keys(s.data).length),
+    AGE: '0s',
+  }))
+  return { state, output: formatGetTable(rows, ['NAME', 'TYPE', 'DATA', 'AGE']) }
 }
 
 // ---------------------------------------------------------------------------
@@ -783,6 +851,8 @@ export function applyCommand(
       if (resource === 'pods') return handleGetPods(state, ns, cmd.name)
       if (resource === 'deployments') return handleGetDeployments(state, ns, cmd.name)
       if (resource === 'services') return handleGetServices(state, ns, cmd.name)
+      if (resource === 'configmaps') return handleGetConfigMaps(state, ns, cmd.name)
+      if (resource === 'secrets') return handleGetSecrets(state, ns, cmd.name)
       return { state, output: `No resources found in ${ns} namespace.` }
 
     case 'create':

@@ -79,9 +79,19 @@ export async function loadFromFile(): Promise<void> {
   try {
     const { readTextFile, BaseDirectory } = await import('@tauri-apps/plugin-fs')
     const data = await readTextFile('oh-my-kube-save.json', { baseDir: BaseDirectory.AppData })
-    playerSave.set(JSON.parse(data) as PlayerSave)
+    try {
+      playerSave.set(JSON.parse(data) as PlayerSave)
+    } catch {
+      // corrupted save file, use defaults
+    }
   } catch {
     const local = localStorage.getItem('oh-my-kube-save')
-    if (local) playerSave.set(JSON.parse(local) as PlayerSave)
+    if (local) {
+      try {
+        playerSave.set(JSON.parse(local) as PlayerSave)
+      } catch {
+        // corrupted localStorage data, use defaults
+      }
+    }
   }
 }

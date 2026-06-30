@@ -19,6 +19,9 @@
         elapsed = Math.floor((Date.now() - $gameState.startTime) / 1000)
       }, 1000)
     }
+    return () => {
+      if (interval) clearInterval(interval)
+    }
   })
 
   $effect(() => {
