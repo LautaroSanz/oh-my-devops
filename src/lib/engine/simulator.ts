@@ -4,7 +4,14 @@ import type {
   ParsedCommand,
   CommandResult,
   Pod,
+  Deployment,
+  ReplicaSet,
+  Service,
+  ServiceType,
+  ConfigMap,
+  Secret,
 } from './resources'
+import { formatGetTable } from './formatter'
 
 // ---------------------------------------------------------------------------
 // Namespace factory
@@ -273,6 +280,423 @@ function handleGetNamespaces(state: ClusterState): CommandResult {
 }
 
 // ---------------------------------------------------------------------------
+// Deployment helpers
+// ---------------------------------------------------------------------------
+
+let suffixCounter = 0
+
+function nextPodSuffix(): string {
+  suffixCounter++
+  return suffixCounter.toString(36).padStart(5, '0').slice(-5)
+}
+
+function reconcilePods(
+  state: ClusterState,
+  ns: string,
+  deployName: string,
+  desired: number,
+  image: string,
+  labels: Record<string, string>,
+): ClusterState {
+  const nsState = state.namespaces[ns]
+  const existing = Object.values(nsState.pods).filter(
+    (p) => p.labels['app'] === deployName,
+  )
+  const currentCount = existing.length
+
+  let pods = { ...nsState.pods }
+
+  if (currentCount < desired) {
+    for (let i = currentCount; i < desired; i++) {
+      const podName = `${deployName}-${nextPodSuffix()}`
+      pods[podName] = {
+        name: podName,
+        namespace: ns,
+        image,
+        status: 'Running',
+        labels: { ...labels },
+        restarts: 0,
+        ready: true,
+        createdAt: state.time,
+      }
+    }
+  } else if (currentCount > desired) {
+    let toRemove = currentCount - desired
+    for (const pod of existing) {
+      if (toRemove <= 0) break
+      const { [pod.name]: _, ...rest } = pods
+      pods = rest
+      toRemove--
+    }
+  }
+
+  return updateNamespace(state, ns, (nsState) => ({ ...nsState, pods }))
+}
+
+// ---------------------------------------------------------------------------
+// Deployment handlers
+// ---------------------------------------------------------------------------
+
+function handleCreateDeployment(
+  state: ClusterState,
+  ns: string,
+  cmd: ParsedCommand,
+): CommandResult {
+  const name = cmd.name
+  if (!name) return { state, output: 'error: NAME is required', error: true }
+
+  const image = cmd.flags['image']
+  if (!image) return { state, output: 'error: --image is required', error: true }
+
+  if (state.namespaces[ns].deployments[name]) {
+    return {
+      state,
+      output: `Error from server (AlreadyExists): deployments.apps "${name}" already exists`,
+      error: true,
+    }
+  }
+
+  const replicas = parseInt(cmd.flags['replicas'] ?? '1', 10)
+  const labels = { app: name }
+
+  const deployment: Deployment = {
+    name,
+    namespace: ns,
+    image,
+    replicas,
+    selector: labels,
+    labels,
+    strategy: 'RollingUpdate',
+  }
+
+  const rs: ReplicaSet = {
+    name,
+    namespace: ns,
+    replicas,
+    selector: labels,
+    template: { image, labels },
+    ownerDeployment: name,
+  }
+
+  let newState = updateNamespace(state, ns, (nsState) => ({
+    ...nsState,
+    deployments: { ...nsState.deployments, [name]: deployment },
+    replicasets: { ...nsState.replicasets, [name]: rs },
+  }))
+
+  newState = reconcilePods(newState, ns, name, replicas, image, labels)
+
+  return { state: newState, output: `deployment.apps/${name} created` }
+}
+
+function handleScale(
+  state: ClusterState,
+  ns: string,
+  cmd: ParsedCommand,
+): CommandResult {
+  const name = cmd.name
+  if (!name) return { state, output: 'error: NAME is required', error: true }
+
+  const resource = normalizeResource(cmd.resource ?? '')
+  if (resource !== 'deployments') {
+    return {
+      state,
+      output: `error: scale is not supported for ${cmd.resource}`,
+      error: true,
+    }
+  }
+
+  const deploy = state.namespaces[ns].deployments[name]
+  if (!deploy) {
+    return {
+      state,
+      output: `Error from server (NotFound): deployments.apps "${name}" not found`,
+      error: true,
+    }
+  }
+
+  const replicas = parseInt(cmd.flags['replicas'] ?? '', 10)
+  if (isNaN(replicas) || replicas < 0) {
+    return {
+      state,
+      output: 'error: --replicas is required and must be a non-negative integer',
+      error: true,
+    }
+  }
+
+  let newState = updateNamespace(state, ns, (nsState) => ({
+    ...nsState,
+    deployments: { ...nsState.deployments, [name]: { ...deploy, replicas } },
+    replicasets: {
+      ...nsState.replicasets,
+      [name]: { ...nsState.replicasets[name], replicas },
+    },
+  }))
+
+  newState = reconcilePods(newState, ns, name, replicas, deploy.image, deploy.labels)
+
+  return { state: newState, output: `deployment.apps/${name} scaled` }
+}
+
+function handleGetDeployments(
+  state: ClusterState,
+  ns: string,
+  name?: string,
+): CommandResult {
+  const deploys = state.namespaces[ns].deployments
+
+  if (name) {
+    if (!deploys[name]) {
+      return {
+        state,
+        output: `Error from server (NotFound): deployments.apps "${name}" not found`,
+        error: true,
+      }
+    }
+    const d = deploys[name]
+    const pods = Object.values(state.namespaces[ns].pods).filter(
+      (p) => p.labels['app'] === name,
+    )
+    const ready = pods.filter((p) => p.ready).length
+    const row = {
+      NAME: d.name,
+      READY: `${ready}/${d.replicas}`,
+      'UP-TO-DATE': String(d.replicas),
+      AVAILABLE: String(ready),
+      AGE: '0s',
+    }
+    return {
+      state,
+      output: formatGetTable([row], ['NAME', 'READY', 'UP-TO-DATE', 'AVAILABLE', 'AGE']),
+    }
+  }
+
+  const list = Object.values(deploys)
+  if (list.length === 0) return { state, output: `No resources found in ${ns} namespace.` }
+
+  const rows = list.map((d) => {
+    const pods = Object.values(state.namespaces[ns].pods).filter(
+      (p) => p.labels['app'] === d.name,
+    )
+    const ready = pods.filter((p) => p.ready).length
+    return {
+      NAME: d.name,
+      READY: `${ready}/${d.replicas}`,
+      'UP-TO-DATE': String(d.replicas),
+      AVAILABLE: String(ready),
+      AGE: '0s',
+    }
+  })
+
+  return {
+    state,
+    output: formatGetTable(rows, ['NAME', 'READY', 'UP-TO-DATE', 'AVAILABLE', 'AGE']),
+  }
+}
+
+function handleDeleteDeployment(
+  state: ClusterState,
+  ns: string,
+  name?: string,
+): CommandResult {
+  if (!name) return { state, output: 'error: NAME is required', error: true }
+
+  if (!state.namespaces[ns].deployments[name]) {
+    return {
+      state,
+      output: `Error from server (NotFound): deployments.apps "${name}" not found`,
+      error: true,
+    }
+  }
+
+  const pods = Object.fromEntries(
+    Object.entries(state.namespaces[ns].pods).filter(
+      ([, p]) => p.labels['app'] !== name,
+    ),
+  )
+
+  const { [name]: _d, ...restDeploys } = state.namespaces[ns].deployments
+  const { [name]: _rs, ...restRs } = state.namespaces[ns].replicasets
+
+  const newState = updateNamespace(state, ns, (nsState) => ({
+    ...nsState,
+    deployments: restDeploys,
+    replicasets: restRs,
+    pods,
+  }))
+
+  return { state: newState, output: `deployment.apps "${name}" deleted` }
+}
+
+// ---------------------------------------------------------------------------
+// Service handlers
+// ---------------------------------------------------------------------------
+
+function handleExpose(
+  state: ClusterState,
+  ns: string,
+  cmd: ParsedCommand,
+): CommandResult {
+  const name = cmd.name
+  if (!name) return { state, output: 'error: NAME is required', error: true }
+
+  const resource = normalizeResource(cmd.resource ?? '')
+  if (resource !== 'deployments') {
+    return {
+      state,
+      output: `error: expose is not supported for ${cmd.resource}`,
+      error: true,
+    }
+  }
+
+  const deploy = state.namespaces[ns].deployments[name]
+  if (!deploy) {
+    return {
+      state,
+      output: `Error from server (NotFound): deployments.apps "${name}" not found`,
+      error: true,
+    }
+  }
+
+  const port = parseInt(cmd.flags['port'] ?? '', 10)
+  if (isNaN(port)) {
+    return { state, output: 'error: --port is required', error: true }
+  }
+
+  const targetPort = parseInt(cmd.flags['target-port'] ?? String(port), 10)
+  const type = (cmd.flags['type'] ?? 'ClusterIP') as ServiceType
+
+  const svc: Service = {
+    name,
+    namespace: ns,
+    type,
+    port,
+    targetPort,
+    selector: { ...deploy.selector },
+    labels: { app: name },
+  }
+
+  const newState = updateNamespace(state, ns, (nsState) => ({
+    ...nsState,
+    services: { ...nsState.services, [name]: svc },
+  }))
+
+  return { state: newState, output: `service/${name} exposed` }
+}
+
+function handleGetServices(
+  state: ClusterState,
+  ns: string,
+  name?: string,
+): CommandResult {
+  const svcs = state.namespaces[ns].services
+
+  if (name) {
+    if (!svcs[name]) {
+      return {
+        state,
+        output: `Error from server (NotFound): services "${name}" not found`,
+        error: true,
+      }
+    }
+    const s = svcs[name]
+    const row = {
+      NAME: s.name,
+      TYPE: s.type,
+      'CLUSTER-IP': '10.96.0.1',
+      'EXTERNAL-IP': '<none>',
+      'PORT(S)': `${s.port}/TCP`,
+      AGE: '0s',
+    }
+    return {
+      state,
+      output: formatGetTable([row], ['NAME', 'TYPE', 'CLUSTER-IP', 'EXTERNAL-IP', 'PORT(S)', 'AGE']),
+    }
+  }
+
+  const list = Object.values(svcs)
+  if (list.length === 0) return { state, output: `No resources found in ${ns} namespace.` }
+
+  const rows = list.map((s) => ({
+    NAME: s.name,
+    TYPE: s.type,
+    'CLUSTER-IP': '10.96.0.1',
+    'EXTERNAL-IP': '<none>',
+    'PORT(S)': `${s.port}/TCP`,
+    AGE: '0s',
+  }))
+
+  return {
+    state,
+    output: formatGetTable(rows, ['NAME', 'TYPE', 'CLUSTER-IP', 'EXTERNAL-IP', 'PORT(S)', 'AGE']),
+  }
+}
+
+// ---------------------------------------------------------------------------
+// ConfigMap handlers
+// ---------------------------------------------------------------------------
+
+function handleCreateConfigMap(
+  state: ClusterState,
+  ns: string,
+  cmd: ParsedCommand,
+): CommandResult {
+  const name = cmd.name
+  if (!name) return { state, output: 'error: NAME is required', error: true }
+
+  const data: Record<string, string> = {}
+  for (const [k, v] of Object.entries(cmd.flags)) {
+    if (k === 'from-literal') {
+      const eqIdx = v.indexOf('=')
+      if (eqIdx !== -1) data[v.slice(0, eqIdx)] = v.slice(eqIdx + 1)
+    }
+  }
+
+  const cm: ConfigMap = { name, namespace: ns, data }
+  const newState = updateNamespace(state, ns, (nsState) => ({
+    ...nsState,
+    configmaps: { ...nsState.configmaps, [name]: cm },
+  }))
+
+  return { state: newState, output: `configmap/${name} created` }
+}
+
+// ---------------------------------------------------------------------------
+// Secret handlers
+// ---------------------------------------------------------------------------
+
+function handleCreateSecret(
+  state: ClusterState,
+  ns: string,
+  cmd: ParsedCommand,
+): CommandResult {
+  const name = cmd.name
+  if (!name) return { state, output: 'error: NAME is required', error: true }
+
+  const data: Record<string, string> = {}
+  for (const [k, v] of Object.entries(cmd.flags)) {
+    if (k === 'from-literal') {
+      const eqIdx = v.indexOf('=')
+      if (eqIdx !== -1) data[v.slice(0, eqIdx)] = v.slice(eqIdx + 1)
+    }
+  }
+
+  const secret: Secret = {
+    name,
+    namespace: ns,
+    type: cmd.flags['type'] ?? 'Opaque',
+    data,
+  }
+
+  const newState = updateNamespace(state, ns, (nsState) => ({
+    ...nsState,
+    secrets: { ...nsState.secrets, [name]: secret },
+  }))
+
+  return { state: newState, output: `secret/${name} created` }
+}
+
+// ---------------------------------------------------------------------------
 // Config handler
 // ---------------------------------------------------------------------------
 
@@ -357,15 +781,34 @@ export function applyCommand(
   switch (cmd.verb) {
     case 'get':
       if (resource === 'pods') return handleGetPods(state, ns, cmd.name)
+      if (resource === 'deployments') return handleGetDeployments(state, ns, cmd.name)
+      if (resource === 'services') return handleGetServices(state, ns, cmd.name)
       return { state, output: `No resources found in ${ns} namespace.` }
+
+    case 'create':
+      if (resource === 'deployments') return handleCreateDeployment(state, ns, cmd)
+      if (resource === 'configmaps') return handleCreateConfigMap(state, ns, cmd)
+      if (resource === 'secrets') return handleCreateSecret(state, ns, cmd)
+      return {
+        state,
+        output: `error: create not supported for ${resource}`,
+        error: true,
+      }
 
     case 'delete':
       if (resource === 'pods') return handleDeletePod(state, ns, cmd.name)
+      if (resource === 'deployments') return handleDeleteDeployment(state, ns, cmd.name)
       return {
         state,
         output: `error: delete not supported for ${resource}`,
         error: true,
       }
+
+    case 'scale':
+      return handleScale(state, ns, cmd)
+
+    case 'expose':
+      return handleExpose(state, ns, cmd)
 
     default:
       return {
