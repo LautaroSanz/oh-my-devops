@@ -1,23 +1,19 @@
 <script lang="ts">
-  import Terminal from '../components/Terminal.svelte'
+  import { gameState } from '../lib/stores/game'
+  import { loadFromFile } from '../lib/stores/player'
+  import Menu from '../screens/Menu.svelte'
+  import Game from '../screens/Game.svelte'
+  import { onMount } from 'svelte'
+
+  onMount(() => {
+    loadFromFile()
+  })
 </script>
 
-<main>
-  <div class="terminal-wrapper">
-    <Terminal />
-  </div>
-</main>
-
-<style>
-  main {
-    height: 100vh;
-    display: flex;
-    margin: 0;
-    padding: 0;
-  }
-
-  .terminal-wrapper {
-    flex: 1;
-    min-height: 0;
-  }
-</style>
+{#if $gameState.screen === 'menu'}
+  <Menu />
+{:else if $gameState.screen === 'game' || $gameState.screen === 'sandbox'}
+  <Game />
+{:else}
+  <Menu />
+{/if}
