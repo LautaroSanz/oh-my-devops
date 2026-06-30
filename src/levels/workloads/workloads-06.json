@@ -1,0 +1,39 @@
+{
+  "id": "workloads-06",
+  "title": "Clean Slate",
+  "description": "The 'legacy' app is being retired. Delete both the 'legacy' deployment and its 'legacy' service to free up cluster resources.",
+  "category": "workloads",
+  "difficulty": 2,
+  "initialState": {
+    "namespaces": {
+      "default": {
+        "pods": {},
+        "deployments": {
+          "legacy": { "name": "legacy", "namespace": "default", "image": "httpd:2.4", "replicas": 2, "readyReplicas": 2, "labels": { "app": "legacy" }, "createdAt": 0 }
+        },
+        "replicasets": {},
+        "services": {
+          "legacy": { "name": "legacy", "namespace": "default", "type": "ClusterIP", "port": 80, "targetPort": 80, "selector": { "app": "legacy" }, "createdAt": 0 }
+        },
+        "configmaps": {},
+        "secrets": {},
+        "ingresses": {}
+      },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} }
+    },
+    "currentNamespace": "default",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "Deployment 'legacy' is deleted", "check": { "type": "resourceNotExists", "namespace": "default", "resource": "deployments", "name": "legacy" } },
+    { "description": "Service 'legacy' is deleted", "check": { "type": "resourceNotExists", "namespace": "default", "resource": "services", "name": "legacy" } }
+  ],
+  "hints": [
+    "Use kubectl delete to remove resources by type and name",
+    "kubectl delete deployment legacy",
+    "kubectl delete service legacy"
+  ],
+  "maxCommands": 5,
+  "unlocks": ["workloads-07"],
+  "concepts": ["kubectl delete", "cleanup", "resource management"]
+}

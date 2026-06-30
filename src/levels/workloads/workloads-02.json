@@ -1,0 +1,35 @@
+{
+  "id": "workloads-02",
+  "title": "Scale Up",
+  "description": "Traffic is increasing! Scale the 'web' deployment to 3 replicas so the load can be distributed across multiple pods.",
+  "category": "workloads",
+  "difficulty": 1,
+  "initialState": {
+    "namespaces": {
+      "default": {
+        "pods": {},
+        "deployments": {
+          "web": { "name": "web", "namespace": "default", "image": "nginx:latest", "replicas": 1, "readyReplicas": 1, "labels": { "app": "web" }, "createdAt": 0 }
+        },
+        "replicasets": {},
+        "services": {},
+        "configmaps": {},
+        "secrets": {},
+        "ingresses": {}
+      },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} }
+    },
+    "currentNamespace": "default",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "Deployment 'web' has 3 replicas", "check": { "type": "deploymentReplicas", "namespace": "default", "name": "web", "replicas": 3 } }
+  ],
+  "hints": [
+    "Use kubectl scale to change the number of replicas",
+    "kubectl scale deployment web --replicas=3"
+  ],
+  "maxCommands": 3,
+  "unlocks": ["workloads-03"],
+  "concepts": ["scaling", "replicas", "kubectl scale"]
+}
