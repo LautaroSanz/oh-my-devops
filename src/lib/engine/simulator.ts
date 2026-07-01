@@ -10,10 +10,7 @@ import type {
   ServiceType,
   ConfigMap,
   Secret,
-  Ingress,
-  IngressRule,
 } from './resources'
-import { load } from 'js-yaml'
 import {
   formatGetTable,
   formatDescribePod,
@@ -23,6 +20,9 @@ import {
   formatDescribeSecret,
   formatDescribeIngress,
 } from './formatter'
+import { updateNamespace, reconcilePods } from './stateHelpers'
+import { handleCreateIngress, handleGetIngresses, handleDeleteIngress } from './ingress'
+import { handleApply } from './applyManifests'
 
 // ---------------------------------------------------------------------------
 // Namespace factory
@@ -52,24 +52,6 @@ export function createClusterState(): ClusterState {
     },
     currentNamespace: 'default',
     time: 0,
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Immutable helpers
-// ---------------------------------------------------------------------------
-
-function updateNamespace(
-  state: ClusterState,
-  ns: string,
-  updater: (nsState: NamespaceState) => NamespaceState,
-): ClusterState {
-  return {
-    ...state,
-    namespaces: {
-      ...state.namespaces,
-      [ns]: updater(state.namespaces[ns]),
-    },
   }
 }
 
@@ -303,60 +285,6 @@ function handleGetNamespaces(state: ClusterState): CommandResult {
   const header = 'NAME                 STATUS   AGE'
   const rows = names.map((n) => `${n.padEnd(21)}Active   0s`)
   return { state, output: [header, ...rows].join('\n') }
-}
-
-// ---------------------------------------------------------------------------
-// Deployment helpers
-// ---------------------------------------------------------------------------
-
-let suffixCounter = 0
-
-function nextPodSuffix(): string {
-  suffixCounter++
-  return suffixCounter.toString(36).padStart(5, '0').slice(-5)
-}
-
-function reconcilePods(
-  state: ClusterState,
-  ns: string,
-  deployName: string,
-  desired: number,
-  image: string,
-  labels: Record<string, string>,
-): ClusterState {
-  const nsState = state.namespaces[ns]
-  const existing = Object.values(nsState.pods).filter(
-    (p) => p.labels['app'] === deployName,
-  )
-  const currentCount = existing.length
-
-  let pods = { ...nsState.pods }
-
-  if (currentCount < desired) {
-    for (let i = currentCount; i < desired; i++) {
-      const podName = `${deployName}-${nextPodSuffix()}`
-      pods[podName] = {
-        name: podName,
-        namespace: ns,
-        image,
-        status: 'Running',
-        labels: { ...labels },
-        restarts: 0,
-        ready: true,
-        createdAt: state.time,
-      }
-    }
-  } else if (currentCount > desired) {
-    let toRemove = currentCount - desired
-    for (const pod of existing) {
-      if (toRemove <= 0) break
-      const { [pod.name]: _, ...rest } = pods
-      pods = rest
-      toRemove--
-    }
-  }
-
-  return updateNamespace(state, ns, (nsState) => ({ ...nsState, pods }))
 }
 
 // ---------------------------------------------------------------------------
@@ -664,96 +592,6 @@ function handleGetServices(
 }
 
 // ---------------------------------------------------------------------------
-// Ingress handlers
-// ---------------------------------------------------------------------------
-
-function parseIngressRule(rule: string): IngressRule | null {
-  const eqIdx = rule.lastIndexOf('=')
-  if (eqIdx === -1) return null
-  const hostPath = rule.slice(0, eqIdx)
-  const serviceSpec = rule.slice(eqIdx + 1)
-
-  const slashIdx = hostPath.indexOf('/')
-  if (slashIdx === -1) return null
-  const host = hostPath.slice(0, slashIdx)
-  const path = hostPath.slice(slashIdx)
-
-  const colonIdx = serviceSpec.lastIndexOf(':')
-  if (colonIdx === -1) return null
-  const serviceName = serviceSpec.slice(0, colonIdx)
-  const servicePort = parseInt(serviceSpec.slice(colonIdx + 1), 10)
-  if (isNaN(servicePort)) return null
-
-  return { host, paths: [{ path, serviceName, servicePort }] }
-}
-
-function handleCreateIngress(state: ClusterState, ns: string, cmd: ParsedCommand): CommandResult {
-  const name = cmd.name
-  if (!name) return { state, output: 'error: NAME is required', error: true }
-
-  if (state.namespaces[ns].ingresses[name]) {
-    return {
-      state,
-      output: `Error from server (AlreadyExists): ingresses.networking.k8s.io "${name}" already exists`,
-      error: true,
-    }
-  }
-
-  const ruleFlag = cmd.flags['rule']
-  if (!ruleFlag) return { state, output: 'error: --rule is required', error: true }
-
-  const rule = parseIngressRule(ruleFlag)
-  if (!rule) return { state, output: `error: invalid --rule format "${ruleFlag}"`, error: true }
-
-  const ingress: Ingress = { name, namespace: ns, rules: [rule] }
-  const newState = updateNamespace(state, ns, (nsState) => ({
-    ...nsState,
-    ingresses: { ...nsState.ingresses, [name]: ingress },
-  }))
-
-  return { state: newState, output: `ingress.networking.k8s.io/${name} created` }
-}
-
-function handleGetIngresses(state: ClusterState, ns: string, name?: string): CommandResult {
-  const list = state.namespaces[ns].ingresses
-
-  if (name) {
-    const ing = list[name]
-    if (!ing) return { state, output: `Error from server (NotFound): ingresses "${name}" not found`, error: true }
-    const row = { NAME: ing.name, CLASS: '<none>', HOSTS: ing.rules.map((r) => r.host).join(','), ADDRESS: '<none>', PORTS: '80', AGE: '0s' }
-    return { state, output: formatGetTable([row], ['NAME', 'CLASS', 'HOSTS', 'ADDRESS', 'PORTS', 'AGE']) }
-  }
-
-  const items = Object.values(list)
-  if (items.length === 0) return { state, output: `No resources found in ${ns} namespace.` }
-
-  const rows = items.map((ing) => ({
-    NAME: ing.name,
-    CLASS: '<none>',
-    HOSTS: ing.rules.map((r) => r.host).join(','),
-    ADDRESS: '<none>',
-    PORTS: '80',
-    AGE: '0s',
-  }))
-  return { state, output: formatGetTable(rows, ['NAME', 'CLASS', 'HOSTS', 'ADDRESS', 'PORTS', 'AGE']) }
-}
-
-function handleDeleteIngress(state: ClusterState, ns: string, name?: string): CommandResult {
-  if (!name) return { state, output: 'error: NAME is required', error: true }
-
-  if (!state.namespaces[ns].ingresses[name]) {
-    return { state, output: `Error from server (NotFound): ingresses "${name}" not found`, error: true }
-  }
-
-  const newState = updateNamespace(state, ns, (nsState) => {
-    const { [name]: _removed, ...rest } = nsState.ingresses
-    return { ...nsState, ingresses: rest }
-  })
-
-  return { state: newState, output: `ingress.networking.k8s.io "${name}" deleted` }
-}
-
-// ---------------------------------------------------------------------------
 // ConfigMap handlers
 // ---------------------------------------------------------------------------
 
@@ -956,180 +794,6 @@ function handleConfig(state: ClusterState, cmd: ParsedCommand): CommandResult {
     state,
     output: `error: unknown config command "${cmd.resource}"`,
     error: true,
-  }
-}
-
-// ---------------------------------------------------------------------------
-// apply -f handler
-// ---------------------------------------------------------------------------
-
-interface K8sManifest {
-  kind?: string
-  metadata?: { name?: string; namespace?: string; labels?: Record<string, string> }
-  spec?: Record<string, unknown>
-  data?: Record<string, string>
-  type?: string
-}
-
-function applyPod(state: ClusterState, ns: string, manifest: K8sManifest, name: string): CommandResult {
-  const containers = (manifest.spec?.containers as Array<{ image?: string }> | undefined) ?? []
-  const image = containers[0]?.image
-  if (!image) return { state, output: `error: pod manifest for "${name}" is missing spec.containers[0].image`, error: true }
-
-  const existing = state.namespaces[ns].pods[name]
-  const pod: Pod = {
-    name,
-    namespace: ns,
-    image,
-    status: 'Running',
-    labels: manifest.metadata?.labels ?? { run: name },
-    restarts: existing?.restarts ?? 0,
-    ready: true,
-    createdAt: existing?.createdAt ?? state.time,
-  }
-
-  const newState = updateNamespace(state, ns, (nsState) => ({
-    ...nsState,
-    pods: { ...nsState.pods, [name]: pod },
-  }))
-
-  return { state: newState, output: `pod/${name} ${existing ? 'configured' : 'created'}` }
-}
-
-function applyDeployment(state: ClusterState, ns: string, manifest: K8sManifest, name: string): CommandResult {
-  const spec = manifest.spec as { replicas?: number; template?: { spec?: { containers?: Array<{ image?: string }> } } } | undefined
-  const image = spec?.template?.spec?.containers?.[0]?.image
-  if (!image) {
-    return { state, output: `error: deployment manifest for "${name}" is missing spec.template.spec.containers[0].image`, error: true }
-  }
-  const replicas = spec?.replicas ?? 1
-  const existing = state.namespaces[ns].deployments[name]
-  const labels = manifest.metadata?.labels ?? { app: name }
-
-  const deployment: Deployment = { name, namespace: ns, image, replicas, selector: labels, labels, strategy: 'RollingUpdate' }
-  const rs: ReplicaSet = { name, namespace: ns, replicas, selector: labels, template: { image, labels }, ownerDeployment: name }
-
-  let newState = updateNamespace(state, ns, (nsState) => ({
-    ...nsState,
-    deployments: { ...nsState.deployments, [name]: deployment },
-    replicasets: { ...nsState.replicasets, [name]: rs },
-  }))
-  newState = reconcilePods(newState, ns, name, replicas, image, labels)
-
-  return { state: newState, output: `deployment.apps/${name} ${existing ? 'configured' : 'created'}` }
-}
-
-function applyService(state: ClusterState, ns: string, manifest: K8sManifest, name: string): CommandResult {
-  const spec = manifest.spec as { type?: ServiceType; selector?: Record<string, string>; ports?: Array<{ port?: number; targetPort?: number }> } | undefined
-  const port = spec?.ports?.[0]?.port
-  if (!port) return { state, output: `error: service manifest for "${name}" is missing spec.ports[0].port`, error: true }
-
-  const existing = state.namespaces[ns].services[name]
-  const svc: Service = {
-    name,
-    namespace: ns,
-    type: spec?.type ?? 'ClusterIP',
-    port,
-    targetPort: spec?.ports?.[0]?.targetPort ?? port,
-    selector: spec?.selector ?? {},
-    labels: manifest.metadata?.labels ?? { app: name },
-  }
-
-  const newState = updateNamespace(state, ns, (nsState) => ({
-    ...nsState,
-    services: { ...nsState.services, [name]: svc },
-  }))
-
-  return { state: newState, output: `service/${name} ${existing ? 'configured' : 'created'}` }
-}
-
-function applyConfigMap(state: ClusterState, ns: string, manifest: K8sManifest, name: string): CommandResult {
-  const existing = state.namespaces[ns].configmaps[name]
-  const cm: ConfigMap = { name, namespace: ns, data: manifest.data ?? {} }
-
-  const newState = updateNamespace(state, ns, (nsState) => ({
-    ...nsState,
-    configmaps: { ...nsState.configmaps, [name]: cm },
-  }))
-
-  return { state: newState, output: `configmap/${name} ${existing ? 'configured' : 'created'}` }
-}
-
-function applySecret(state: ClusterState, ns: string, manifest: K8sManifest, name: string): CommandResult {
-  const existing = state.namespaces[ns].secrets[name]
-  const secret: Secret = { name, namespace: ns, type: manifest.type ?? 'Opaque', data: manifest.data ?? {} }
-
-  const newState = updateNamespace(state, ns, (nsState) => ({
-    ...nsState,
-    secrets: { ...nsState.secrets, [name]: secret },
-  }))
-
-  return { state: newState, output: `secret/${name} ${existing ? 'configured' : 'created'}` }
-}
-
-function applyIngress(state: ClusterState, ns: string, manifest: K8sManifest, name: string): CommandResult {
-  type RawRule = { host?: string; http?: { paths?: Array<{ path?: string; backend?: { service?: { name?: string; port?: { number?: number } } } }> } }
-  const spec = manifest.spec as { rules?: RawRule[] } | undefined
-
-  const rules: IngressRule[] = (spec?.rules ?? []).map((r) => ({
-    host: r.host ?? '',
-    paths: (r.http?.paths ?? []).map((p) => ({
-      path: p.path ?? '/',
-      serviceName: p.backend?.service?.name ?? '',
-      servicePort: p.backend?.service?.port?.number ?? 80,
-    })),
-  }))
-  if (rules.length === 0) return { state, output: `error: ingress manifest for "${name}" has no rules`, error: true }
-
-  const existing = state.namespaces[ns].ingresses[name]
-  const ingress: Ingress = { name, namespace: ns, rules }
-
-  const newState = updateNamespace(state, ns, (nsState) => ({
-    ...nsState,
-    ingresses: { ...nsState.ingresses, [name]: ingress },
-  }))
-
-  return { state: newState, output: `ingress.networking.k8s.io/${name} ${existing ? 'configured' : 'created'}` }
-}
-
-function handleApply(
-  state: ClusterState,
-  cmd: ParsedCommand,
-  manifests: Record<string, string>,
-): CommandResult {
-  const filename = cmd.flags['f'] ?? cmd.flags['filename']
-  if (!filename) return { state, output: 'error: -f is required', error: true }
-
-  const text = manifests[filename]
-  if (!text) return { state, output: `error: the path "${filename}" does not exist`, error: true }
-
-  let doc: unknown
-  try {
-    doc = load(text)
-  } catch {
-    return { state, output: `error: unable to parse "${filename}"`, error: true }
-  }
-
-  const manifest = doc as K8sManifest
-  const kind = manifest.kind
-  const name = manifest.metadata?.name
-  if (!kind || !name) {
-    return { state, output: `error: manifest in "${filename}" is missing kind or metadata.name`, error: true }
-  }
-
-  const ns = manifest.metadata?.namespace ?? state.currentNamespace
-  if (!state.namespaces[ns]) {
-    return { state, output: `Error from server (NotFound): namespaces "${ns}" not found`, error: true }
-  }
-
-  switch (kind) {
-    case 'Pod': return applyPod(state, ns, manifest, name)
-    case 'Deployment': return applyDeployment(state, ns, manifest, name)
-    case 'Service': return applyService(state, ns, manifest, name)
-    case 'ConfigMap': return applyConfigMap(state, ns, manifest, name)
-    case 'Secret': return applySecret(state, ns, manifest, name)
-    case 'Ingress': return applyIngress(state, ns, manifest, name)
-    default: return { state, output: `error: unsupported kind "${kind}"`, error: true }
   }
 }
 
