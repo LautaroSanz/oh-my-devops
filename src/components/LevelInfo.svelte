@@ -7,21 +7,20 @@
   let elapsed = $state(0)
   let interval: ReturnType<typeof setInterval> | undefined
   let result: { score: number; stars: number } | null = $state(null)
+  let lastLevelId: string | null = null
 
   $effect(() => {
     const level = $gameState.currentLevel
-    if (level) {
-      elapsed = 0
-      revealedHints = []
-      result = null
-      if (interval) clearInterval(interval)
-      interval = setInterval(() => {
-        elapsed = Math.floor((Date.now() - $gameState.startTime) / 1000)
-      }, 1000)
-    }
-    return () => {
-      if (interval) clearInterval(interval)
-    }
+    if (!level || level.id === lastLevelId) return
+
+    lastLevelId = level.id
+    elapsed = 0
+    revealedHints = []
+    result = null
+    if (interval) clearInterval(interval)
+    interval = setInterval(() => {
+      elapsed = Math.floor((Date.now() - $gameState.startTime) / 1000)
+    }, 1000)
   })
 
   $effect(() => {
