@@ -8,7 +8,7 @@ import { calculateScore } from '../game/scoring'
 import { clusterState, resetCluster } from './cluster'
 import { updateLevelProgress, saveToFile, incrementApplyUsed } from './player'
 
-export type GameScreen = 'menu' | 'game' | 'sandbox' | 'achievements' | 'settings'
+export type GameScreen = 'menu' | 'game' | 'sandbox' | 'achievements' | 'settings' | 'onboarding'
 
 interface GameState {
   screen: GameScreen

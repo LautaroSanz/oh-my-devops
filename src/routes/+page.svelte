@@ -1,14 +1,19 @@
 <script lang="ts">
-  import { gameState } from '../lib/stores/game'
-  import { loadFromFile } from '../lib/stores/player'
+  import { gameState, setScreen } from '../lib/stores/game'
+  import { loadFromFile, playerSave } from '../lib/stores/player'
+  import { get } from 'svelte/store'
   import Menu from '../screens/Menu.svelte'
   import Game from '../screens/Game.svelte'
   import Sandbox from '../screens/Sandbox.svelte'
   import Achievements from '../components/Achievements.svelte'
+  import Onboarding from '../screens/Onboarding.svelte'
   import { onMount } from 'svelte'
 
-  onMount(() => {
-    loadFromFile()
+  onMount(async () => {
+    await loadFromFile()
+    if (!get(playerSave).hasSeenOnboarding) {
+      setScreen('onboarding')
+    }
   })
 </script>
 
@@ -20,6 +25,8 @@
   <Sandbox />
 {:else if $gameState.screen === 'achievements'}
   <Achievements />
+{:else if $gameState.screen === 'onboarding'}
+  <Onboarding />
 {:else}
   <Menu />
 {/if}
