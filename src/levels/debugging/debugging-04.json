@@ -1,0 +1,31 @@
+{
+  "id": "debugging-04",
+  "title": "Missing Replicas",
+  "description": "Deployment 'api' should have 3 replicas but is only configured for 1. Investigate, then scale it back to 3.",
+  "category": "debugging",
+  "difficulty": 2,
+  "initialState": {
+    "namespaces": {
+      "default": {
+        "pods": {},
+        "deployments": {
+          "api": { "name": "api", "namespace": "default", "image": "node:18", "replicas": 1, "selector": { "app": "api" }, "labels": { "app": "api" }, "strategy": "RollingUpdate" }
+        },
+        "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {}
+      },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} }
+    },
+    "currentNamespace": "default",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "Deployment 'api' has 3 replicas", "check": { "type": "deploymentReplicas", "namespace": "default", "name": "api", "replicas": 3 } }
+  ],
+  "hints": [
+    "kubectl describe deployment api",
+    "kubectl scale deployment api --replicas=3"
+  ],
+  "maxCommands": 3,
+  "unlocks": ["debugging-05"],
+  "concepts": ["deploymentReplicas", "scale", "describe"]
+}

@@ -1,0 +1,34 @@
+{
+  "id": "debugging-05",
+  "title": "Silent Failure",
+  "description": "Pod 'worker2' shows status Running, but its logs reveal a startup error. Investigate, then apply the corrected manifest in worker2.yaml.",
+  "category": "debugging",
+  "difficulty": 2,
+  "initialState": {
+    "namespaces": {
+      "default": {
+        "pods": {
+          "worker2": { "name": "worker2", "namespace": "default", "image": "myapp:1.0", "status": "Running", "labels": { "run": "worker2" }, "restarts": 0, "ready": true, "createdAt": 0, "logs": ["Starting myapp...", "FATAL: missing required config", "app exiting"] }
+        },
+        "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {}
+      },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} }
+    },
+    "currentNamespace": "default",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "Pod 'worker2' is running with myapp:2.0", "check": { "type": "podStatus", "namespace": "default", "name": "worker2", "status": "Running", "image": "myapp:2.0" } }
+  ],
+  "hints": [
+    "kubectl logs worker2",
+    "Check the Files section above for worker2.yaml",
+    "kubectl apply -f worker2.yaml"
+  ],
+  "maxCommands": 3,
+  "unlocks": ["debugging-06"],
+  "concepts": ["logs", "kubectl apply -f", "silent failure"],
+  "manifests": {
+    "worker2.yaml": "apiVersion: v1\nkind: Pod\nmetadata:\n  name: worker2\n  labels:\n    run: worker2\nspec:\n  containers:\n  - name: worker2\n    image: myapp:2.0\n"
+  }
+}

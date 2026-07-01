@@ -1,0 +1,31 @@
+{
+  "id": "debugging-02",
+  "title": "Image Not Found",
+  "description": "Pod 'api' can't pull its image. Diagnose with describe, then delete and recreate it with the valid image 'node:18'.",
+  "category": "debugging",
+  "difficulty": 1,
+  "initialState": {
+    "namespaces": {
+      "default": {
+        "pods": {
+          "api": { "name": "api", "namespace": "default", "image": "node:18-typo", "status": "ImagePullBackOff", "labels": { "run": "api" }, "restarts": 3, "ready": false, "createdAt": 0, "logs": [] }
+        },
+        "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {}
+      },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} }
+    },
+    "currentNamespace": "default",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "Pod 'api' is running with node:18", "check": { "type": "podStatus", "namespace": "default", "name": "api", "status": "Running", "image": "node:18" } }
+  ],
+  "hints": [
+    "kubectl describe pod api",
+    "kubectl delete pod api",
+    "kubectl run api --image=node:18"
+  ],
+  "maxCommands": 3,
+  "unlocks": ["debugging-03"],
+  "concepts": ["ImagePullBackOff", "describe"]
+}

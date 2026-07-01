@@ -22,6 +22,13 @@ import config04 from './config/config-04.json'
 import config05 from './config/config-05.json'
 import config06 from './config/config-06.json'
 
+import debugging01 from './debugging/debugging-01.json'
+import debugging02 from './debugging/debugging-02.json'
+import debugging03 from './debugging/debugging-03.json'
+import debugging04 from './debugging/debugging-04.json'
+import debugging05 from './debugging/debugging-05.json'
+import debugging06 from './debugging/debugging-06.json'
+
 const ALL_LEVELS: Level[] = [
   basics01 as unknown as Level,
   basics02 as unknown as Level,
@@ -41,6 +48,12 @@ const ALL_LEVELS: Level[] = [
   config04 as unknown as Level,
   config05 as unknown as Level,
   config06 as unknown as Level,
+  debugging01 as unknown as Level,
+  debugging02 as unknown as Level,
+  debugging03 as unknown as Level,
+  debugging04 as unknown as Level,
+  debugging05 as unknown as Level,
+  debugging06 as unknown as Level,
 ]
 
 export function registerAllLevels(): void {
