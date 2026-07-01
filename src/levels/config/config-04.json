@@ -1,0 +1,35 @@
+{
+  "id": "config-04",
+  "title": "Front Door",
+  "description": "The 'frontend' Deployment and Service already exist. Route external traffic to it: create an Ingress called 'frontend-ingress' with a rule for host 'app.local' path '/' pointing to service 'frontend' on port 80.",
+  "category": "config",
+  "difficulty": 2,
+  "initialState": {
+    "namespaces": {
+      "default": {
+        "pods": {},
+        "deployments": {
+          "frontend": { "name": "frontend", "namespace": "default", "image": "nginx:latest", "replicas": 2, "selector": { "app": "frontend" }, "labels": { "app": "frontend" }, "strategy": "RollingUpdate" }
+        },
+        "replicasets": {},
+        "services": {
+          "frontend": { "name": "frontend", "namespace": "default", "type": "ClusterIP", "port": 80, "targetPort": 80, "selector": { "app": "frontend" }, "labels": { "app": "frontend" } }
+        },
+        "configmaps": {}, "secrets": {}, "ingresses": {}
+      },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} }
+    },
+    "currentNamespace": "default",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "Ingress 'frontend-ingress' exists", "check": { "type": "resourceExists", "namespace": "default", "resource": "ingresses", "name": "frontend-ingress" } }
+  ],
+  "hints": [
+    "kubectl create ingress frontend-ingress --rule=\"app.local/=frontend:80\"",
+    "kubectl describe ingress frontend-ingress"
+  ],
+  "maxCommands": 3,
+  "unlocks": ["config-05"],
+  "concepts": ["ingress", "kubectl create ingress", "routing"]
+}

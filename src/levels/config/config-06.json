@@ -1,0 +1,38 @@
+{
+  "id": "config-06",
+  "title": "Tidy Up",
+  "description": "ConfigMap 'app-config' has a stale ENV value. An updated manifest is in configmap.yaml — apply it. Then delete the leftover 'old-secret' Secret that nothing uses anymore.",
+  "category": "config",
+  "difficulty": 2,
+  "initialState": {
+    "namespaces": {
+      "default": {
+        "pods": {}, "deployments": {}, "replicasets": {}, "services": {},
+        "configmaps": {
+          "app-config": { "name": "app-config", "namespace": "default", "data": { "ENV": "staging" } }
+        },
+        "secrets": {
+          "old-secret": { "name": "old-secret", "namespace": "default", "type": "Opaque", "data": { "token": "abc" } }
+        },
+        "ingresses": {}
+      },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} }
+    },
+    "currentNamespace": "default",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "ConfigMap 'app-config' has ENV=production", "check": { "type": "configMapData", "namespace": "default", "name": "app-config", "key": "ENV", "value": "production" } },
+    { "description": "Secret 'old-secret' is deleted", "check": { "type": "resourceNotExists", "namespace": "default", "resource": "secrets", "name": "old-secret" } }
+  ],
+  "hints": [
+    "kubectl apply -f configmap.yaml",
+    "kubectl delete secret old-secret"
+  ],
+  "maxCommands": 3,
+  "unlocks": ["debugging-01"],
+  "concepts": ["kubectl apply -f", "upsert", "cleanup"],
+  "manifests": {
+    "configmap.yaml": "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: app-config\ndata:\n  ENV: production\n"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "id": "config-03",
+  "title": "Ship It With YAML",
+  "description": "A Pod manifest is ready — see Files below. Apply it with kubectl to bring the pod to life.",
+  "category": "config",
+  "difficulty": 1,
+  "initialState": {
+    "namespaces": {
+      "default": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} }
+    },
+    "currentNamespace": "default",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "Pod 'web' is running with nginx:latest", "check": { "type": "podStatus", "namespace": "default", "name": "web", "status": "Running", "image": "nginx:latest" } }
+  ],
+  "hints": [
+    "Check the Files section above for pod.yaml",
+    "kubectl apply -f pod.yaml"
+  ],
+  "maxCommands": 2,
+  "unlocks": ["config-04"],
+  "concepts": ["kubectl apply -f", "YAML manifests", "declarative"],
+  "manifests": {
+    "pod.yaml": "apiVersion: v1\nkind: Pod\nmetadata:\n  name: web\n  labels:\n    run: web\nspec:\n  containers:\n  - name: web\n    image: nginx:latest\n"
+  }
+}

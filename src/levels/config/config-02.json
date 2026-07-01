@@ -1,0 +1,25 @@
+{
+  "id": "config-02",
+  "title": "Secret Basics",
+  "description": "Create a generic Secret called 'db-creds' with the literal password=s3cr3t, then describe it — note the value is never shown in plaintext.",
+  "category": "config",
+  "difficulty": 1,
+  "initialState": {
+    "namespaces": {
+      "default": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} }
+    },
+    "currentNamespace": "default",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "Secret 'db-creds' exists", "check": { "type": "resourceExists", "namespace": "default", "resource": "secrets", "name": "db-creds" } }
+  ],
+  "hints": [
+    "kubectl create secret generic db-creds --from-literal=password=s3cr3t",
+    "kubectl describe secret db-creds"
+  ],
+  "maxCommands": 3,
+  "unlocks": ["config-03"],
+  "concepts": ["secrets", "kubectl create secret", "kubectl describe"]
+}

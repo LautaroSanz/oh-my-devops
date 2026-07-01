@@ -15,6 +15,13 @@ import workloads05 from './workloads/workloads-05.json'
 import workloads06 from './workloads/workloads-06.json'
 import workloads07 from './workloads/workloads-07.json'
 
+import config01 from './config/config-01.json'
+import config02 from './config/config-02.json'
+import config03 from './config/config-03.json'
+import config04 from './config/config-04.json'
+import config05 from './config/config-05.json'
+import config06 from './config/config-06.json'
+
 const ALL_LEVELS: Level[] = [
   basics01 as unknown as Level,
   basics02 as unknown as Level,
@@ -28,6 +35,12 @@ const ALL_LEVELS: Level[] = [
   workloads05 as unknown as Level,
   workloads06 as unknown as Level,
   workloads07 as unknown as Level,
+  config01 as unknown as Level,
+  config02 as unknown as Level,
+  config03 as unknown as Level,
+  config04 as unknown as Level,
+  config05 as unknown as Level,
+  config06 as unknown as Level,
 ]
 
 export function registerAllLevels(): void {
