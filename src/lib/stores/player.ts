@@ -6,6 +6,7 @@ export interface PlayerSettings {
   theme: 'dark' | 'light'
   fontSize: number
   locale: 'en' | 'es'
+  learningMode: boolean
 }
 
 export interface PlayerSave {
@@ -14,6 +15,8 @@ export interface PlayerSave {
   totalScore: number
   stats: PlayerStats
   settings: PlayerSettings
+  hasSeenOnboarding: boolean
+  seenConcepts: string[]
 }
 
 const defaultSave: PlayerSave = {
@@ -27,7 +30,9 @@ const defaultSave: PlayerSave = {
     totalApplyUsed: 0,
     totalSandboxResources: 0,
   },
-  settings: { theme: 'dark', fontSize: 14, locale: 'en' },
+  settings: { theme: 'dark', fontSize: 14, locale: 'en', learningMode: true },
+  hasSeenOnboarding: false,
+  seenConcepts: [],
 }
 
 export const playerSave = writable<PlayerSave>(defaultSave)
@@ -70,6 +75,27 @@ export function incrementApplyUsed(): void {
     ...$p,
     stats: { ...$p.stats, totalApplyUsed: $p.stats.totalApplyUsed + 1 },
   }))
+}
+
+export function setLearningMode(enabled: boolean): void {
+  playerSave.update(($p) => ({
+    ...$p,
+    settings: { ...$p.settings, learningMode: enabled },
+  }))
+  saveToFile()
+}
+
+export function setHasSeenOnboarding(seen: boolean): void {
+  playerSave.update(($p) => ({ ...$p, hasSeenOnboarding: seen }))
+  saveToFile()
+}
+
+export function markConceptsSeen(ids: string[]): void {
+  playerSave.update(($p) => ({
+    ...$p,
+    seenConcepts: [...new Set([...$p.seenConcepts, ...ids])],
+  }))
+  saveToFile()
 }
 
 export async function saveToFile(): Promise<void> {
