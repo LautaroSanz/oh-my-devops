@@ -1,6 +1,6 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { get } from 'svelte/store'
-import { playerSave, setLearningMode, setHasSeenOnboarding, markConceptsSeen } from './player'
+import { playerSave, setLearningMode, setHasSeenOnboarding, markConceptsSeen, loadFromFile } from './player'
 
 describe('player store defaults', () => {
   it('learningMode defaults to true', () => {
@@ -54,5 +54,38 @@ describe('markConceptsSeen', () => {
     markConceptsSeen(['pod'])
     markConceptsSeen(['pod', 'deployment'])
     expect(get(playerSave).seenConcepts).toEqual(['pod', 'deployment'])
+  })
+})
+
+describe('loadFromFile — legacy save migration', () => {
+  afterEach(() => {
+    localStorage.removeItem('oh-my-kube-save')
+  })
+
+  it('fills in fields missing from a save written before they existed', async () => {
+    // Earlier tests trigger fire-and-forget saveToFile() calls (via setLearningMode
+    // etc.) that write to localStorage asynchronously. Yield once so any write still
+    // in flight from a prior test settles before this test seeds its own fixture —
+    // otherwise that stale write can land after ours and clobber it.
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    const legacy = {
+      levels: {},
+      achievements: [],
+      totalScore: 0,
+      stats: { totalPodsCreated: 5 },
+      settings: { theme: 'light', fontSize: 16, locale: 'en' },
+    }
+    localStorage.setItem('oh-my-kube-save', JSON.stringify(legacy))
+
+    await loadFromFile()
+
+    const p = get(playerSave)
+    expect(p.settings.learningMode).toBe(true)
+    expect(p.settings.theme).toBe('light')
+    expect(p.hasSeenOnboarding).toBe(false)
+    expect(p.seenConcepts).toEqual([])
+    expect(p.stats.totalPodsCreated).toBe(5)
+    expect(p.stats.totalApplyUsed).toBe(0)
   })
 })

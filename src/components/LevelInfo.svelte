@@ -96,8 +96,8 @@
       </div>
     {/if}
 
-    {#if $isLevelComplete}
-      <div class="complete-banner">✓ Level Complete!</div>
+    {#if $isLevelComplete && !result}
+      <div class="complete-banner">✓ Nivel completo</div>
     {/if}
 
     {#if result}

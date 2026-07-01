@@ -8,7 +8,7 @@
 </script>
 
 <div class="settings">
-  <h1>Settings</h1>
+  <h1>Configuración</h1>
 
   <label class="row">
     <input

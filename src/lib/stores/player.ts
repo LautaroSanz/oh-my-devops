@@ -108,12 +108,21 @@ export async function saveToFile(): Promise<void> {
   }
 }
 
+function mergeWithDefaults(parsed: Partial<PlayerSave>): PlayerSave {
+  return {
+    ...defaultSave,
+    ...parsed,
+    settings: { ...defaultSave.settings, ...parsed.settings },
+    stats: { ...defaultSave.stats, ...parsed.stats },
+  }
+}
+
 export async function loadFromFile(): Promise<void> {
   try {
     const { readTextFile, BaseDirectory } = await import('@tauri-apps/plugin-fs')
     const data = await readTextFile('oh-my-kube-save.json', { baseDir: BaseDirectory.AppData })
     try {
-      playerSave.set(JSON.parse(data) as PlayerSave)
+      playerSave.set(mergeWithDefaults(JSON.parse(data)))
     } catch {
       // corrupted save file, use defaults
     }
@@ -121,7 +130,7 @@ export async function loadFromFile(): Promise<void> {
     const local = localStorage.getItem('oh-my-kube-save')
     if (local) {
       try {
-        playerSave.set(JSON.parse(local) as PlayerSave)
+        playerSave.set(mergeWithDefaults(JSON.parse(local)))
       } catch {
         // corrupted localStorage data, use defaults
       }
