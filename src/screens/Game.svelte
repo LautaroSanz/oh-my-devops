@@ -2,7 +2,29 @@
   import Terminal from '../components/Terminal.svelte'
   import ClusterView from '../components/ClusterView.svelte'
   import LevelInfo from '../components/LevelInfo.svelte'
+  import ConceptModal from '../components/ConceptModal.svelte'
   import { gameState, setScreen } from '../lib/stores/game'
+  import { playerSave, markConceptsSeen } from '../lib/stores/player'
+  import { CONCEPTS, FIRST_LEVEL_FOR_CONCEPT, type ConceptEntry } from '../lib/content/concepts'
+
+  let pendingConcepts: ConceptEntry[] = $state([])
+  let lastCheckedLevelId: string | null = null
+
+  $effect(() => {
+    const level = $gameState.currentLevel
+    if (!level || level.id === lastCheckedLevelId) return
+    lastCheckedLevelId = level.id
+
+    const seen = $playerSave.seenConcepts
+    pendingConcepts = Object.values(CONCEPTS).filter(
+      (c) => FIRST_LEVEL_FOR_CONCEPT[c.id] === level.id && !seen.includes(c.id),
+    )
+  })
+
+  function onDismissConcepts(ids: string[]) {
+    markConceptsSeen(ids)
+    pendingConcepts = []
+  }
 </script>
 
 <div class="game-layout">
@@ -26,6 +48,10 @@
     <Terminal />
   </div>
 </div>
+
+{#if pendingConcepts.length > 0}
+  <ConceptModal concepts={pendingConcepts} onDismiss={onDismissConcepts} />
+{/if}
 
 <style>
   .game-layout {
