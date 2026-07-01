@@ -47,7 +47,7 @@ export function setLearningMode(enabled: boolean): void {
 
 **New Settings screen** (doesn't exist yet — `GameScreen` already includes `'settings'` in its union but no component or route ever handled it):
 
-- `src/screens/Settings.svelte`: theme toggle, font size, and the Learning Mode toggle (`<input type="checkbox">` bound to `setLearningMode`), plus a "¿Cómo funciona esto?" button that re-opens onboarding (see §2) and a "Volver" button (`setScreen('menu')`).
+- `src/screens/Settings.svelte`: the Learning Mode toggle (`<input type="checkbox">` bound to `setLearningMode`), a "¿Cómo funciona esto?" button that re-opens onboarding (see §2), and a "Volver" button (`setScreen('menu')`). `PlayerSettings.theme`/`fontSize` already exist as unused fields from earlier work — wiring them to UI is a separate concern nobody has asked for; out of scope here.
 - `src/routes/+page.svelte`: add `{:else if $gameState.screen === 'settings'} <Settings />` branch.
 - `Menu.svelte`: add a "⚙ Settings" button next to the existing Sandbox/Achievements buttons.
 
@@ -181,7 +181,7 @@ No changes to `src/lib/engine/**`, `src/lib/game/**`, `src/lib/gamification/**`,
 
 - `player.ts`: unit tests for `setLearningMode`, `markConceptsSeen` (dedup behavior), and default-save shape.
 - `concepts.ts`: a trivial data-shape test (every `ConceptId` has an entry in both `CONCEPTS` and `FIRST_LEVEL_FOR_CONCEPT`, and every value in `FIRST_LEVEL_FOR_CONCEPT` is a real registered level id — catches typos against the level registry).
-- Svelte components (`Onboarding`, `Settings`, `ConceptModal`): smoke tests per the project's existing UI-component testing convention (renders without throwing, key interactive elements present) — matches how `LevelInfo`/`ClusterView` etc. were tested in Tasks 9-11.
+- Svelte components (`Onboarding`, `Settings`, `ConceptModal`, and the modified `Game`/`Menu`/`LevelInfo`): no automated tests — the project has none for any `.svelte` file today (`Terminal`, `ClusterView`, `LevelInfo`, `Menu`, `Game`, `Sandbox`, `Achievements` are all untested; only engine/game/gamification logic has Vitest coverage). Verified manually via `pnpm tauri dev`, consistent with the existing project convention.
 
 ## Out of Scope (explicit)
 
