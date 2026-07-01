@@ -172,6 +172,22 @@ describe('checkObjective', () => {
     const check: ObjectiveCheck = { type: 'namespaceExists', name: 'does-not-exist' }
     expect(checkObjective(check, state)).toBe(false)
   })
+
+  it('checks configMapData objective', () => {
+    let state = createClusterState()
+    state = applyCommand(state, {
+      verb: 'create', resource: 'configmap', name: 'app-config',
+      flags: { 'from-literal': 'ENV=production' }, args: [],
+    }).state
+
+    const check: ObjectiveCheck = {
+      type: 'configMapData', namespace: 'default', name: 'app-config', key: 'ENV', value: 'production',
+    }
+    expect(checkObjective(check, state)).toBe(true)
+
+    const wrongValue: ObjectiveCheck = { ...check, value: 'staging' }
+    expect(checkObjective(wrongValue, state)).toBe(false)
+  })
 })
 
 describe('checkAllObjectives', () => {

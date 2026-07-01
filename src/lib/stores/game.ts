@@ -6,7 +6,7 @@ import { applyCommand } from '../engine/simulator'
 import { checkAllObjectives } from '../game/levelManager'
 import { calculateScore } from '../game/scoring'
 import { clusterState, resetCluster } from './cluster'
-import { updateLevelProgress, saveToFile } from './player'
+import { updateLevelProgress, saveToFile, incrementApplyUsed } from './player'
 
 export type GameScreen = 'menu' | 'game' | 'sandbox' | 'achievements' | 'settings'
 
@@ -55,20 +55,25 @@ export function executeCommand(input: string): CommandResult | null {
   const cmd = parseCommand(input)
   if (!cmd) return null
 
+  const $g = get(gameState)
   const state = get(clusterState)
-  const result = applyCommand(state, cmd)
+  const result = applyCommand(state, cmd, $g.currentLevel?.manifests ?? {})
 
   clusterState.set(result.state)
 
-  gameState.update(($g) => {
-    const newHistory = [...$g.commandHistory, input]
-    const newCount = $g.commandCount + 1
-    const objectiveResults = $g.currentLevel
-      ? checkAllObjectives($g.currentLevel, result.state)
-      : $g.objectiveResults
+  if (cmd.verb === 'apply' && !result.error) {
+    incrementApplyUsed()
+  }
+
+  gameState.update((g) => {
+    const newHistory = [...g.commandHistory, input]
+    const newCount = g.commandCount + 1
+    const objectiveResults = g.currentLevel
+      ? checkAllObjectives(g.currentLevel, result.state)
+      : g.objectiveResults
 
     return {
-      ...$g,
+      ...g,
       commandHistory: newHistory,
       commandCount: newCount,
       objectiveResults,

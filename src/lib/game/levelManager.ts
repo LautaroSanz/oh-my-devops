@@ -56,6 +56,11 @@ export function checkObjective(check: ObjectiveCheck, state: ClusterState): bool
     }
     case 'currentNamespace':
       return state.currentNamespace === check.name
+    case 'configMapData': {
+      const cm = state.namespaces[check.namespace]?.configmaps[check.name]
+      if (!cm) return false
+      return cm.data[check.key] === check.value
+    }
   }
 }
 

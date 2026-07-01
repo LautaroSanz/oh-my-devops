@@ -11,6 +11,7 @@ export type ObjectiveCheck =
   | { type: 'resourceExists'; namespace: string; resource: string; name: string }
   | { type: 'resourceNotExists'; namespace: string; resource: string; name: string }
   | { type: 'currentNamespace'; name: string }
+  | { type: 'configMapData'; namespace: string; name: string; key: string; value: string }
 
 export interface Objective {
   description: string
@@ -30,6 +31,7 @@ export interface Level {
   maxCommands?: number
   unlocks: string[]
   concepts: string[]
+  manifests?: Record<string, string>
 }
 
 export interface LevelProgress {

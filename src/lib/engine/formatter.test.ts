@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { formatGetTable, formatDescribePod, formatPodAsYaml, formatPodAsJson } from './formatter'
-import type { Pod } from './resources'
+import { formatDescribeDeployment, formatDescribeService, formatDescribeConfigMap, formatDescribeSecret, formatDescribeIngress } from './formatter'
+import type { Pod, Deployment, Service, ConfigMap, Secret, Ingress } from './resources'
 
 const testPod: Pod = {
   name: 'nginx',
@@ -172,5 +173,77 @@ describe('formatPodAsJson', () => {
     const out = formatPodAsJson(testPod)
     expect(out).toContain('\n')
     expect(out).toContain('  ')
+  })
+})
+
+describe('formatDescribePod — events', () => {
+  it('includes an Events section for a CrashLoopBackOff pod', () => {
+    const pod: Pod = {
+      name: 'worker', namespace: 'default', image: 'bad:1', status: 'CrashLoopBackOff',
+      labels: { run: 'worker' }, restarts: 5, ready: false, createdAt: 0,
+    }
+    const output = formatDescribePod(pod, 10)
+    expect(output).toContain('Events:')
+    expect(output).toContain('BackOff')
+  })
+
+  it('shows <none> events for a healthy Running pod', () => {
+    const pod: Pod = {
+      name: 'web', namespace: 'default', image: 'nginx:latest', status: 'Running',
+      labels: { run: 'web' }, restarts: 0, ready: true, createdAt: 0,
+    }
+    const output = formatDescribePod(pod, 10)
+    expect(output).toContain('Events:       <none>')
+  })
+})
+
+describe('formatDescribeDeployment', () => {
+  it('shows replica counts and image', () => {
+    const d: Deployment = {
+      name: 'api', namespace: 'default', image: 'node:18', replicas: 3,
+      selector: { app: 'api' }, labels: { app: 'api' }, strategy: 'RollingUpdate',
+    }
+    const output = formatDescribeDeployment(d, [])
+    expect(output).toContain('api')
+    expect(output).toContain('node:18')
+    expect(output).toContain('3 desired')
+  })
+})
+
+describe('formatDescribeService', () => {
+  it('shows type and ports', () => {
+    const s: Service = {
+      name: 'api', namespace: 'default', type: 'ClusterIP', port: 80, targetPort: 8080,
+      selector: { app: 'api' }, labels: { app: 'api' },
+    }
+    expect(formatDescribeService(s)).toContain('ClusterIP')
+  })
+})
+
+describe('formatDescribeConfigMap', () => {
+  it('lists data keys', () => {
+    const cm: ConfigMap = { name: 'app-config', namespace: 'default', data: { ENV: 'production' } }
+    expect(formatDescribeConfigMap(cm)).toContain('ENV')
+  })
+})
+
+describe('formatDescribeSecret', () => {
+  it('shows byte length, never the raw value', () => {
+    const s: Secret = { name: 'db-creds', namespace: 'default', type: 'Opaque', data: { password: 's3cr3t' } }
+    const output = formatDescribeSecret(s)
+    expect(output).toContain('password')
+    expect(output).not.toContain('s3cr3t')
+  })
+})
+
+describe('formatDescribeIngress', () => {
+  it('lists host and backend', () => {
+    const ing: Ingress = {
+      name: 'shop-ingress', namespace: 'default',
+      rules: [{ host: 'shop.local', paths: [{ path: '/', serviceName: 'shop', servicePort: 80 }] }],
+    }
+    const output = formatDescribeIngress(ing)
+    expect(output).toContain('shop.local')
+    expect(output).toContain('shop:80')
   })
 })

@@ -21,6 +21,7 @@ export interface Pod {
   restarts: number
   ready: boolean
   createdAt: number
+  logs?: string[]
 }
 
 export interface ReplicaSet {

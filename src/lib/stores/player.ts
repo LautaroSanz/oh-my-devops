@@ -65,6 +65,13 @@ export function updateLevelProgress(levelId: string, progress: LevelProgress): v
   })
 }
 
+export function incrementApplyUsed(): void {
+  playerSave.update(($p) => ({
+    ...$p,
+    stats: { ...$p.stats, totalApplyUsed: $p.stats.totalApplyUsed + 1 },
+  }))
+}
+
 export async function saveToFile(): Promise<void> {
   try {
     const { writeTextFile, BaseDirectory } = await import('@tauri-apps/plugin-fs')

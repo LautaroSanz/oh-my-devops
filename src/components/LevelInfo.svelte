@@ -84,6 +84,18 @@
       {/each}
     </div>
 
+    {#if $gameState.currentLevel.manifests}
+      <div class="files">
+        <div class="section-label">FILES</div>
+        {#each Object.entries($gameState.currentLevel.manifests) as [filename, content]}
+          <div class="file">
+            <div class="file-name">{filename}</div>
+            <pre class="file-content">{content}</pre>
+          </div>
+        {/each}
+      </div>
+    {/if}
+
     {#if $isLevelComplete}
       <div class="complete-banner">✓ Level Complete!</div>
     {/if}
@@ -209,6 +221,31 @@
 
   .obj-text {
     line-height: 1.4;
+  }
+
+  .files {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .file-name {
+    color: #89b4fa;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    margin-bottom: 4px;
+  }
+
+  .file-content {
+    background: #11111b;
+    color: #a6adc8;
+    padding: 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    white-space: pre-wrap;
+    margin: 0;
+    overflow-x: auto;
   }
 
   .complete-banner {

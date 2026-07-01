@@ -1,4 +1,4 @@
-import type { Pod } from './resources'
+import type { Pod, Deployment, Service, ConfigMap, Secret, Ingress } from './resources'
 
 /**
  * Formats a list of resource records into a kubectl-style aligned table.
@@ -21,6 +21,24 @@ export function formatGetTable(
   )
 
   return [header, ...body].join('\n')
+}
+
+const POD_EVENT_REASONS: Record<string, { reason: string; message: string }> = {
+  CrashLoopBackOff: { reason: 'BackOff', message: 'Back-off restarting failed container' },
+  ImagePullBackOff: { reason: 'Failed', message: 'Error: ImagePullBackOff' },
+  OOMKilled: { reason: 'OOMKilling', message: 'Memory cgroup out of memory: Killed process' },
+  Error: { reason: 'Error', message: 'Container exited with non-zero status' },
+}
+
+function formatPodEvents(pod: Pod): string {
+  const info = POD_EVENT_REASONS[pod.status]
+  if (!info) return 'Events:       <none>'
+  return [
+    'Events:',
+    '  Type     Reason     Age   From               Message',
+    '  ----     ------     ----  ----               -------',
+    `  Warning  ${info.reason.padEnd(9)}  0s    kubelet            ${info.message}`,
+  ].join('\n')
 }
 
 /**
@@ -48,6 +66,99 @@ export function formatDescribePod(pod: Pod, clusterTime: number): string {
     `    Ready:          ${pod.ready}`,
     `    Restart Count:  ${pod.restarts}`,
     `Age:          ${age}`,
+    ``,
+    formatPodEvents(pod),
+  ].join('\n')
+}
+
+/**
+ * Produces a kubectl describe deployment-style output.
+ */
+export function formatDescribeDeployment(d: Deployment, pods: Pod[]): string {
+  const ready = pods.filter((p) => p.ready).length
+  const labels = Object.entries(d.labels).map(([k, v]) => `${k}=${v}`).join(', ')
+  const selector = Object.entries(d.selector).map(([k, v]) => `${k}=${v}`).join(',')
+
+  return [
+    `Name:                   ${d.name}`,
+    `Namespace:              ${d.namespace}`,
+    `Labels:                 ${labels}`,
+    `Selector:               ${selector}`,
+    `Replicas:               ${d.replicas} desired | ${pods.length} updated | ${pods.length} total | ${ready} available`,
+    `StrategyType:           ${d.strategy}`,
+    `Pod Template:`,
+    `  Labels:  ${labels}`,
+    `  Containers:`,
+    `   ${d.name}:`,
+    `    Image:      ${d.image}`,
+  ].join('\n')
+}
+
+/**
+ * Produces a kubectl describe service-style output.
+ */
+export function formatDescribeService(s: Service): string {
+  const selector = Object.entries(s.selector).map(([k, v]) => `${k}=${v}`).join(',')
+
+  return [
+    `Name:              ${s.name}`,
+    `Namespace:         ${s.namespace}`,
+    `Selector:          ${selector}`,
+    `Type:              ${s.type}`,
+    `Port:              <unset>  ${s.port}/TCP`,
+    `TargetPort:        ${s.targetPort}/TCP`,
+  ].join('\n')
+}
+
+/**
+ * Produces a kubectl describe configmap-style output.
+ */
+export function formatDescribeConfigMap(cm: ConfigMap): string {
+  const dataLines = Object.entries(cm.data).map(([k, v]) => `${k}:\n----\n${v}`)
+
+  return [
+    `Name:         ${cm.name}`,
+    `Namespace:    ${cm.namespace}`,
+    ``,
+    `Data`,
+    `====`,
+    ...dataLines,
+  ].join('\n')
+}
+
+/**
+ * Produces a kubectl describe secret-style output.
+ * Never renders raw secret values — only byte lengths.
+ */
+export function formatDescribeSecret(s: Secret): string {
+  const dataLines = Object.entries(s.data).map(([k, v]) => `${k}:  ${v.length} bytes`)
+
+  return [
+    `Name:         ${s.name}`,
+    `Namespace:    ${s.namespace}`,
+    `Type:         ${s.type}`,
+    ``,
+    `Data`,
+    `====`,
+    ...dataLines,
+  ].join('\n')
+}
+
+/**
+ * Produces a kubectl describe ingress-style output.
+ */
+export function formatDescribeIngress(ing: Ingress): string {
+  const ruleLines = ing.rules.flatMap((r) =>
+    r.paths.map((p) => `  ${r.host}   ${p.path}   ${p.serviceName}:${p.servicePort}`),
+  )
+
+  return [
+    `Name:             ${ing.name}`,
+    `Namespace:        ${ing.namespace}`,
+    `Rules:`,
+    `  Host        Path  Backends`,
+    `  ----        ----  --------`,
+    ...ruleLines,
   ].join('\n')
 }
 

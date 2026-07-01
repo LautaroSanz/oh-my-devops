@@ -688,3 +688,138 @@ describe('applyCommand — error cases', () => {
     expect(result.output).toContain('not found')
   })
 })
+
+describe('applyCommand — logs', () => {
+  it('returns the pod logs joined by newline', () => {
+    let state = createClusterState()
+    state = applyCommand(state, {
+      verb: 'run', resource: 'pod', name: 'web', flags: { image: 'nginx:latest' }, args: [],
+    }).state
+    state.namespaces['default'].pods['web'].logs = ['line one', 'line two']
+
+    const result = applyCommand(state, { verb: 'logs', resource: 'pod', name: 'web', flags: {}, args: [] })
+    expect(result.output).toBe('line one\nline two')
+  })
+
+  it('returns empty string when pod has no logs', () => {
+    let state = createClusterState()
+    state = applyCommand(state, {
+      verb: 'run', resource: 'pod', name: 'web', flags: { image: 'nginx:latest' }, args: [],
+    }).state
+    const result = applyCommand(state, { verb: 'logs', resource: 'pod', name: 'web', flags: {}, args: [] })
+    expect(result.output).toBe('')
+  })
+
+  it('errors when the pod does not exist', () => {
+    const state = createClusterState()
+    const result = applyCommand(state, { verb: 'logs', resource: 'pod', name: 'ghost', flags: {}, args: [] })
+    expect(result.error).toBe(true)
+  })
+})
+
+describe('applyCommand — describe', () => {
+  it('describes a pod', () => {
+    let state = createClusterState()
+    state = applyCommand(state, {
+      verb: 'run', resource: 'pod', name: 'web', flags: { image: 'nginx:latest' }, args: [],
+    }).state
+    const result = applyCommand(state, { verb: 'describe', resource: 'pod', name: 'web', flags: {}, args: [] })
+    expect(result.output).toContain('Name:         web')
+  })
+
+  it('errors describing an unknown resource type', () => {
+    const state = createClusterState()
+    const result = applyCommand(state, { verb: 'describe', resource: 'replicasets', name: 'x', flags: {}, args: [] })
+    expect(result.error).toBe(true)
+  })
+})
+
+describe('applyCommand — ingress', () => {
+  it('creates an ingress from --rule', () => {
+    const state = createClusterState()
+    const result = applyCommand(state, {
+      verb: 'create', resource: 'ingress', name: 'shop-ingress',
+      flags: { rule: 'shop.local/=shop:80' }, args: [],
+    })
+    expect(result.error).toBeFalsy()
+    const ing = result.state.namespaces['default'].ingresses['shop-ingress']
+    expect(ing.rules[0]).toEqual({ host: 'shop.local', paths: [{ path: '/', serviceName: 'shop', servicePort: 80 }] })
+  })
+
+  it('errors when --rule is missing', () => {
+    const state = createClusterState()
+    const result = applyCommand(state, { verb: 'create', resource: 'ingress', name: 'x', flags: {}, args: [] })
+    expect(result.error).toBe(true)
+  })
+
+  it('gets and deletes an ingress', () => {
+    let state = createClusterState()
+    state = applyCommand(state, {
+      verb: 'create', resource: 'ingress', name: 'shop-ingress',
+      flags: { rule: 'shop.local/=shop:80' }, args: [],
+    }).state
+
+    const getResult = applyCommand(state, { verb: 'get', resource: 'ingress', flags: {}, args: [] })
+    expect(getResult.output).toContain('shop-ingress')
+
+    const deleteResult = applyCommand(state, { verb: 'delete', resource: 'ingress', name: 'shop-ingress', flags: {}, args: [] })
+    expect(deleteResult.state.namespaces['default'].ingresses['shop-ingress']).toBeUndefined()
+  })
+})
+
+describe('applyCommand — apply -f', () => {
+  const manifests = {
+    'pod.yaml': 'apiVersion: v1\nkind: Pod\nmetadata:\n  name: web\n  labels:\n    run: web\nspec:\n  containers:\n  - name: web\n    image: nginx:latest\n',
+    'deployment.yaml': 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: shop\nspec:\n  replicas: 2\n  template:\n    spec:\n      containers:\n      - name: shop\n        image: node:18\n',
+    'service.yaml': 'apiVersion: v1\nkind: Service\nmetadata:\n  name: shop\nspec:\n  selector:\n    app: shop\n  ports:\n  - port: 80\n    targetPort: 8080\n',
+    'configmap.yaml': 'apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: app-config\ndata:\n  ENV: production\n',
+    'ingress.yaml': 'apiVersion: networking.k8s.io/v1\nkind: Ingress\nmetadata:\n  name: shop-ingress\nspec:\n  rules:\n  - host: shop.local\n    http:\n      paths:\n      - path: /\n        backend:\n          service:\n            name: shop\n            port:\n              number: 80\n',
+  }
+
+  it('creates a Pod from a manifest', () => {
+    const state = createClusterState()
+    const result = applyCommand(state, { verb: 'apply', resource: '', flags: { f: 'pod.yaml' }, args: [] }, manifests)
+    expect(result.output).toBe('pod/web created')
+    expect(result.state.namespaces['default'].pods['web'].image).toBe('nginx:latest')
+  })
+
+  it('creates a Deployment from a manifest and reconciles pods', () => {
+    const state = createClusterState()
+    const result = applyCommand(state, { verb: 'apply', resource: '', flags: { f: 'deployment.yaml' }, args: [] }, manifests)
+    expect(result.output).toBe('deployment.apps/shop created')
+    expect(result.state.namespaces['default'].deployments['shop'].replicas).toBe(2)
+    expect(Object.values(result.state.namespaces['default'].pods)).toHaveLength(2)
+  })
+
+  it('applying twice reports configured on the second call', () => {
+    const state = createClusterState()
+    const first = applyCommand(state, { verb: 'apply', resource: '', flags: { f: 'service.yaml' }, args: [] }, manifests)
+    const second = applyCommand(first.state, { verb: 'apply', resource: '', flags: { f: 'service.yaml' }, args: [] }, manifests)
+    expect(first.output).toBe('service/shop created')
+    expect(second.output).toBe('service/shop configured')
+  })
+
+  it('creates a ConfigMap from a manifest', () => {
+    const state = createClusterState()
+    const result = applyCommand(state, { verb: 'apply', resource: '', flags: { f: 'configmap.yaml' }, args: [] }, manifests)
+    expect(result.state.namespaces['default'].configmaps['app-config'].data.ENV).toBe('production')
+  })
+
+  it('creates an Ingress from a manifest', () => {
+    const state = createClusterState()
+    const result = applyCommand(state, { verb: 'apply', resource: '', flags: { f: 'ingress.yaml' }, args: [] }, manifests)
+    expect(result.state.namespaces['default'].ingresses['shop-ingress'].rules[0].host).toBe('shop.local')
+  })
+
+  it('errors when the file is not in the manifest map', () => {
+    const state = createClusterState()
+    const result = applyCommand(state, { verb: 'apply', resource: '', flags: { f: 'missing.yaml' }, args: [] }, manifests)
+    expect(result.error).toBe(true)
+  })
+
+  it('errors when -f is missing', () => {
+    const state = createClusterState()
+    const result = applyCommand(state, { verb: 'apply', resource: '', flags: {}, args: [] }, manifests)
+    expect(result.error).toBe(true)
+  })
+})
