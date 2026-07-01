@@ -1,0 +1,34 @@
+{
+  "id": "challenges-01",
+  "title": "Launch Day",
+  "description": "Ship the 'catalog' app from scratch: apply the three provided manifests, then verify the deployment reaches 3 replicas.",
+  "category": "challenges",
+  "difficulty": 3,
+  "initialState": {
+    "namespaces": {
+      "default": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} }
+    },
+    "currentNamespace": "default",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "Deployment 'catalog' has 3 replicas", "check": { "type": "deploymentReplicas", "namespace": "default", "name": "catalog", "replicas": 3 } },
+    { "description": "Service 'catalog' exists", "check": { "type": "serviceExists", "namespace": "default", "name": "catalog" } },
+    { "description": "ConfigMap 'catalog-config' exists", "check": { "type": "resourceExists", "namespace": "default", "resource": "configmaps", "name": "catalog-config" } }
+  ],
+  "hints": [
+    "kubectl apply -f deployment.yaml",
+    "kubectl apply -f service.yaml",
+    "kubectl apply -f configmap.yaml"
+  ],
+  "maxCommands": 4,
+  "timeLimit": 90,
+  "unlocks": ["challenges-02"],
+  "concepts": ["kubectl apply -f", "multi-resource", "full stack"],
+  "manifests": {
+    "deployment.yaml": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: catalog\n  labels:\n    app: catalog\nspec:\n  replicas: 3\n  template:\n    metadata:\n      labels:\n        app: catalog\n    spec:\n      containers:\n      - name: catalog\n        image: python:3.12\n",
+    "service.yaml": "apiVersion: v1\nkind: Service\nmetadata:\n  name: catalog\nspec:\n  selector:\n    app: catalog\n  ports:\n  - port: 80\n    targetPort: 8000\n",
+    "configmap.yaml": "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: catalog-config\ndata:\n  LOG_LEVEL: info\n"
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "id": "challenges-03",
+  "title": "Debug and Deploy",
+  "description": "Pod 'worker3' is in ImagePullBackOff (correct image is 'worker:3.0'). Fix it, then apply ingress.yaml to route traffic to the existing 'gateway' service.",
+  "category": "challenges",
+  "difficulty": 3,
+  "initialState": {
+    "namespaces": {
+      "default": {
+        "pods": {
+          "worker3": { "name": "worker3", "namespace": "default", "image": "worker:3.0-typo", "status": "ImagePullBackOff", "labels": { "run": "worker3" }, "restarts": 6, "ready": false, "createdAt": 0, "logs": [] },
+          "gateway-a1": { "name": "gateway-a1", "namespace": "default", "image": "nginx:latest", "status": "Running", "labels": { "app": "gateway" }, "restarts": 0, "ready": true, "createdAt": 0 }
+        },
+        "deployments": {
+          "gateway": { "name": "gateway", "namespace": "default", "image": "nginx:latest", "replicas": 1, "selector": { "app": "gateway" }, "labels": { "app": "gateway" }, "strategy": "RollingUpdate" }
+        },
+        "replicasets": {},
+        "services": {
+          "gateway": { "name": "gateway", "namespace": "default", "type": "ClusterIP", "port": 80, "targetPort": 80, "selector": { "app": "gateway" }, "labels": { "app": "gateway" } }
+        },
+        "configmaps": {}, "secrets": {}, "ingresses": {}
+      },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} }
+    },
+    "currentNamespace": "default",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "Pod 'worker3' is running with worker:3.0", "check": { "type": "podStatus", "namespace": "default", "name": "worker3", "status": "Running", "image": "worker:3.0" } },
+    { "description": "Ingress 'gateway-ingress' exists", "check": { "type": "resourceExists", "namespace": "default", "resource": "ingresses", "name": "gateway-ingress" } }
+  ],
+  "hints": [
+    "kubectl describe pod worker3",
+    "kubectl delete pod worker3",
+    "kubectl run worker3 --image=worker:3.0",
+    "kubectl apply -f ingress.yaml"
+  ],
+  "maxCommands": 4,
+  "timeLimit": 90,
+  "unlocks": ["challenges-04"],
+  "concepts": ["describe", "kubectl apply -f", "ingress", "combined troubleshooting"],
+  "manifests": {
+    "ingress.yaml": "apiVersion: networking.k8s.io/v1\nkind: Ingress\nmetadata:\n  name: gateway-ingress\nspec:\n  rules:\n  - host: gw.local\n    http:\n      paths:\n      - path: /\n        backend:\n          service:\n            name: gateway\n            port:\n              number: 80\n"
+  }
+}

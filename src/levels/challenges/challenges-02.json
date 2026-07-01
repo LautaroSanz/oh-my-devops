@@ -1,0 +1,33 @@
+{
+  "id": "challenges-02",
+  "title": "The Wrong Turn",
+  "description": "Someone fat-fingered a rollout: deployment 'billing' is scaled to 0 and its Service is missing. Bring it back: scale to 2 replicas and expose it as ClusterIP on port 80.",
+  "category": "challenges",
+  "difficulty": 3,
+  "initialState": {
+    "namespaces": {
+      "default": {
+        "pods": {},
+        "deployments": {
+          "billing": { "name": "billing", "namespace": "default", "image": "billing:2.1", "replicas": 0, "selector": { "app": "billing" }, "labels": { "app": "billing" }, "strategy": "RollingUpdate" }
+        },
+        "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {}
+      },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} }
+    },
+    "currentNamespace": "default",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "Deployment 'billing' has 2 replicas", "check": { "type": "deploymentReplicas", "namespace": "default", "name": "billing", "replicas": 2 } },
+    { "description": "Service 'billing' exists", "check": { "type": "serviceExists", "namespace": "default", "name": "billing" } }
+  ],
+  "hints": [
+    "kubectl scale deployment billing --replicas=2",
+    "kubectl expose deployment billing --port=80"
+  ],
+  "maxCommands": 3,
+  "timeLimit": 60,
+  "unlocks": ["challenges-03"],
+  "concepts": ["scale", "expose", "incident response"]
+}

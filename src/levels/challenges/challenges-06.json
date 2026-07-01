@@ -1,0 +1,44 @@
+{
+  "id": "challenges-06",
+  "title": "Cluster Admin Final",
+  "description": "Stand up the 'streaming' app end to end in the 'media' namespace: apply deployment.yaml, service.yaml, and ingress.yaml, then fix the pre-existing 'encoder' pod, which is OOMKilled (correct image: 'encoder:2.0').",
+  "category": "challenges",
+  "difficulty": 3,
+  "initialState": {
+    "namespaces": {
+      "default": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} },
+      "media": {
+        "pods": {
+          "encoder": { "name": "encoder", "namespace": "media", "image": "encoder:1.0", "status": "OOMKilled", "labels": { "run": "encoder" }, "restarts": 3, "ready": false, "createdAt": 0, "logs": ["encoding job started", "Out of memory: Kill process"] }
+        },
+        "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {}
+      }
+    },
+    "currentNamespace": "media",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "Deployment 'streaming' has 3 replicas", "check": { "type": "deploymentReplicas", "namespace": "media", "name": "streaming", "replicas": 3 } },
+    { "description": "Service 'streaming' exists", "check": { "type": "serviceExists", "namespace": "media", "name": "streaming" } },
+    { "description": "Ingress 'streaming-ingress' exists", "check": { "type": "resourceExists", "namespace": "media", "resource": "ingresses", "name": "streaming-ingress" } },
+    { "description": "Pod 'encoder' is running with encoder:2.0", "check": { "type": "podStatus", "namespace": "media", "name": "encoder", "status": "Running", "image": "encoder:2.0" } }
+  ],
+  "hints": [
+    "kubectl apply -f deployment.yaml",
+    "kubectl apply -f service.yaml",
+    "kubectl apply -f ingress.yaml",
+    "kubectl logs encoder",
+    "kubectl delete pod encoder",
+    "kubectl run encoder --image=encoder:2.0"
+  ],
+  "maxCommands": 6,
+  "timeLimit": 120,
+  "unlocks": [],
+  "concepts": ["full stack", "kubectl apply -f", "troubleshooting", "final challenge"],
+  "manifests": {
+    "deployment.yaml": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: streaming\n  labels:\n    app: streaming\nspec:\n  replicas: 3\n  template:\n    metadata:\n      labels:\n        app: streaming\n    spec:\n      containers:\n      - name: streaming\n        image: streaming:2.0\n",
+    "service.yaml": "apiVersion: v1\nkind: Service\nmetadata:\n  name: streaming\nspec:\n  selector:\n    app: streaming\n  ports:\n  - port: 80\n    targetPort: 8080\n",
+    "ingress.yaml": "apiVersion: networking.k8s.io/v1\nkind: Ingress\nmetadata:\n  name: streaming-ingress\nspec:\n  rules:\n  - host: media.local\n    http:\n      paths:\n      - path: /\n        backend:\n          service:\n            name: streaming\n            port:\n              number: 80\n"
+  }
+}

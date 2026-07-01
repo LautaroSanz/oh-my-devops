@@ -1,0 +1,38 @@
+{
+  "id": "challenges-05",
+  "title": "Silent Outage",
+  "description": "Users report 'reports' is down. Pod 'reports' is Running but its logs show a fatal startup error — fix it with reports.yaml. Also clean up 'reports-old', a stray CrashLoopBackOff pod left from a previous bad deploy.",
+  "category": "challenges",
+  "difficulty": 3,
+  "initialState": {
+    "namespaces": {
+      "default": {
+        "pods": {
+          "reports": { "name": "reports", "namespace": "default", "image": "reports:1.0", "status": "Running", "labels": { "run": "reports" }, "restarts": 0, "ready": true, "createdAt": 0, "logs": ["booting...", "FATAL: cannot bind port", "exiting"] },
+          "reports-old": { "name": "reports-old", "namespace": "default", "image": "reports:0.9", "status": "CrashLoopBackOff", "labels": { "run": "reports-old" }, "restarts": 8, "ready": false, "createdAt": 0, "logs": ["panic: bad state"] }
+        },
+        "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {}
+      },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} }
+    },
+    "currentNamespace": "default",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "Pod 'reports' is running with reports:1.1", "check": { "type": "podStatus", "namespace": "default", "name": "reports", "status": "Running", "image": "reports:1.1" } },
+    { "description": "Pod 'reports-old' is deleted", "check": { "type": "resourceNotExists", "namespace": "default", "resource": "pods", "name": "reports-old" } }
+  ],
+  "hints": [
+    "kubectl logs reports",
+    "kubectl apply -f reports.yaml",
+    "kubectl get pods",
+    "kubectl delete pod reports-old"
+  ],
+  "maxCommands": 4,
+  "timeLimit": 90,
+  "unlocks": ["challenges-06"],
+  "concepts": ["logs", "kubectl apply -f", "cleanup", "silent failure"],
+  "manifests": {
+    "reports.yaml": "apiVersion: v1\nkind: Pod\nmetadata:\n  name: reports\n  labels:\n    run: reports\nspec:\n  containers:\n  - name: reports\n    image: reports:1.1\n"
+  }
+}
