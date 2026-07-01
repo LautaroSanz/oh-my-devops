@@ -32,6 +32,9 @@
     <button class="achievements-btn" onclick={() => setScreen('achievements')}>
       🏆 Achievements
     </button>
+    <button class="settings-btn" onclick={() => setScreen('settings')}>
+      ⚙ Settings
+    </button>
   </div>
 
   <div class="level-grid">
@@ -48,9 +51,13 @@
       >
         <span class="category-dot" style="background: {categoryColors[level.category]}"></span>
         <span class="level-title">{level.title}</span>
-        <span class="stars">
-          {'★'.repeat(progress?.stars ?? 0)}{'☆'.repeat(3 - (progress?.stars ?? 0))}
-        </span>
+        {#if $playerSave.settings.learningMode}
+          {#if progress?.completed}<span class="done-check">✓</span>{/if}
+        {:else}
+          <span class="stars">
+            {'★'.repeat(progress?.stars ?? 0)}{'☆'.repeat(3 - (progress?.stars ?? 0))}
+          </span>
+        {/if}
         {#if !isUnlocked}<span class="lock">🔒</span>{/if}
       </button>
     {/each}
@@ -124,6 +131,8 @@
   .level-title { flex: 1; }
 
   .stars { color: var(--yellow); font-size: 12px; }
+
+  .done-check { color: var(--green); font-size: 14px; }
 
   .lock { font-size: 12px; }
 

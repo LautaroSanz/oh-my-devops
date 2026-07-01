@@ -7,6 +7,7 @@
   import Sandbox from '../screens/Sandbox.svelte'
   import Achievements from '../components/Achievements.svelte'
   import Onboarding from '../screens/Onboarding.svelte'
+  import Settings from '../screens/Settings.svelte'
   import { onMount } from 'svelte'
 
   onMount(async () => {
@@ -25,6 +26,8 @@
   <Sandbox />
 {:else if $gameState.screen === 'achievements'}
   <Achievements />
+{:else if $gameState.screen === 'settings'}
+  <Settings />
 {:else if $gameState.screen === 'onboarding'}
   <Onboarding />
 {:else}

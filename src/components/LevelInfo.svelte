@@ -2,6 +2,7 @@
   import { onDestroy } from 'svelte'
   import { gameState, isLevelComplete, revealHint, completeLevel, setScreen, startLevel } from '../lib/stores/game'
   import { loadLevel } from '../lib/game/levelManager'
+  import { playerSave } from '../lib/stores/player'
 
   let revealedHints: string[] = $state([])
   let elapsed = $state(0)
@@ -100,22 +101,28 @@
     {/if}
 
     {#if result}
-      <div class="result">
-        <div class="stars-big">{'★'.repeat(result.stars)}{'☆'.repeat(3 - result.stars)}</div>
-        <div class="score">Score: {result.score}</div>
-        <div class="result-actions">
-          <button onclick={nextLevel}>Next Level →</button>
-          <button onclick={() => setScreen('menu')}>Menu</button>
+      {#if $playerSave.settings.learningMode}
+        <div class="complete-banner">✓ Nivel completo</div>
+      {:else}
+        <div class="result">
+          <div class="stars-big">{'★'.repeat(result.stars)}{'☆'.repeat(3 - result.stars)}</div>
+          <div class="score">Score: {result.score}</div>
         </div>
+      {/if}
+      <div class="result-actions">
+        <button onclick={nextLevel}>Next Level →</button>
+        <button onclick={() => setScreen('menu')}>Menu</button>
       </div>
     {/if}
 
-    <div class="stats">
-      <span class="stat">⏱ {formatTime(elapsed)}</span>
-      <span class="stat">
-        Cmds: {$gameState.commandCount}{$gameState.currentLevel.maxCommands ? '/' + $gameState.currentLevel.maxCommands : ''}
-      </span>
-    </div>
+    {#if !$playerSave.settings.learningMode}
+      <div class="stats">
+        <span class="stat">⏱ {formatTime(elapsed)}</span>
+        <span class="stat">
+          Cmds: {$gameState.commandCount}{$gameState.currentLevel.maxCommands ? '/' + $gameState.currentLevel.maxCommands : ''}
+        </span>
+      </div>
+    {/if}
 
     <div class="hints">
       {#each revealedHints as hint}
