@@ -18,6 +18,17 @@ describe('roadmap content', () => {
     }
   })
 
+  it('has order values that are exactly 1..N with no gaps or duplicates', () => {
+    const orders = ROADMAP_NODES.map((n) => n.order).sort((a, b) => a - b)
+    expect(orders).toEqual(Array.from({ length: ROADMAP_NODES.length }, (_, i) => i + 1))
+  })
+
+  it('does not mutate the original array when sorting', () => {
+    const before = ROADMAP_NODES.map((n) => n.id)
+    getSortedNodes()
+    expect(ROADMAP_NODES.map((n) => n.id)).toEqual(before)
+  })
+
   it('finds a node by id', () => {
     const node = getNodeById('kubernetes')
     expect(node?.title).toBe('Kubernetes')
