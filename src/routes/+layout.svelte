@@ -9,11 +9,9 @@
 
   let { children }: Props = $props()
 
-  const title = $derived(
-    (page.data as { title?: string }).title ?? 'oh-my-devops — De cero a DevOps, jugando',
-  )
+  const title = $derived(page.data.title ?? 'oh-my-devops — De cero a DevOps, jugando')
   const description = $derived(
-    (page.data as { description?: string }).description ??
+    page.data.description ??
       'Un ecosistema de simuladores interactivos para aprender el camino completo de DevOps.',
   )
 </script>
