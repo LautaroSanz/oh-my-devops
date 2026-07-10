@@ -1,0 +1,86 @@
+<!-- src/routes/roadmap/[tema]/+page.svelte -->
+<script lang="ts">
+  import type { PageData } from './$types'
+
+  interface Props {
+    data: PageData
+  }
+
+  let { data }: Props = $props()
+  const node = $derived(data.node)
+</script>
+
+<main class="node-detail">
+  <a href="/" class="back">← Volver al roadmap</a>
+  <h1>{node.title}</h1>
+
+  <section aria-labelledby="docs-heading">
+    <h2 id="docs-heading">📖 Resumen</h2>
+    {#if node.docsStatus === 'available' && node.docsContent}
+      <p>{node.docsContent}</p>
+    {:else}
+      <p class="coming-soon">Todavía no escribimos el resumen de este tema. ¡Pronto!</p>
+    {/if}
+  </section>
+
+  <section aria-labelledby="game-heading">
+    <h2 id="game-heading">🎮 Juego</h2>
+    {#if node.gameStatus === 'available' && node.gameUrl}
+      <a href={node.gameUrl} class="play-btn">Jugar ahora →</a>
+    {:else}
+      <p class="coming-soon">Todavía no armamos el juego de este tema. ¡Pronto!</p>
+    {/if}
+  </section>
+</main>
+
+<style>
+  .node-detail {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+
+  .back {
+    display: inline-block;
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 14px;
+    margin-bottom: 24px;
+  }
+
+  .back:hover {
+    color: var(--text);
+  }
+
+  h1 {
+    font-family: var(--font-hand);
+    font-size: 32px;
+    font-weight: 700;
+    margin-bottom: 32px;
+  }
+
+  section {
+    margin-bottom: 32px;
+  }
+
+  h2 {
+    font-size: 18px;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+
+  .coming-soon {
+    color: var(--text-muted);
+    font-style: italic;
+  }
+
+  .play-btn {
+    display: inline-block;
+    padding: 10px 24px;
+    border-radius: 8px;
+    background: var(--green);
+    color: var(--bg);
+    text-decoration: none;
+    font-weight: 700;
+  }
+</style>
