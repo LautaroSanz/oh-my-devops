@@ -45,8 +45,8 @@
     display: inline-block;
     padding: 12px 28px;
     border-radius: 8px;
-    border: 1px solid var(--border);
-    background: var(--bg-surface);
+    border: 1px solid var(--text-muted);
+    background: var(--bg-overlay);
     color: var(--text);
     text-decoration: none;
     font-size: 15px;
@@ -54,7 +54,7 @@
   }
 
   .cta:hover {
-    background: var(--bg-overlay);
+    background: var(--border);
     border-color: var(--blue);
   }
 </style>
