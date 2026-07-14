@@ -1,0 +1,92 @@
+---
+tags: [roadmap, devops, oh-my-devops]
+fecha: 2026-07-10
+estado: activo
+proyecto: "[[oh-my-devops]]"
+---
+
+# oh-my-devops — Roadmap
+
+> [!info] Qué es esto
+> Documento vivo que trackea todas las fases del ecosistema oh-my-devops. Se actualiza en cada sesión de trabajo. Cada fase que se "destraba" pasa por su propio ciclo brainstorming → spec → plan → implementación antes de tocar código. Este archivo es el backlog maestro; las specs puntuales viven en [[Specs]].
+
+## Visión
+
+"oh-my-devops" es un ecosistema de herramientas interactivas (inspirado en [Oh My Git!](https://ohmygit.org/)) para aprender el camino completo de DevOps jugando. Cada tema del roadmap tiene dos componentes independientes:
+
+- 📖 **Docs** — resumen curado en base a documentación oficial
+- 🎮 **Juego** — simulador interactivo (como `oh-my-kube` para Kubernetes)
+
+El hub (`oh-my-devops`) es la landing que conecta todo: muestra el roadmap visual completo, linkea a cada juego disponible, y aloja los resúmenes de docs.
+
+## Objetivo doble
+
+1. **Portfolio profesional** — mostrar profundidad técnica y de producto
+2. **Recurso educativo open source** — cuando esté listo para publicarse
+
+> [!warning] Estado actual: TODO PRIVADO
+> No se publica ni se hostea públicamente hasta nueva decisión explícita del usuario.
+
+## Fases
+
+### Fase 0 — Hub MVP ✅ completo (2026-07-10)
+- Spec: [[2026-07-10-oh-my-devops-hub-design]] · Plan: [[2026-07-10-oh-my-devops-hub-plan]]
+- Landing + roadmap visual interactivo (timeline vertical, sketch SVG decorativo) + páginas `/roadmap/[tema]` prerenderizadas (10 nodos)
+- Sin backend, sin auth, sin progreso de usuario
+- Stack: SvelteKit + adapter-static (full prerender), paleta Catppuccin compartida con oh-my-kube
+- Repo: `/home/lautaro/Documentos/GitHub/oh-my-devops`, mergeado a `master`
+- Construido con subagent-driven-development: 8 tareas, cada una con revisión de spec + calidad de código
+- Nota técnica: si en el futuro se repite un build flaky (`ERR_MODULE_NOT_FOUND` en postbuild), primero revisar procesos `vite dev`/`preview` huérfanos en el directorio antes de sospechar del código — es la causa raíz conocida (issue sveltejs/kit#10809)
+
+### Fase 1 — Deploy web de oh-my-kube 🔲 pendiente
+- Hoy `oh-my-kube` corre como app Tauri de escritorio; necesita build web para que el hub pueda linkear a un demo jugable sin instalación
+- Candidato fuerte a ser el próximo sub-proyecto a brainstormear
+
+### Fase 2 — Docs por nodo (contenido) 🔲 pendiente
+- Escribir resúmenes curados para cada uno de los 10 nodos del roadmap
+- Empezar por Kubernetes (ya tiene juego), después Docker/Git/Linux
+- Es contenido, no código — puede avanzar en paralelo a cualquier otra fase
+
+### Fase 3 — oh-my-docker 🔲 pendiente
+- Segundo juego del ecosistema
+- Reusar patrones de oh-my-kube: simulador de estado inmutable, terminal xterm.js, sistema de niveles/hints/tutorial/logros
+
+### Fase 4 — oh-my-pipeline (CI/CD) 🔲 pendiente
+
+### Fase 5 — oh-my-iac (Infra as Code) 🔲 pendiente
+
+### Fase 6 — Nodos restantes 🔲 pendiente
+- Helm/empaquetado, Monitoring/Observability, Cloud básico, Networking, Git, Linux
+- A definir por nodo: juego propio vs. expansión de uno existente
+
+### Fase N — Lanzamiento open source 🔲 pendiente
+- README, CONTRIBUTING, LICENSE, screenshots, social preview image
+- Decisión de dominio y hosting público
+- Bloqueada hasta que el usuario decida abrir el proyecto
+
+## Roadmap de contenidos (los 10 nodos)
+
+| # | Tema | Docs | Juego |
+|---|------|------|-------|
+| 1 | Linux & Terminal | 🔲 Por escribir | 🔲 Futuro |
+| 2 | Git & control de versiones | 🔲 Por escribir | 🔲 Futuro |
+| 3 | Networking básico | 🔲 Por escribir | 🔲 Futuro |
+| 4 | Docker | 🔲 Por escribir | 🔲 Futuro (`oh-my-docker`) |
+| 5 | Kubernetes | 🔲 Por escribir | ✅ `oh-my-kube` |
+| 6 | Helm / empaquetado | 🔲 Por escribir | 🔲 Futuro |
+| 7 | CI/CD | 🔲 Por escribir | 🔲 Futuro (`oh-my-pipeline`) |
+| 8 | Infra as Code | 🔲 Por escribir | 🔲 Futuro (`oh-my-iac`) |
+| 9 | Monitoring/Observability | 🔲 Por escribir | 🔲 Futuro |
+| 10 | Cloud básico | 🔲 Por escribir | 🔲 Futuro |
+
+## Decisiones registradas
+
+- [[2026-07-10-naming-y-estructura]] — naming "oh-my-devops", estructura polyrepo + hub, vault dedicada, cada nodo con docs y juego independientes
+
+## Cómo seguimos
+
+Cada vez que retomamos este proyecto:
+1. Revisar este `Roadmap.md` y el estado de cada fase
+2. Elegir la próxima fase a destrabar
+3. Correr el flujo brainstorming → spec → writing-plans → implementación para ESA fase puntual
+4. Actualizar el estado acá antes de cerrar la sesión
