@@ -7,6 +7,7 @@ import { checkAllObjectives } from '../game/levelManager'
 import { calculateScore } from '../game/scoring'
 import { clusterState, resetCluster } from './cluster'
 import { updateLevelProgress, saveToFile, incrementApplyUsed } from './player'
+import { handleHelp } from '../engine/help'
 
 export type GameScreen = 'menu' | 'game' | 'sandbox' | 'achievements' | 'settings' | 'onboarding'
 
@@ -52,6 +53,14 @@ export function startLevel(level: Level): void {
 }
 
 export function executeCommand(input: string): CommandResult | null {
+  const trimmed = input.trim()
+  if (trimmed === 'help' || trimmed.startsWith('help ')) {
+    return handleHelp(trimmed, get(clusterState))
+  }
+  if (trimmed === 'clear') {
+    return { state: get(clusterState), output: '\x1b[2J\x1b[H', clear: true }
+  }
+
   const cmd = parseCommand(input)
   if (!cmd) return null
 

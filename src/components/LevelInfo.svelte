@@ -4,11 +4,21 @@
   import { loadLevel } from '../lib/game/levelManager'
   import { playerSave } from '../lib/stores/player'
 
+  interface Props {
+    onTypeCommand?: (command: string) => void
+  }
+
+  let { onTypeCommand }: Props = $props()
+
   let revealedHints: string[] = $state([])
   let elapsed = $state(0)
   let interval: ReturnType<typeof setInterval> | undefined
+  let autoHintTimer: ReturnType<typeof setTimeout> | undefined
   let result: { score: number; stars: number } | null = $state(null)
   let lastLevelId: string | null = null
+
+  const AUTO_HINT_DELAY = 15_000
+  const BASICS_CATEGORIES = new Set(['basics'])
 
   $effect(() => {
     const level = $gameState.currentLevel
@@ -19,9 +29,18 @@
     revealedHints = []
     result = null
     if (interval) clearInterval(interval)
+    if (autoHintTimer) clearTimeout(autoHintTimer)
     interval = setInterval(() => {
       elapsed = Math.floor((Date.now() - $gameState.startTime) / 1000)
     }, 1000)
+
+    if (BASICS_CATEGORIES.has(level.category) && level.hints.length > 0) {
+      autoHintTimer = setTimeout(() => {
+        if ($gameState.commandCount === 0 && revealedHints.length === 0) {
+          onRevealHint()
+        }
+      }, AUTO_HINT_DELAY)
+    }
   })
 
   $effect(() => {
@@ -56,8 +75,29 @@
     if (hint) revealedHints = [...revealedHints, hint]
   }
 
+  const allHintsRevealed = $derived(
+    $gameState.currentLevel !== null &&
+      $gameState.hintsRevealed >= $gameState.currentLevel.hints.length,
+  )
+
+  const showMeAvailable = $derived(
+    !$isLevelComplete &&
+      $gameState.currentLevel !== null &&
+      $gameState.currentLevel.hints.length > 0 &&
+      (allHintsRevealed || $playerSave.settings.learningMode) &&
+      onTypeCommand !== undefined,
+  )
+
+  function handleShowMe() {
+    const level = $gameState.currentLevel
+    if (!level || !onTypeCommand) return
+    const lastHint = level.hints[level.hints.length - 1]
+    if (lastHint) onTypeCommand(lastHint)
+  }
+
   onDestroy(() => {
     if (interval) clearInterval(interval)
+    if (autoHintTimer) clearTimeout(autoHintTimer)
   })
 </script>
 
@@ -130,7 +170,12 @@
       {/each}
       {#if $gameState.hintsRevealed < $gameState.currentLevel.hints.length}
         <button class="hint-btn" onclick={onRevealHint}>
-          💡 Hint ({$gameState.hintsRevealed + 1}/{$gameState.currentLevel.hints.length})
+          💡 Pista ({$gameState.hintsRevealed + 1}/{$gameState.currentLevel.hints.length})
+        </button>
+      {/if}
+      {#if showMeAvailable}
+        <button class="show-me-btn" onclick={handleShowMe}>
+          ✨ Mostrame el comando
         </button>
       {/if}
     </div>
@@ -309,6 +354,22 @@
 
   .hint-btn:hover {
     background: #313244;
+  }
+
+  .show-me-btn {
+    background: rgba(166, 227, 161, 0.1);
+    border: 1px solid #a6e3a1;
+    color: #a6e3a1;
+    padding: 6px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+    text-align: left;
+    transition: background 0.15s;
+  }
+
+  .show-me-btn:hover {
+    background: rgba(166, 227, 161, 0.2);
   }
 
   .no-level {

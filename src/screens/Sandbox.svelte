@@ -1,6 +1,7 @@
 <script lang="ts">
   import Terminal from '../components/Terminal.svelte'
-  import ClusterView from '../components/ClusterView.svelte'
+  import ClusterPanel from '../components/ClusterPanel.svelte'
+  import ResizeHandle from '../components/ResizeHandle.svelte'
   import { setScreen } from '../lib/stores/game'
   import { clusterState, resetCluster } from '../lib/stores/cluster'
 
@@ -18,6 +19,15 @@
   )
 
   const namespaceCount = $derived(Object.keys($clusterState.namespaces).length)
+
+  let terminalHeight = $state(250)
+  const MIN_TERMINAL = 100
+  const MAX_TERMINAL_RATIO = 0.7
+
+  function onTerminalResize(delta: number) {
+    const maxH = window.innerHeight * MAX_TERMINAL_RATIO
+    terminalHeight = Math.max(MIN_TERMINAL, Math.min(maxH, terminalHeight + delta))
+  }
 </script>
 
 <div class="sandbox-layout">
@@ -30,7 +40,7 @@
 
   <div class="main-area">
     <div class="panel">
-      <ClusterView />
+      <ClusterPanel />
     </div>
     <div class="panel info">
       <h3>Free Mode</h3>
@@ -48,15 +58,16 @@
     </div>
   </div>
 
-  <div class="terminal-area">
+  <ResizeHandle onResize={onTerminalResize} />
+  <div class="terminal-area" style="height: {terminalHeight}px">
     <Terminal />
   </div>
 </div>
 
 <style>
   .sandbox-layout {
-    display: grid;
-    grid-template-rows: 40px 1fr 250px;
+    display: flex;
+    flex-direction: column;
     height: 100vh;
     width: 100vw;
   }
@@ -109,10 +120,16 @@
     color: var(--red);
   }
 
+  header {
+    flex-shrink: 0;
+  }
+
   .main-area {
     display: grid;
     grid-template-columns: 1fr 1fr;
     overflow: hidden;
+    flex: 1;
+    min-height: 0;
   }
 
   .panel {
@@ -158,6 +175,6 @@
   }
 
   .terminal-area {
-    border-top: 1px solid var(--border);
+    flex-shrink: 0;
   }
 </style>

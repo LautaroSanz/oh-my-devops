@@ -1,9 +1,14 @@
 <script lang="ts">
   import { setScreen } from '../lib/stores/game'
-  import { playerSave, setLearningMode } from '../lib/stores/player'
+  import { playerSave, setLearningMode, setClusterView } from '../lib/stores/player'
+  import type { ClusterViewMode } from '../lib/stores/player'
 
   function onToggleLearningMode(e: Event) {
     setLearningMode((e.target as HTMLInputElement).checked)
+  }
+
+  function onChangeClusterView(e: Event) {
+    setClusterView((e.target as HTMLSelectElement).value as ClusterViewMode)
   }
 </script>
 
@@ -17,6 +22,14 @@
       onchange={onToggleLearningMode}
     />
     <span>Modo Aprendizaje (oculta tiempo, cantidad de comandos y puntaje)</span>
+  </label>
+
+  <label class="row">
+    <span>Vista del Cluster</span>
+    <select value={$playerSave.settings.clusterView} onchange={onChangeClusterView}>
+      <option value="sketch">✏️ Sketch (visual, animada)</option>
+      <option value="formal">📋 Formal (lista técnica)</option>
+    </select>
   </label>
 
   <button class="onboarding-btn" onclick={() => setScreen('onboarding')}>
@@ -49,7 +62,21 @@
     gap: 12px;
     color: var(--text);
     font-size: 14px;
-    max-width: 400px;
+    max-width: 500px;
+  }
+
+  select {
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    color: var(--text);
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  select:hover {
+    border-color: var(--text-muted);
   }
 
   .onboarding-btn,

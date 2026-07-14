@@ -21,6 +21,16 @@ export const currentServices = derived(clusterState, ($s) => {
   return ns ? Object.values(ns.services) : []
 })
 
+export const currentConfigMaps = derived(clusterState, ($s) => {
+  const ns = $s.namespaces[$s.currentNamespace]
+  return ns ? Object.values(ns.configmaps) : []
+})
+
+export const currentSecrets = derived(clusterState, ($s) => {
+  const ns = $s.namespaces[$s.currentNamespace]
+  return ns ? Object.values(ns.secrets) : []
+})
+
 export function resetCluster(initial?: ClusterState): void {
   clusterState.set(initial ?? createClusterState())
 }

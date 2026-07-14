@@ -14,6 +14,13 @@
 
   const PROMPT = '$ '
 
+  export function typeCommand(command: string): void {
+    if (!term) return
+    clearLine()
+    currentLine = command
+    term.write(command)
+  }
+
   function clearLine() {
     for (let i = 0; i < currentLine.length; i++) {
       term.write('\b \b')
@@ -39,8 +46,9 @@
     term.open(terminalEl)
     fitAddon.fit()
 
-    term.writeln('\x1b[1;36moh-my-kube\x1b[0m — Learn Kubernetes interactively')
-    term.writeln('Type \x1b[1mkubectl\x1b[0m commands to interact with the cluster.\n')
+    term.writeln('\x1b[1;36moh-my-kube\x1b[0m — Aprendé Kubernetes de forma interactiva')
+    term.writeln('Escribí \x1b[1mkubectl\x1b[0m para interactuar con el cluster.')
+    term.writeln('Escribí \x1b[1mhelp\x1b[0m para ver los comandos disponibles.\n')
     term.write(PROMPT)
 
     term.onKey(({ key, domEvent }) => {
@@ -53,7 +61,9 @@
           historyIndex = history.length
           const result = executeCommand(currentLine)
           if (result) {
-            if (result.error) {
+            if (result.clear) {
+              term.clear()
+            } else if (result.error) {
               term.writeln(`\x1b[31m${result.output}\x1b[0m`)
             } else {
               term.writeln(result.output)

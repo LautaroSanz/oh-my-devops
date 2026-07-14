@@ -2,11 +2,14 @@ import { writable, get } from 'svelte/store'
 import type { LevelProgress } from '../game/objectives'
 import type { PlayerStats } from '../gamification/achievements'
 
+export type ClusterViewMode = 'formal' | 'sketch'
+
 export interface PlayerSettings {
   theme: 'dark' | 'light'
   fontSize: number
   locale: 'en' | 'es'
   learningMode: boolean
+  clusterView: ClusterViewMode
 }
 
 export interface PlayerSave {
@@ -17,6 +20,7 @@ export interface PlayerSave {
   settings: PlayerSettings
   hasSeenOnboarding: boolean
   seenConcepts: string[]
+  seenTutorials: string[]
 }
 
 const defaultSave: PlayerSave = {
@@ -30,9 +34,10 @@ const defaultSave: PlayerSave = {
     totalApplyUsed: 0,
     totalSandboxResources: 0,
   },
-  settings: { theme: 'dark', fontSize: 14, locale: 'en', learningMode: true },
+  settings: { theme: 'dark', fontSize: 14, locale: 'en', learningMode: true, clusterView: 'sketch' as const },
   hasSeenOnboarding: false,
   seenConcepts: [],
+  seenTutorials: [],
 }
 
 export const playerSave = writable<PlayerSave>(defaultSave)
@@ -85,6 +90,14 @@ export function setLearningMode(enabled: boolean): void {
   saveToFile()
 }
 
+export function setClusterView(mode: ClusterViewMode): void {
+  playerSave.update(($p) => ({
+    ...$p,
+    settings: { ...$p.settings, clusterView: mode },
+  }))
+  saveToFile()
+}
+
 export function setHasSeenOnboarding(seen: boolean): void {
   playerSave.update(($p) => ({ ...$p, hasSeenOnboarding: seen }))
   saveToFile()
@@ -94,6 +107,14 @@ export function markConceptsSeen(ids: string[]): void {
   playerSave.update(($p) => ({
     ...$p,
     seenConcepts: [...new Set([...$p.seenConcepts, ...ids])],
+  }))
+  saveToFile()
+}
+
+export function markTutorialSeen(levelId: string): void {
+  playerSave.update(($p) => ({
+    ...$p,
+    seenTutorials: [...new Set([...$p.seenTutorials, levelId])],
   }))
   saveToFile()
 }
@@ -114,6 +135,7 @@ function mergeWithDefaults(parsed: Partial<PlayerSave>): PlayerSave {
     ...parsed,
     settings: { ...defaultSave.settings, ...parsed.settings },
     stats: { ...defaultSave.stats, ...parsed.stats },
+    seenTutorials: parsed.seenTutorials ?? defaultSave.seenTutorials,
   }
 }
 

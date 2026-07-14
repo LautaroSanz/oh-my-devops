@@ -105,4 +105,5 @@ export interface CommandResult {
   state: ClusterState
   output: string
   error?: boolean
+  clear?: boolean
 }
