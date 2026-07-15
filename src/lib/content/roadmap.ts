@@ -185,7 +185,26 @@ Módulo: Empaqueta un grupo de recursos relacionados como una unidad reusable co
 Drift: Ocurre cuando la infraestructura real se modificó por fuera de la herramienta de IaC. Detectarlo es clave para que el archivo de configuración siga siendo la fuente de verdad real.`,
     gameStatus: 'coming-soon',
   },
-  { id: 'monitoring', title: 'Monitoring / Observability', order: 9, docsStatus: 'coming-soon', gameStatus: 'coming-soon' },
+  {
+    id: 'monitoring',
+    title: 'Monitoring / Observability',
+    order: 9,
+    docsStatus: 'available',
+    docsContent: `Monitoring y observability son las prácticas que permiten saber qué está pasando dentro de un sistema en producción — no solo si está "arriba" o "abajo", sino por qué se comporta como se comporta cuando algo sale mal. Estos son los conceptos clave para entenderlo:
+
+Métrica: Un número medido a lo largo del tiempo — uso de CPU, requests por segundo, tiempo de respuesta. Sirve para ver tendencias y detectar cuándo algo se sale de lo normal.
+
+Log: Un registro de eventos discretos que fue emitiendo la aplicación. Es el detalle fino al que recurrís cuando una métrica te dice que algo anda mal, pero no te dice qué.
+
+Trace: Sigue el recorrido completo de una sola request a través de todos los servicios que tocó. Esencial en sistemas con muchos microservicios.
+
+Alerta: Dispara una notificación automática cuando una métrica cruza un umbral definido, en vez de tener que estar mirando activamente.
+
+Dashboard: Una pantalla que agrupa varias métricas relacionadas en un solo lugar, normalmente como gráficos.
+
+SLA/SLO: Un SLO es un objetivo interno de qué tan bien tiene que funcionar un sistema. Un SLA es ese mismo compromiso, pero pactado formalmente con un cliente.`,
+    gameStatus: 'coming-soon',
+  },
   { id: 'cloud', title: 'Cloud básico', order: 10, docsStatus: 'coming-soon', gameStatus: 'coming-soon' },
 ]
 
