@@ -43,9 +43,10 @@ El hub (`oh-my-devops`) es la landing que conecta todo: muestra el roadmap visua
 - Spec: [[2026-07-14-oh-my-kube-web-build-verification-design]] (repo `oh-my-kube`)
 - Deploy público pospuesto a Fase N — el ecosistema sigue privado; cuando se decida abrir el proyecto, falta solo elegir hosting y actualizar `gameUrl`/`gameStatus` de `kubernetes` en `roadmap.ts` del hub
 
-### Fase 2 — Docs por nodo (contenido) 🟡 1/10 (Kubernetes listo)
+### Fase 2 — Docs por nodo (contenido) 🟡 2/10 (Kubernetes, Docker listos)
 - Kubernetes ✅ (2026-07-14): resumen curado adaptado del glosario de `concepts.ts` en `oh-my-kube` (8 conceptos), `docsStatus: 'available'`. Spec: [[2026-07-14-oh-my-devops-docs-kubernetes-design]]
-- Docker/Git/Linux y el resto: 🔲 pendiente — sin contenido fuente curado todavía, requieren research desde cero
+- Docker ✅ (2026-07-15): resumen curado redactado desde cero (8 conceptos: Image, Container, Dockerfile, Layer, Volume, Network, Compose, Registry), `docsStatus: 'available'`. Spec: [[2026-07-15-oh-my-devops-docs-docker-design]]
+- Git/Linux y el resto: 🔲 pendiente — sin contenido fuente curado todavía, requieren research desde cero
 - Es contenido, no código — puede avanzar en paralelo a cualquier otra fase
 
 ### Fase 3 — oh-my-docker 🔲 pendiente
@@ -72,7 +73,7 @@ El hub (`oh-my-devops`) es la landing que conecta todo: muestra el roadmap visua
 | 1 | Linux & Terminal | 🔲 Por escribir | 🔲 Futuro |
 | 2 | Git & control de versiones | 🔲 Por escribir | 🔲 Futuro |
 | 3 | Networking básico | 🔲 Por escribir | 🔲 Futuro |
-| 4 | Docker | 🔲 Por escribir | 🔲 Futuro (`oh-my-docker`) |
+| 4 | Docker | ✅ Listo | 🔲 Futuro (`oh-my-docker`) |
 | 5 | Kubernetes | 🔲 Por escribir | ✅ `oh-my-kube` |
 | 6 | Helm / empaquetado | 🔲 Por escribir | 🔲 Futuro |
 | 7 | CI/CD | 🔲 Por escribir | 🔲 Futuro (`oh-my-pipeline`) |
