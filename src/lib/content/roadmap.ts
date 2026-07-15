@@ -14,7 +14,30 @@ export const ROADMAP_NODES: RoadmapNode[] = [
   { id: 'linux', title: 'Linux & Terminal', order: 1, docsStatus: 'coming-soon', gameStatus: 'coming-soon' },
   { id: 'git', title: 'Git & control de versiones', order: 2, docsStatus: 'coming-soon', gameStatus: 'coming-soon' },
   { id: 'networking', title: 'Networking básico', order: 3, docsStatus: 'coming-soon', gameStatus: 'coming-soon' },
-  { id: 'docker', title: 'Docker', order: 4, docsStatus: 'coming-soon', gameStatus: 'coming-soon' },
+  {
+    id: 'docker',
+    title: 'Docker',
+    order: 4,
+    docsStatus: 'available',
+    docsContent: `Docker es la herramienta que popularizó los contenedores: empaqueta una aplicación junto con todo lo que necesita para correr, así se comporta igual en la laptop del desarrollador, en un servidor de pruebas o en producción. Es la base sobre la que después Kubernetes orquesta muchos contenedores a la vez. Estos son los conceptos clave para entenderlo:
+
+Image: Una imagen es una plantilla de solo lectura con todo lo que necesita una aplicación para correr: código, dependencias, configuración por defecto. Es la "receta" a partir de la cual se crean contenedores — la misma imagen siempre produce contenedores idénticos.
+
+Container: Un contenedor es una instancia en ejecución de una imagen: un proceso aislado del resto del sistema, con su propio sistema de archivos y red, pero corriendo directamente sobre el kernel de la máquina anfitriona (no es una máquina virtual). Podés crear, parar y borrar contenedores en segundos porque no arrancan un sistema operativo completo.
+
+Dockerfile: Un Dockerfile es un archivo de texto con los pasos para construir una imagen: desde qué base partir, qué archivos copiar, qué dependencias instalar, qué comando correr al iniciar. Reemplaza el "instalá esto, después esto otro" manual por un proceso repetible y versionable.
+
+Layer: Cada instrucción de un Dockerfile genera una capa, y Docker las cachea: si no cambiaste una instrucción ni lo que depende de ella, reusa la capa ya construida en vez de rehacerla. Por eso el orden de las instrucciones importa — poner lo que cambia menos (dependencias) antes que lo que cambia más (código propio) acelera los builds.
+
+Volume: Los contenedores son descartables: si se borran, se pierde todo lo que escribieron en su sistema de archivos. Un volumen es almacenamiento que vive fuera del contenedor y sobrevive aunque el contenedor se borre y se recree — se usa para bases de datos, uploads, o cualquier dato que tenga que persistir.
+
+Network: Docker crea redes virtuales para que los contenedores se hablen entre sí por nombre en vez de por IP, y para controlar qué queda expuesto hacia afuera. Por defecto, un contenedor no ve nada del exterior a menos que vos le mapees un puerto explícitamente.
+
+Compose: Docker Compose describe en un solo archivo YAML un grupo de contenedores que trabajan juntos (la app, la base de datos, un cache) — con qué imagen corre cada uno, cómo se conectan, qué volúmenes usan. Con un solo comando levantás todo el grupo en vez de arrancar cada contenedor a mano.
+
+Registry: Un registry es donde se guardan y se comparten las imágenes ya construidas, para no tener que reconstruirlas en cada máquina. Docker Hub es el registry público por defecto, pero también hay registries privados para imágenes internas de una empresa.`,
+    gameStatus: 'coming-soon',
+  },
   {
     id: 'kubernetes',
     title: 'Kubernetes',

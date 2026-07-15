@@ -48,4 +48,10 @@ describe('roadmap content', () => {
     expect(node?.docsStatus).toBe('available')
     expect(node?.docsContent).toBeTruthy()
   })
+
+  it('docker has docs available with non-empty content', () => {
+    const node = getNodeById('docker')
+    expect(node?.docsStatus).toBe('available')
+    expect(node?.docsContent).toBeTruthy()
+  })
 })
