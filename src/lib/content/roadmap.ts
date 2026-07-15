@@ -11,7 +11,28 @@ export interface RoadmapNode {
 }
 
 export const ROADMAP_NODES: RoadmapNode[] = [
-  { id: 'linux', title: 'Linux & Terminal', order: 1, docsStatus: 'coming-soon', gameStatus: 'coming-soon' },
+  {
+    id: 'linux',
+    title: 'Linux & Terminal',
+    order: 1,
+    docsStatus: 'available',
+    docsContent: `Linux es el sistema operativo que corre la gran mayoría de servidores, contenedores y pipelines de CI/CD del mundo. La terminal es la forma de controlarlo escribiendo comandos en vez de hacer clicks — más rápida, más precisa, y la única forma de operar máquinas remotas sin interfaz gráfica. Estos son los conceptos clave para entenderlo:
+
+Shell: La shell es el programa que lee los comandos que escribís en la terminal y se los pasa al sistema operativo (por ejemplo bash o zsh). Es el intérprete entre vos y el sistema — sin ella, la terminal sería solo una ventana vacía.
+
+Filesystem: En Linux todo vive en un único árbol de carpetas que arranca en "/" (la raíz), sin letras de unidad como en Windows. Una ruta puede ser absoluta (empieza en "/", siempre apunta al mismo lugar) o relativa (parte de donde estás parado).
+
+Permisos: Cada archivo tiene tres niveles de permiso (leer, escribir, ejecutar) para tres grupos (dueño, grupo, resto). Comandos como chmod cambian qué se puede hacer con un archivo, y chown cambia quién es el dueño.
+
+Proceso: Un proceso es un programa corriendo en memoria, con su propio identificador (PID). Podés listarlos, matarlos o mandarlos a segundo plano — todo lo que corre en la máquina es un proceso.
+
+Pipes y redirección: Un pipe conecta la salida de un comando con la entrada del siguiente, para encadenar herramientas simples en vez de escribir un programa grande. La redirección manda esa salida a un archivo en vez de a la pantalla.
+
+Variables de entorno: Son valores (rutas, configuración, credenciales) disponibles para cualquier programa que corra en esa sesión, sin tener que pasarlos como argumento cada vez.
+
+Gestor de paquetes: Instala, actualiza y borra software junto con todas sus dependencias, resolviendo conflictos de versiones automáticamente. apt, yum y pacman son ejemplos según la distribución.`,
+    gameStatus: 'coming-soon',
+  },
   { id: 'git', title: 'Git & control de versiones', order: 2, docsStatus: 'coming-soon', gameStatus: 'coming-soon' },
   { id: 'networking', title: 'Networking básico', order: 3, docsStatus: 'coming-soon', gameStatus: 'coming-soon' },
   {
