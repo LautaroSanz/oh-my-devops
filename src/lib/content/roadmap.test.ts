@@ -78,4 +78,10 @@ describe('roadmap content', () => {
     expect(node?.docsStatus).toBe('available')
     expect(node?.docsContent).toBeTruthy()
   })
+
+  it('cicd has docs available with non-empty content', () => {
+    const node = getNodeById('cicd')
+    expect(node?.docsStatus).toBe('available')
+    expect(node?.docsContent).toBeTruthy()
+  })
 })

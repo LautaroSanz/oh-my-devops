@@ -145,7 +145,26 @@ Repository: Un lugar donde se publican y comparten Charts, para instalarlos por 
 Rollback: Helm guarda el historial de cada Release, así que si una actualización sale mal podés volver a la versión anterior con un solo comando.`,
     gameStatus: 'coming-soon',
   },
-  { id: 'cicd', title: 'CI/CD', order: 7, docsStatus: 'coming-soon', gameStatus: 'coming-soon' },
+  {
+    id: 'cicd',
+    title: 'CI/CD',
+    order: 7,
+    docsStatus: 'available',
+    docsContent: `CI/CD es la práctica de automatizar todo el camino que recorre un cambio de código, desde que se sube hasta que llega a producción, para detectar errores rápido y desplegar con confianza. Estos son los conceptos clave para entenderlo:
+
+Integración Continua (CI): Es la práctica de correr automáticamente tests y validaciones cada vez que alguien sube un cambio de código, para detectar errores apenas aparecen.
+
+Entrega/Despliegue Continuo (CD): Automatiza el paso de un cambio ya validado hacia un entorno. "Entrega" suele dejar el último paso a producción en manos de una persona; "Despliegue" continuo lo automatiza también.
+
+Pipeline: Es la secuencia de pasos automatizados que atraviesa un cambio de código: compilar, testear, empaquetar, desplegar. Se define en un archivo versionado junto con el código.
+
+Stage: Cada pipeline se divide en etapas — build, test, deploy — que corren en orden, y donde cada una solo arranca si la anterior terminó bien.
+
+Runner/Agente: Es la máquina, contenedor o proceso que realmente ejecuta los pasos del pipeline.
+
+Artifact: Es el resultado empaquetado de un pipeline — un binario, una imagen, un build listo — que se guarda para no reconstruirlo en cada etapa siguiente.`,
+    gameStatus: 'coming-soon',
+  },
   { id: 'iac', title: 'Infra as Code', order: 8, docsStatus: 'coming-soon', gameStatus: 'coming-soon' },
   { id: 'monitoring', title: 'Monitoring / Observability', order: 9, docsStatus: 'coming-soon', gameStatus: 'coming-soon' },
   { id: 'cloud', title: 'Cloud básico', order: 10, docsStatus: 'coming-soon', gameStatus: 'coming-soon' },
