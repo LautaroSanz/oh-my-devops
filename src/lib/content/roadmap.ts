@@ -125,7 +125,26 @@ Secret: Un Secret es como un ConfigMap, pero pensado para datos sensibles: contr
 Ingress: Un Ingress define cómo entra el tráfico de internet a tus Services — qué dominio y qué ruta (por ejemplo "miapp.com/api") va a cuál Service adentro del cluster. Es la puerta de entrada desde afuera hacia todo lo demás.`,
     gameStatus: 'coming-soon',
   },
-  { id: 'helm', title: 'Helm / empaquetado', order: 6, docsStatus: 'coming-soon', gameStatus: 'coming-soon' },
+  {
+    id: 'helm',
+    title: 'Helm / empaquetado',
+    order: 6,
+    docsStatus: 'available',
+    docsContent: `A medida que una aplicación en Kubernetes crece, sus archivos de configuración se multiplican y se vuelven tediosos de mantener a mano. Helm es el gestor de paquetes de Kubernetes: empaqueta todos esos archivos en una unidad reusable e instalable con un solo comando. Estos son los conceptos clave para entenderlo:
+
+Chart: Es un paquete de Helm — una carpeta con todos los archivos de configuración necesarios para instalar una aplicación completa. El equivalente a un paquete de apt o npm, pero para Kubernetes.
+
+Release: Es una instancia de un Chart ya instalada en un cluster, con un nombre propio. Podés instalar el mismo Chart varias veces y cada instalación es una Release independiente.
+
+Values: Son los parámetros configurables de un Chart (por ejemplo, cuántas réplicas correr). Te dejan reusar el mismo Chart en distintos contextos sin tocar sus archivos internos.
+
+Template: Los archivos de un Chart no son YAML fijo, sino plantillas con espacios donde se insertan los Values al momento de instalar.
+
+Repository: Un lugar donde se publican y comparten Charts, para instalarlos por nombre en vez de escribirlos desde cero. El equivalente de Docker Hub, pero para Charts.
+
+Rollback: Helm guarda el historial de cada Release, así que si una actualización sale mal podés volver a la versión anterior con un solo comando.`,
+    gameStatus: 'coming-soon',
+  },
   { id: 'cicd', title: 'CI/CD', order: 7, docsStatus: 'coming-soon', gameStatus: 'coming-soon' },
   { id: 'iac', title: 'Infra as Code', order: 8, docsStatus: 'coming-soon', gameStatus: 'coming-soon' },
   { id: 'monitoring', title: 'Monitoring / Observability', order: 9, docsStatus: 'coming-soon', gameStatus: 'coming-soon' },
