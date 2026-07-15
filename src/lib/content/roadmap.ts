@@ -205,7 +205,26 @@ Dashboard: Una pantalla que agrupa varias métricas relacionadas en un solo luga
 SLA/SLO: Un SLO es un objetivo interno de qué tan bien tiene que funcionar un sistema. Un SLA es ese mismo compromiso, pero pactado formalmente con un cliente.`,
     gameStatus: 'coming-soon',
   },
-  { id: 'cloud', title: 'Cloud básico', order: 10, docsStatus: 'coming-soon', gameStatus: 'coming-soon' },
+  {
+    id: 'cloud',
+    title: 'Cloud básico',
+    order: 10,
+    docsStatus: 'available',
+    docsContent: `La nube es alquilar cómputo, almacenamiento y otros servicios de infraestructura bajo demanda a un proveedor, en vez de comprar y mantener servidores propios. Estos son los conceptos clave para entenderlo:
+
+Región y zona de disponibilidad: Una región es una ubicación geográfica del proveedor. Cada región se divide en zonas de disponibilidad — centros de datos físicamente separados — para que si uno falla, los demás sigan funcionando.
+
+Instancia de cómputo: Una máquina virtual que alquilás por tiempo de uso, con la capacidad de CPU y memoria que elijas.
+
+Almacenamiento: Guarda datos por fuera de una instancia específica, para que sobrevivan aunque la instancia se borre. Existen variantes: bloques, objetos, o bases de datos gestionadas.
+
+Servicio gestionado: Una pieza de infraestructura que el proveedor opera, actualiza y escala por vos, a cambio de menos control fino sobre su configuración interna.
+
+IAM: Controla quién puede hacer qué sobre qué recursos de la cuenta de nube. La base de la seguridad en la nube.
+
+Autoescalado: Agrega o quita instancias automáticamente según la demanda real, en vez de dejar capacidad fija reservada todo el tiempo.`,
+    gameStatus: 'coming-soon',
+  },
 ]
 
 export function getNodeById(id: string): RoadmapNode | undefined {

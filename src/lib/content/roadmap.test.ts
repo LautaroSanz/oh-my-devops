@@ -96,4 +96,10 @@ describe('roadmap content', () => {
     expect(node?.docsStatus).toBe('available')
     expect(node?.docsContent).toBeTruthy()
   })
+
+  it('cloud has docs available with non-empty content', () => {
+    const node = getNodeById('cloud')
+    expect(node?.docsStatus).toBe('available')
+    expect(node?.docsContent).toBeTruthy()
+  })
 })
