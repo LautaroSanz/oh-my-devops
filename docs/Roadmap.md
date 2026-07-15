@@ -43,11 +43,11 @@ El hub (`oh-my-devops`) es la landing que conecta todo: muestra el roadmap visua
 - Spec: [[2026-07-14-oh-my-kube-web-build-verification-design]] (repo `oh-my-kube`)
 - Deploy público pospuesto a Fase N — el ecosistema sigue privado; cuando se decida abrir el proyecto, falta solo elegir hosting y actualizar `gameUrl`/`gameStatus` de `kubernetes` en `roadmap.ts` del hub
 
-### Fase 2 — Docs por nodo (contenido) 🟡 2/10 (Kubernetes, Docker listos)
+### Fase 2 — Docs por nodo (contenido) ✅ 10/10 completo (2026-07-15)
 - Kubernetes ✅ (2026-07-14): resumen curado adaptado del glosario de `concepts.ts` en `oh-my-kube` (8 conceptos), `docsStatus: 'available'`. Spec: [[2026-07-14-oh-my-devops-docs-kubernetes-design]]
-- Docker ✅ (2026-07-15): resumen curado redactado desde cero (8 conceptos: Image, Container, Dockerfile, Layer, Volume, Network, Compose, Registry), `docsStatus: 'available'`. Spec: [[2026-07-15-oh-my-devops-docs-docker-design]]
-- Git/Linux y el resto: 🔲 pendiente — sin contenido fuente curado todavía, requieren research desde cero
-- Es contenido, no código — puede avanzar en paralelo a cualquier otra fase
+- Docker ✅ (2026-07-15): resumen curado redactado desde cero (8 conceptos), `docsStatus: 'available'`. Spec: [[2026-07-15-oh-my-devops-docs-docker-design]]
+- Linux, Git, Networking, Helm, CI/CD, Infra as Code, Monitoring, Cloud ✅ (2026-07-15): resúmenes curados redactados desde cero (6-7 conceptos cada uno), `docsStatus: 'available'`. Spec: [[2026-07-15-oh-my-devops-docs-remaining-nodes-design]]
+- Fase 2 completa — los 10 nodos tienen docs disponibles
 
 ### Fase 3 — oh-my-docker 🔲 pendiente
 - Segundo juego del ecosistema
@@ -70,16 +70,16 @@ El hub (`oh-my-devops`) es la landing que conecta todo: muestra el roadmap visua
 
 | # | Tema | Docs | Juego |
 |---|------|------|-------|
-| 1 | Linux & Terminal | 🔲 Por escribir | 🔲 Futuro |
-| 2 | Git & control de versiones | 🔲 Por escribir | 🔲 Futuro |
-| 3 | Networking básico | 🔲 Por escribir | 🔲 Futuro |
+| 1 | Linux & Terminal | ✅ Listo | 🔲 Futuro |
+| 2 | Git & control de versiones | ✅ Listo | 🔲 Futuro |
+| 3 | Networking básico | ✅ Listo | 🔲 Futuro |
 | 4 | Docker | ✅ Listo | 🔲 Futuro (`oh-my-docker`) |
 | 5 | Kubernetes | ✅ Listo | ✅ `oh-my-kube` |
-| 6 | Helm / empaquetado | 🔲 Por escribir | 🔲 Futuro |
-| 7 | CI/CD | 🔲 Por escribir | 🔲 Futuro (`oh-my-pipeline`) |
-| 8 | Infra as Code | 🔲 Por escribir | 🔲 Futuro (`oh-my-iac`) |
-| 9 | Monitoring/Observability | 🔲 Por escribir | 🔲 Futuro |
-| 10 | Cloud básico | 🔲 Por escribir | 🔲 Futuro |
+| 6 | Helm / empaquetado | ✅ Listo | 🔲 Futuro |
+| 7 | CI/CD | ✅ Listo | 🔲 Futuro (`oh-my-pipeline`) |
+| 8 | Infra as Code | ✅ Listo | 🔲 Futuro (`oh-my-iac`) |
+| 9 | Monitoring/Observability | ✅ Listo | 🔲 Futuro |
+| 10 | Cloud básico | ✅ Listo | 🔲 Futuro |
 
 ## Decisiones registradas
 
