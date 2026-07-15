@@ -42,4 +42,10 @@ describe('roadmap content', () => {
     const node = getNodeById('kubernetes')
     expect(node?.gameStatus).toBe('coming-soon')
   })
+
+  it('kubernetes has docs available with non-empty content', () => {
+    const node = getNodeById('kubernetes')
+    expect(node?.docsStatus).toBe('available')
+    expect(node?.docsContent).toBeTruthy()
+  })
 })
