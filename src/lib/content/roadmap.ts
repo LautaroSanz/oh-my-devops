@@ -55,7 +55,28 @@ Remote: Un remoto es una copia del repositorio que vive en otro lugar, normalmen
 Pull Request: Una Pull Request es una propuesta formal de traer los cambios de una rama a otra, pensada para que el equipo la revise y discuta antes de aceptarla.`,
     gameStatus: 'coming-soon',
   },
-  { id: 'networking', title: 'Networking básico', order: 3, docsStatus: 'coming-soon', gameStatus: 'coming-soon' },
+  {
+    id: 'networking',
+    title: 'Networking básico',
+    order: 3,
+    docsStatus: 'available',
+    docsContent: `Entender cómo se comunican las computadoras en una red es la base de casi todo en DevOps: desde por qué un contenedor no puede hablar con otro, hasta por qué un sitio no carga. Estos son los conceptos clave para entenderlo:
+
+Dirección IP: Es el número único que identifica a un dispositivo dentro de una red, algo así como una dirección postal.
+
+DNS: Traduce nombres fáciles de recordar (como google.com) a la dirección IP real de ese servidor. Es la "agenda de contactos" de internet.
+
+Puerto: Identifica, dentro de una misma máquina, a qué servicio en particular va dirigido el tráfico de red (por ejemplo, el 80 para HTTP). Una IP te lleva a la máquina correcta; el puerto te lleva al programa correcto.
+
+Protocolo (TCP/UDP): Define cómo se empaqueta y entrega la información. TCP confirma que cada paquete llegó bien y en orden; UDP no confirma nada, pero es más rápido.
+
+HTTP/HTTPS: HTTP es el protocolo con el que un navegador le pide contenido a un servidor web. HTTPS es lo mismo, pero encriptado, para que nadie en el medio pueda leer o modificar lo que viaja.
+
+Firewall: Es un filtro que decide qué tráfico de red puede entrar o salir de una máquina o red, según reglas definidas de antemano.
+
+Load Balancer: Reparte el tráfico entrante entre varios servidores que hacen lo mismo, para que ninguno se sature y la app siga funcionando si uno se cae.`,
+    gameStatus: 'coming-soon',
+  },
   {
     id: 'docker',
     title: 'Docker',
