@@ -165,7 +165,26 @@ Runner/Agente: Es la máquina, contenedor o proceso que realmente ejecuta los pa
 Artifact: Es el resultado empaquetado de un pipeline — un binario, una imagen, un build listo — que se guarda para no reconstruirlo en cada etapa siguiente.`,
     gameStatus: 'coming-soon',
   },
-  { id: 'iac', title: 'Infra as Code', order: 8, docsStatus: 'coming-soon', gameStatus: 'coming-soon' },
+  {
+    id: 'iac',
+    title: 'Infra as Code',
+    order: 8,
+    docsStatus: 'available',
+    docsContent: `Infraestructura como Código es describir servidores, redes y demás recursos en archivos de configuración versionables, en vez de crearlos a mano haciendo clicks en una consola. Estos son los conceptos clave para entenderlo:
+
+Declarativo vs. imperativo: Un enfoque imperativo describe los pasos para llegar a un resultado; uno declarativo describe el resultado final deseado y la herramienta decide cómo llegar ahí. La mayoría de las herramientas de IaC son declarativas.
+
+Estado: Es el registro de qué recursos existen realmente y con qué configuración. Le permite a la herramienta comparar "lo que pedí" contra "lo que hay" y saber qué cambiar.
+
+Provider: Es el plugin que le permite a la herramienta de IaC hablar con una plataforma específica (AWS, Google Cloud, Kubernetes).
+
+Plan y Apply: Antes de modificar nada, la herramienta genera un plan que muestra exactamente qué va a crear, cambiar o borrar. Apply ejecuta ese plan.
+
+Módulo: Empaqueta un grupo de recursos relacionados como una unidad reusable con sus propios parámetros.
+
+Drift: Ocurre cuando la infraestructura real se modificó por fuera de la herramienta de IaC. Detectarlo es clave para que el archivo de configuración siga siendo la fuente de verdad real.`,
+    gameStatus: 'coming-soon',
+  },
   { id: 'monitoring', title: 'Monitoring / Observability', order: 9, docsStatus: 'coming-soon', gameStatus: 'coming-soon' },
   { id: 'cloud', title: 'Cloud básico', order: 10, docsStatus: 'coming-soon', gameStatus: 'coming-soon' },
 ]
