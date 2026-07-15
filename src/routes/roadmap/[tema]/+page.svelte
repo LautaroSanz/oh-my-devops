@@ -17,7 +17,7 @@
   <section aria-labelledby="docs-heading">
     <h2 id="docs-heading">📖 Resumen</h2>
     {#if node.docsStatus === 'available' && node.docsContent}
-      <p>{node.docsContent}</p>
+      <p class="docs-content">{node.docsContent}</p>
     {:else}
       <p class="coming-soon">Todavía no escribimos el resumen de este tema. ¡Pronto!</p>
     {/if}
@@ -72,6 +72,10 @@
   .coming-soon {
     color: var(--text-muted);
     font-style: italic;
+  }
+
+  .docs-content {
+    white-space: pre-line;
   }
 
   .play-btn {
