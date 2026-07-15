@@ -38,9 +38,10 @@ El hub (`oh-my-devops`) es la landing que conecta todo: muestra el roadmap visua
 - Construido con subagent-driven-development: 8 tareas, cada una con revisión de spec + calidad de código
 - Nota técnica: si en el futuro se repite un build flaky (`ERR_MODULE_NOT_FOUND` en postbuild), primero revisar procesos `vite dev`/`preview` huérfanos en el directorio antes de sospechar del código — es la causa raíz conocida (issue sveltejs/kit#10809)
 
-### Fase 1 — Deploy web de oh-my-kube 🔲 pendiente
-- Hoy `oh-my-kube` corre como app Tauri de escritorio; necesita build web para que el hub pueda linkear a un demo jugable sin instalación
-- Candidato fuerte a ser el próximo sub-proyecto a brainstormear
+### Fase 1 — Deploy web de oh-my-kube 🟡 código verificado, deploy pospuesto
+- Verificado 2026-07-14: el build de producción (`adapter-static` + fallback SPA) ya corre como app web standalone en un navegador real, sin runtime de Tauri. El único código Tauri-específico (`saveToFile`/`loadFromFile` en `player.ts`) ya cae a `localStorage` automáticamente fuera de Tauri — guardar/cargar progreso funciona sin cambios de código
+- Spec: [[2026-07-14-oh-my-kube-web-build-verification-design]] (repo `oh-my-kube`)
+- Deploy público pospuesto a Fase N — el ecosistema sigue privado; cuando se decida abrir el proyecto, falta solo elegir hosting y actualizar `gameUrl`/`gameStatus` de `kubernetes` en `roadmap.ts` del hub
 
 ### Fase 2 — Docs por nodo (contenido) 🔲 pendiente
 - Escribir resúmenes curados para cada uno de los 10 nodos del roadmap
