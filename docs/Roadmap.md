@@ -74,7 +74,7 @@ El hub (`oh-my-devops`) es la landing que conecta todo: muestra el roadmap visua
 | 2 | Git & control de versiones | 🔲 Por escribir | 🔲 Futuro |
 | 3 | Networking básico | 🔲 Por escribir | 🔲 Futuro |
 | 4 | Docker | ✅ Listo | 🔲 Futuro (`oh-my-docker`) |
-| 5 | Kubernetes | 🔲 Por escribir | ✅ `oh-my-kube` |
+| 5 | Kubernetes | ✅ Listo | ✅ `oh-my-kube` |
 | 6 | Helm / empaquetado | 🔲 Por escribir | 🔲 Futuro |
 | 7 | CI/CD | 🔲 Por escribir | 🔲 Futuro (`oh-my-pipeline`) |
 | 8 | Infra as Code | 🔲 Por escribir | 🔲 Futuro (`oh-my-iac`) |
