@@ -60,4 +60,10 @@ describe('roadmap content', () => {
     expect(node?.docsStatus).toBe('available')
     expect(node?.docsContent).toBeTruthy()
   })
+
+  it('git has docs available with non-empty content', () => {
+    const node = getNodeById('git')
+    expect(node?.docsStatus).toBe('available')
+    expect(node?.docsContent).toBeTruthy()
+  })
 })

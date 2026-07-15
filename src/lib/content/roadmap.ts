@@ -33,7 +33,28 @@ Variables de entorno: Son valores (rutas, configuración, credenciales) disponib
 Gestor de paquetes: Instala, actualiza y borra software junto con todas sus dependencias, resolviendo conflictos de versiones automáticamente. apt, yum y pacman son ejemplos según la distribución.`,
     gameStatus: 'coming-soon',
   },
-  { id: 'git', title: 'Git & control de versiones', order: 2, docsStatus: 'coming-soon', gameStatus: 'coming-soon' },
+  {
+    id: 'git',
+    title: 'Git & control de versiones',
+    order: 2,
+    docsStatus: 'available',
+    docsContent: `Git es el sistema de control de versiones que registra el historial completo de cambios de un proyecto, permite que varias personas trabajen en paralelo sin pisarse, y es la base de prácticamente todo flujo de trabajo de desarrollo moderno. Estos son los conceptos clave para entenderlo:
+
+Repositorio: Un repositorio es la carpeta de tu proyecto más todo su historial de cambios guardado por Git. Podés tenerlo solo en tu máquina (local) o también en un servidor compartido (remoto).
+
+Commit: Un commit es una "foto" de cómo estaba el proyecto en un momento dado, con un mensaje que explica qué cambió y por qué. Podés volver a cualquier commit anterior en cualquier momento.
+
+Branch: Una rama es una línea de desarrollo independiente que parte de un punto del historial. Te deja probar cambios o trabajar en una funcionalidad sin afectar el código principal hasta que esté lista.
+
+Merge: Un merge junta los cambios de dos ramas en una sola. Si ambas ramas tocaron las mismas líneas de forma distinta, Git pide que resuelvas ese conflicto a mano.
+
+Staging area: Antes de hacer un commit, elegís qué cambios entran en él con git add — esa selección es el staging area. Te permite armar commits prolijos en vez de meter todos los cambios pendientes de una.
+
+Remote: Un remoto es una copia del repositorio que vive en otro lugar, normalmente un servidor como GitHub. push sube tus commits locales al remoto; pull trae los commits que otros subieron.
+
+Pull Request: Una Pull Request es una propuesta formal de traer los cambios de una rama a otra, pensada para que el equipo la revise y discuta antes de aceptarla.`,
+    gameStatus: 'coming-soon',
+  },
   { id: 'networking', title: 'Networking básico', order: 3, docsStatus: 'coming-soon', gameStatus: 'coming-soon' },
   {
     id: 'docker',
