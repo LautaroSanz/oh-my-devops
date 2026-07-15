@@ -43,9 +43,9 @@ El hub (`oh-my-devops`) es la landing que conecta todo: muestra el roadmap visua
 - Spec: [[2026-07-14-oh-my-kube-web-build-verification-design]] (repo `oh-my-kube`)
 - Deploy público pospuesto a Fase N — el ecosistema sigue privado; cuando se decida abrir el proyecto, falta solo elegir hosting y actualizar `gameUrl`/`gameStatus` de `kubernetes` en `roadmap.ts` del hub
 
-### Fase 2 — Docs por nodo (contenido) 🔲 pendiente
-- Escribir resúmenes curados para cada uno de los 10 nodos del roadmap
-- Empezar por Kubernetes (ya tiene juego), después Docker/Git/Linux
+### Fase 2 — Docs por nodo (contenido) 🟡 1/10 (Kubernetes listo)
+- Kubernetes ✅ (2026-07-14): resumen curado adaptado del glosario de `concepts.ts` en `oh-my-kube` (8 conceptos), `docsStatus: 'available'`. Spec: [[2026-07-14-oh-my-devops-docs-kubernetes-design]]
+- Docker/Git/Linux y el resto: 🔲 pendiente — sin contenido fuente curado todavía, requieren research desde cero
 - Es contenido, no código — puede avanzar en paralelo a cualquier otra fase
 
 ### Fase 3 — oh-my-docker 🔲 pendiente
