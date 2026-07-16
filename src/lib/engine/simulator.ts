@@ -1,0 +1,100 @@
+import type { MonitoringState, AlertRule, ParsedCommand, CommandResult } from './monitoring'
+
+export function createMonitoringState(): MonitoringState {
+  return { metrics: {}, alerts: {}, logs: [] }
+}
+
+function handleMetrics(state: MonitoringState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name) {
+    return { state, output: '"mon metrics" requires a metric name.', error: true }
+  }
+
+  const value = state.metrics[cmd.name]
+  if (value === undefined) {
+    return { state, output: `Error: metric not found: ${cmd.name}`, error: true }
+  }
+
+  return { state, output: `${cmd.name} = ${value}` }
+}
+
+function handleLogs(state: MonitoringState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name) {
+    return { state, output: '"mon logs" requires a service name.', error: true }
+  }
+
+  const matches = state.logs.filter((line) => line.service === cmd.name)
+  if (matches.length === 0) {
+    return { state, output: `No hay logs para el servicio "${cmd.name}".` }
+  }
+
+  return { state, output: matches.map((line) => `[${line.service}] ${line.message}`).join('\n') }
+}
+
+function handleAlertCreate(state: MonitoringState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name || !cmd.metric || cmd.threshold === undefined) {
+    return { state, output: '"mon alert create" requires a name, a metric and a threshold.', error: true }
+  }
+
+  if (state.alerts[cmd.name]) {
+    return { state, output: `Error: alert rule "${cmd.name}" already exists.`, error: true }
+  }
+
+  const value = state.metrics[cmd.metric]
+  if (value === undefined) {
+    return { state, output: `Error: metric not found: ${cmd.metric}`, error: true }
+  }
+
+  const rule: AlertRule = {
+    name: cmd.name,
+    metric: cmd.metric,
+    threshold: cmd.threshold,
+    status: value > cmd.threshold ? 'firing' : 'ok',
+  }
+
+  return {
+    state: { ...state, alerts: { ...state.alerts, [cmd.name]: rule } },
+    output: `Alert rule "${cmd.name}" created on ${cmd.metric} (threshold ${cmd.threshold}) — status: ${rule.status}.`,
+  }
+}
+
+function handleAlertList(state: MonitoringState): CommandResult {
+  const rules = Object.values(state.alerts)
+  if (rules.length === 0) return { state, output: 'No hay reglas de alerta creadas.' }
+
+  const lines = rules.map(
+    (r) => `${r.name.padEnd(20)}${r.metric.padEnd(20)}threshold ${String(r.threshold).padEnd(10)}${r.status}`,
+  )
+  return { state, output: lines.join('\n') }
+}
+
+function handleAck(state: MonitoringState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name) {
+    return { state, output: '"mon ack" requires an alert rule name.', error: true }
+  }
+
+  const existing = state.alerts[cmd.name]
+  if (!existing) {
+    return { state, output: `Error: alert rule "${cmd.name}" not found.`, error: true }
+  }
+
+  if (existing.status !== 'firing') {
+    return { state, output: `Error: alert rule "${cmd.name}" is not firing (status: ${existing.status}).`, error: true }
+  }
+
+  const rule: AlertRule = { ...existing, status: 'acked' }
+
+  return {
+    state: { ...state, alerts: { ...state.alerts, [cmd.name]: rule } },
+    output: `Alert rule "${cmd.name}" acknowledged.`,
+  }
+}
+
+export function applyCommand(state: MonitoringState, cmd: ParsedCommand): CommandResult {
+  switch (cmd.verb) {
+    case 'metrics': return handleMetrics(state, cmd)
+    case 'logs': return handleLogs(state, cmd)
+    case 'alertCreate': return handleAlertCreate(state, cmd)
+    case 'alertList': return handleAlertList(state)
+    case 'ack': return handleAck(state, cmd)
+  }
+}
