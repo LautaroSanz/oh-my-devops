@@ -1,0 +1,17 @@
+{
+  "id": "basics-03",
+  "title": "Dar acceso",
+  "description": "María se suma al equipo y necesita poder ver los recursos de la cuenta. Otorgale el rol correspondiente.",
+  "initialState": {
+    "instances": {
+      "web": { "name": "web", "zone": "us-east1", "size": "small", "status": "running" }
+    },
+    "buckets": {},
+    "iamGrants": [],
+    "autoscale": null
+  },
+  "objectives": [
+    { "description": "Otorgale el rol 'viewer' a 'maria'", "check": { "type": "iamGrantExists", "principal": "maria", "role": "viewer" } }
+  ],
+  "hints": ["Probá cloud iam grant maria viewer"]
+}

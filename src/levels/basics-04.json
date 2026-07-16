@@ -1,0 +1,17 @@
+{
+  "id": "basics-04",
+  "title": "Autoescalado",
+  "description": "El tráfico de 'web' varía mucho durante el día. Configurá el autoescalado para no pagar de más ni quedarte corto de capacidad.",
+  "initialState": {
+    "instances": {
+      "web": { "name": "web", "zone": "us-east1", "size": "small", "status": "running" }
+    },
+    "buckets": {},
+    "iamGrants": [],
+    "autoscale": null
+  },
+  "objectives": [
+    { "description": "Configurá el autoescalado entre 2 y 5 instancias", "check": { "type": "autoscaleConfig", "min": 2, "max": 5 } }
+  ],
+  "hints": ["Probá cloud autoscale set 2 5"]
+}
