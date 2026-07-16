@@ -13,7 +13,6 @@ describe('parseCommand', () => {
   })
 
   it('rejects unknown docker verbs', () => {
-    expect(parseCommand('docker build .')).toBeNull()
     expect(parseCommand('docker exec web sh')).toBeNull()
   })
 
@@ -77,5 +76,56 @@ describe('parseCommand', () => {
   it('handles quoted arguments', () => {
     const cmd = parseCommand('docker run --name "my web" nginx')
     expect(cmd?.name).toBe('my web')
+  })
+
+  describe('docker build', () => {
+    it('parses build with -t and a context', () => {
+      const cmd = parseCommand('docker build -t miapp:1.0 .')
+      expect(cmd).toEqual({
+        verb: 'build',
+        image: 'miapp:1.0',
+        flags: { t: 'miapp:1.0' },
+        args: ['.'],
+      })
+    })
+
+    it('parses build with --tag', () => {
+      const cmd = parseCommand('docker build --tag miapp .')
+      expect(cmd?.verb).toBe('build')
+      expect(cmd?.image).toBe('miapp')
+    })
+
+    it('has no image when -t/--tag is missing', () => {
+      const cmd = parseCommand('docker build .')
+      expect(cmd?.verb).toBe('build')
+      expect(cmd?.image).toBeUndefined()
+    })
+  })
+
+  describe('docker volume create', () => {
+    it('parses volume create with a name', () => {
+      const cmd = parseCommand('docker volume create db-data')
+      expect(cmd).toEqual({
+        verb: 'volumeCreate',
+        name: 'db-data',
+        flags: {},
+        args: ['db-data'],
+      })
+    })
+
+    it('rejects unknown volume subcommands', () => {
+      expect(parseCommand('docker volume ls')).toBeNull()
+    })
+  })
+
+  describe('docker compose up', () => {
+    it('parses compose up with no arguments', () => {
+      const cmd = parseCommand('docker compose up')
+      expect(cmd).toEqual({ verb: 'composeUp', flags: {}, args: [] })
+    })
+
+    it('rejects unknown compose subcommands', () => {
+      expect(parseCommand('docker compose down')).toBeNull()
+    })
   })
 })

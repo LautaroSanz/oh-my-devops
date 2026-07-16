@@ -11,12 +11,34 @@ export interface ContainerState {
   logs: string[]
 }
 
+export interface VolumeState {
+  name: string
+}
+
 export interface DockerState {
   images: Record<string, ImageState>
   containers: Record<string, ContainerState>
+  volumes: Record<string, VolumeState>
 }
 
-export type DockerVerb = 'run' | 'ps' | 'stop' | 'rm' | 'logs' | 'images'
+// A service pre-declared by a level's "compose file" — no real YAML parsing,
+// this is baked directly into the level JSON, same idea as `manifests` in
+// the sibling oh-my-kube project for `kubectl apply -f`.
+export interface ComposeService {
+  name: string
+  image: string
+}
+
+export type DockerVerb =
+  | 'run'
+  | 'ps'
+  | 'stop'
+  | 'rm'
+  | 'logs'
+  | 'images'
+  | 'build'
+  | 'volumeCreate'
+  | 'composeUp'
 
 export interface ParsedCommand {
   verb: DockerVerb

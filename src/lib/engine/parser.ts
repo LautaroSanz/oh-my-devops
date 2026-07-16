@@ -1,6 +1,33 @@
 import type { ParsedCommand, DockerVerb } from './resources'
 
-const VALID_VERBS: ReadonlySet<string> = new Set(['run', 'ps', 'stop', 'rm', 'logs', 'images'])
+const SINGLE_WORD_VERBS: ReadonlySet<string> = new Set([
+  'run',
+  'ps',
+  'stop',
+  'rm',
+  'logs',
+  'images',
+  'build',
+])
+
+// Short flags that take a value (e.g. "-t myapp:1.0"), as opposed to boolean
+// short flags like "-d" or "-a" which never consume the next token.
+const VALUE_SHORT_FLAGS: ReadonlySet<string> = new Set(['t'])
+
+interface VerbMatch {
+  verb: DockerVerb
+  nextIndex: number
+}
+
+function matchVerb(tokens: string[]): VerbMatch | null {
+  const first = tokens[1]
+
+  if (first === 'volume' && tokens[2] === 'create') return { verb: 'volumeCreate', nextIndex: 3 }
+  if (first === 'compose' && tokens[2] === 'up') return { verb: 'composeUp', nextIndex: 3 }
+  if (SINGLE_WORD_VERBS.has(first)) return { verb: first as DockerVerb, nextIndex: 2 }
+
+  return null
+}
 
 export function parseCommand(input: string): ParsedCommand | null {
   const trimmed = input.trim()
@@ -10,13 +37,14 @@ export function parseCommand(input: string): ParsedCommand | null {
   if (tokens[0] !== 'docker') return null
   if (tokens.length < 2) return null
 
-  const verb = tokens[1]
-  if (!VALID_VERBS.has(verb)) return null
+  const match = matchVerb(tokens)
+  if (!match) return null
 
+  const { verb } = match
   const flags: Record<string, string | boolean> = {}
   const positional: string[] = []
 
-  let i = 2
+  let i = match.nextIndex
   while (i < tokens.length) {
     const token = tokens[i]
 
@@ -37,7 +65,18 @@ export function parseCommand(input: string): ParsedCommand | null {
     }
 
     if (token.startsWith('-') && token.length > 1) {
-      for (const ch of token.slice(1)) flags[ch] = true
+      const chars = token.slice(1)
+      const isValueFlag =
+        chars.length === 1 &&
+        VALUE_SHORT_FLAGS.has(chars) &&
+        i + 1 < tokens.length &&
+        !tokens[i + 1].startsWith('-')
+
+      if (isValueFlag) {
+        flags[chars] = tokens[++i]
+      } else {
+        for (const ch of chars) flags[ch] = true
+      }
       i++
       continue
     }
@@ -46,12 +85,17 @@ export function parseCommand(input: string): ParsedCommand | null {
     i++
   }
 
-  const cmd: ParsedCommand = { verb: verb as DockerVerb, flags, args: positional }
+  const cmd: ParsedCommand = { verb, flags, args: positional }
 
   if (verb === 'run') {
     cmd.image = positional[0]
     if (typeof flags['name'] === 'string') cmd.name = flags['name']
   } else if (verb === 'stop' || verb === 'rm' || verb === 'logs') {
+    cmd.name = positional[0]
+  } else if (verb === 'build') {
+    const tag = flags['t'] ?? flags['tag']
+    if (typeof tag === 'string') cmd.image = tag
+  } else if (verb === 'volumeCreate') {
     cmd.name = positional[0]
   }
 
