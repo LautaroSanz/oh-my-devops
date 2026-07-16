@@ -1,0 +1,20 @@
+{
+  "id": "basics-02",
+  "title": "Permiso denegado",
+  "description": "Necesitás leer secreto.txt, pero no tenés permiso de lectura. Arreglalo con chmod y después leelo con cat.",
+  "initialState": {
+    "filesystem": {
+      "/": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/home": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/home/user": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/home/user/secreto.txt": { "type": "file", "permissions": "---r--r--", "content": "clave=hunter2" }
+    },
+    "cwd": "/home/user",
+    "processes": {},
+    "env": {}
+  },
+  "objectives": [
+    { "description": "Leé secreto.txt sin que te rebote el permiso", "check": { "type": "commandRan", "verb": "cat" } }
+  ],
+  "hints": ["cat te va a decir Permission denied", "chmod 644 secreto.txt", "cat secreto.txt"]
+}

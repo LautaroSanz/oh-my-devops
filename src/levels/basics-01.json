@@ -1,0 +1,23 @@
+{
+  "id": "basics-01",
+  "title": "El archivo perdido",
+  "description": "Alguien dejó un archivo de configuración en algún lado de tu home. Navegá con cd y listá el contenido con ls hasta encontrar la carpeta que lo tiene.",
+  "initialState": {
+    "filesystem": {
+      "/": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/home": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/home/user": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/home/user/fotos": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/home/user/docs": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/home/user/docs/config.txt": { "type": "file", "permissions": "rw-r--r--", "content": "puerto=8080" }
+    },
+    "cwd": "/home/user",
+    "processes": {},
+    "env": {}
+  },
+  "objectives": [
+    { "description": "Llegá a la carpeta que tiene el archivo", "check": { "type": "cwdEquals", "path": "/home/user/docs" } },
+    { "description": "Listá el contenido de esa carpeta", "check": { "type": "commandRan", "verb": "ls" } }
+  ],
+  "hints": ["Probá ls para ver qué hay en tu carpeta actual", "cd docs", "ls"]
+}
