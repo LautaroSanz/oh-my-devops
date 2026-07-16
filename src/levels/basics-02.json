@@ -1,0 +1,20 @@
+{
+  "id": "basics-02",
+  "title": "Corregir drift",
+  "description": "Alguien cambió 'instance.web' a mano. Detectá el drift y corregilo.",
+  "initialState": {
+    "resources": {
+      "instance.web": {
+        "type": "instance",
+        "name": "web",
+        "attributes": { "size": "large", "region": "us-east" },
+        "status": "drifted",
+        "desiredAttributes": { "size": "small", "region": "us-east" }
+      }
+    }
+  },
+  "objectives": [
+    { "description": "Corregí el drift", "check": { "type": "allSynced" } }
+  ],
+  "hints": ["Probá iac plan para ver la diferencia", "iac apply"]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "basics-04",
+  "title": "Importar un recurso existente",
+  "description": "La base de datos 'database.legacy' se creó a mano, fuera de IaC. Traela bajo control.",
+  "initialState": {
+    "resources": {
+      "database.legacy": {
+        "type": "database",
+        "name": "legacy",
+        "attributes": { "size": "medium" },
+        "status": "unmanaged",
+        "desiredAttributes": { "size": "medium" }
+      }
+    }
+  },
+  "objectives": [
+    { "description": "Importá database.legacy", "check": { "type": "resourceStatus", "name": "database.legacy", "status": "applied" } }
+  ],
+  "hints": ["iac import database.legacy"]
+}

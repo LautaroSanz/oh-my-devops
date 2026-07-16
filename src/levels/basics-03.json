@@ -1,0 +1,20 @@
+{
+  "id": "basics-03",
+  "title": "Destruir un recurso",
+  "description": "El bucket 'storage.old-logs' ya no hace falta.",
+  "initialState": {
+    "resources": {
+      "storage.old-logs": {
+        "type": "storage",
+        "name": "old-logs",
+        "attributes": { "region": "us-east" },
+        "status": "applied",
+        "desiredAttributes": { "region": "us-east" }
+      }
+    }
+  },
+  "objectives": [
+    { "description": "Destruí storage.old-logs", "check": { "type": "resourceNotExists", "name": "storage.old-logs" } }
+  ],
+  "hints": ["iac destroy storage.old-logs"]
+}
