@@ -1,0 +1,135 @@
+import { describe, it, expect, beforeEach } from 'vitest'
+import { createDockerState, applyCommand } from './simulator'
+import { parseCommand } from './parser'
+import type { DockerState } from './resources'
+
+function withImage(state: DockerState, key: string, name: string, tag: string, id: string): DockerState {
+  return { ...state, images: { ...state.images, [key]: { name, tag, id } } }
+}
+
+describe('applyCommand', () => {
+  let state: DockerState
+
+  beforeEach(() => {
+    state = withImage(createDockerState(), 'nginx:latest', 'nginx', 'latest', 'a1b2c3d4e5f6')
+  })
+
+  describe('run', () => {
+    it('creates a running container from an existing image', () => {
+      const cmd = parseCommand('docker run --name web -d nginx')!
+      const result = applyCommand(state, cmd)
+      expect(result.error).toBeUndefined()
+      expect(result.state.containers['web']).toEqual({
+        name: 'web', image: 'nginx:latest', status: 'running', logs: [],
+      })
+    })
+
+    it('errors when the image does not exist locally', () => {
+      const cmd = parseCommand('docker run --name web -d redis')!
+      const result = applyCommand(state, cmd)
+      expect(result.error).toBe(true)
+      expect(result.output).toContain('Unable to find image')
+    })
+
+    it('errors when a container with the same name already exists', () => {
+      const cmd = parseCommand('docker run --name web -d nginx')!
+      const first = applyCommand(state, cmd)
+      const second = applyCommand(first.state, cmd)
+      expect(second.error).toBe(true)
+      expect(second.output).toContain('already in use')
+    })
+
+    it('generates a name automatically when --name is not given', () => {
+      const cmd = parseCommand('docker run -d nginx')!
+      const result = applyCommand(state, cmd)
+      const names = Object.keys(result.state.containers)
+      expect(names).toHaveLength(1)
+      expect(names[0].length).toBeGreaterThan(0)
+    })
+  })
+
+  describe('ps', () => {
+    it('lists only running containers by default', () => {
+      const withWeb = applyCommand(state, parseCommand('docker run --name web -d nginx')!).state
+      const stopped = applyCommand(withWeb, parseCommand('docker stop web')!).state
+      const result = applyCommand(stopped, parseCommand('docker ps')!)
+      expect(result.output).not.toContain('web')
+    })
+
+    it('lists all containers with -a', () => {
+      const withWeb = applyCommand(state, parseCommand('docker run --name web -d nginx')!).state
+      const stopped = applyCommand(withWeb, parseCommand('docker stop web')!).state
+      const result = applyCommand(stopped, parseCommand('docker ps -a')!)
+      expect(result.output).toContain('web')
+    })
+  })
+
+  describe('stop', () => {
+    it('marks a running container as exited', () => {
+      const withWeb = applyCommand(state, parseCommand('docker run --name web -d nginx')!).state
+      const result = applyCommand(withWeb, parseCommand('docker stop web')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.containers['web'].status).toBe('exited')
+    })
+
+    it('errors when the container does not exist', () => {
+      const result = applyCommand(state, parseCommand('docker stop web')!)
+      expect(result.error).toBe(true)
+      expect(result.output).toContain('No such container')
+    })
+  })
+
+  describe('rm', () => {
+    it('removes an exited container', () => {
+      const withWeb = applyCommand(state, parseCommand('docker run --name web -d nginx')!).state
+      const stopped = applyCommand(withWeb, parseCommand('docker stop web')!).state
+      const result = applyCommand(stopped, parseCommand('docker rm web')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.containers['web']).toBeUndefined()
+    })
+
+    it('errors when trying to remove a running container', () => {
+      const withWeb = applyCommand(state, parseCommand('docker run --name web -d nginx')!).state
+      const result = applyCommand(withWeb, parseCommand('docker rm web')!)
+      expect(result.error).toBe(true)
+      expect(result.output).toContain('cannot remove a running container')
+    })
+
+    it('errors when the container does not exist', () => {
+      const result = applyCommand(state, parseCommand('docker rm web')!)
+      expect(result.error).toBe(true)
+      expect(result.output).toContain('No such container')
+    })
+  })
+
+  describe('logs', () => {
+    it('returns the container logs joined by newline', () => {
+      const stateWithLogs: DockerState = {
+        ...state,
+        containers: { web: { name: 'web', image: 'nginx:latest', status: 'running', logs: ['line1', 'line2'] } },
+      }
+      const result = applyCommand(stateWithLogs, parseCommand('docker logs web')!)
+      expect(result.output).toBe('line1\nline2')
+    })
+
+    it('errors when the container does not exist', () => {
+      const result = applyCommand(state, parseCommand('docker logs web')!)
+      expect(result.error).toBe(true)
+      expect(result.output).toContain('No such container')
+    })
+  })
+
+  describe('images', () => {
+    it('lists images with name and tag', () => {
+      const result = applyCommand(state, parseCommand('docker images')!)
+      expect(result.output).toContain('nginx')
+      expect(result.output).toContain('latest')
+    })
+  })
+
+  it('never mutates the input state', () => {
+    const before = JSON.parse(JSON.stringify(state))
+    applyCommand(state, parseCommand('docker run --name web -d nginx')!)
+    expect(state).toEqual(before)
+  })
+})
