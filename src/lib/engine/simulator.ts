@@ -1,0 +1,163 @@
+import type { HelmState, ReleaseState, Revision, ParsedCommand, CommandResult } from './releases'
+
+export function createHelmState(): HelmState {
+  return { releases: {}, availableCharts: {} }
+}
+
+function currentRevision(release: ReleaseState): Revision {
+  return release.revisions[release.revisions.length - 1]
+}
+
+function resolveChartRef(
+  chartName: string | undefined,
+  availableCharts: Record<string, string[]>,
+): { ref: string; version: string } | undefined {
+  if (!chartName) return undefined
+  const versions = availableCharts[chartName]
+  if (!versions || versions.length === 0) return undefined
+  const version = versions[versions.length - 1]
+  return { ref: `${chartName}-${version}`, version }
+}
+
+function supersedeCurrent(revisions: Revision[]): Revision[] {
+  return revisions.map((r) => (r.status === 'deployed' ? { ...r, status: 'superseded' as const } : r))
+}
+
+function handleInstall(state: HelmState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name || !cmd.chart) {
+    return { state, output: '"helm install" requires a release name and a chart.', error: true }
+  }
+
+  const existing = state.releases[cmd.name]
+  if (existing && existing.status === 'deployed') {
+    return { state, output: `Error: release "${cmd.name}" already exists.`, error: true }
+  }
+
+  const resolved = resolveChartRef(cmd.chart, state.availableCharts)
+  if (!resolved) {
+    return { state, output: `Error: chart not found: ${cmd.chart}`, error: true }
+  }
+
+  const release: ReleaseState = {
+    name: cmd.name,
+    status: 'deployed',
+    revisions: [{ number: 1, chart: resolved.ref, values: { version: resolved.version }, status: 'deployed' }],
+  }
+
+  return {
+    state: { ...state, releases: { ...state.releases, [cmd.name]: release } },
+    output: `Release "${cmd.name}" installed (${resolved.ref}, revision 1).`,
+  }
+}
+
+function handleUpgrade(state: HelmState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name || !cmd.chart) {
+    return { state, output: '"helm upgrade" requires a release name and a chart.', error: true }
+  }
+
+  const existing = state.releases[cmd.name]
+  if (!existing || existing.status !== 'deployed') {
+    return { state, output: `Error: release "${cmd.name}" is not installed. Use install first.`, error: true }
+  }
+
+  const resolved = resolveChartRef(cmd.chart, state.availableCharts)
+  if (!resolved) {
+    return { state, output: `Error: chart not found: ${cmd.chart}`, error: true }
+  }
+
+  const nextNumber = currentRevision(existing).number + 1
+  const revisions: Revision[] = [
+    ...supersedeCurrent(existing.revisions),
+    { number: nextNumber, chart: resolved.ref, values: { version: resolved.version }, status: 'deployed' },
+  ]
+
+  const release: ReleaseState = { ...existing, revisions }
+
+  return {
+    state: { ...state, releases: { ...state.releases, [cmd.name]: release } },
+    output: `Release "${cmd.name}" upgraded to ${resolved.ref} (revision ${nextNumber}).`,
+  }
+}
+
+function handleRollback(state: HelmState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name || cmd.revision === undefined) {
+    return { state, output: '"helm rollback" requires a release name and a revision number.', error: true }
+  }
+
+  const existing = state.releases[cmd.name]
+  if (!existing || existing.status !== 'deployed') {
+    return { state, output: `Error: release "${cmd.name}" is not installed.`, error: true }
+  }
+
+  const target = existing.revisions.find((r) => r.number === cmd.revision)
+  if (!target) {
+    return { state, output: `Error: revision ${cmd.revision} not found for "${cmd.name}".`, error: true }
+  }
+
+  const nextNumber = currentRevision(existing).number + 1
+  const revisions: Revision[] = [
+    ...supersedeCurrent(existing.revisions),
+    { number: nextNumber, chart: target.chart, values: target.values, status: 'deployed' },
+  ]
+
+  const release: ReleaseState = { ...existing, revisions }
+
+  return {
+    state: { ...state, releases: { ...state.releases, [cmd.name]: release } },
+    output: `Rolled back "${cmd.name}" to revision ${cmd.revision} (new revision ${nextNumber}).`,
+  }
+}
+
+function handleUninstall(state: HelmState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name) {
+    return { state, output: '"helm uninstall" requires a release name.', error: true }
+  }
+
+  const existing = state.releases[cmd.name]
+  if (!existing || existing.status !== 'deployed') {
+    return { state, output: `Error: release "${cmd.name}" is not installed.`, error: true }
+  }
+
+  const release: ReleaseState = { ...existing, status: 'uninstalled' }
+
+  return {
+    state: { ...state, releases: { ...state.releases, [cmd.name]: release } },
+    output: `Release "${cmd.name}" uninstalled.`,
+  }
+}
+
+function handleList(state: HelmState): CommandResult {
+  const deployed = Object.values(state.releases).filter((r) => r.status === 'deployed')
+  if (deployed.length === 0) return { state, output: 'No releases deployed.' }
+
+  const lines = deployed.map((r) => {
+    const current = currentRevision(r)
+    return `${r.name.padEnd(20)}${current.chart.padEnd(20)}revision ${current.number}`
+  })
+  return { state, output: lines.join('\n') }
+}
+
+function handleHistory(state: HelmState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name) {
+    return { state, output: '"helm history" requires a release name.', error: true }
+  }
+
+  const existing = state.releases[cmd.name]
+  if (!existing) {
+    return { state, output: `Error: release "${cmd.name}" not found.`, error: true }
+  }
+
+  const lines = existing.revisions.map((r) => `${String(r.number).padEnd(6)}${r.chart.padEnd(20)}${r.status}`)
+  return { state, output: lines.join('\n') }
+}
+
+export function applyCommand(state: HelmState, cmd: ParsedCommand): CommandResult {
+  switch (cmd.verb) {
+    case 'install': return handleInstall(state, cmd)
+    case 'upgrade': return handleUpgrade(state, cmd)
+    case 'rollback': return handleRollback(state, cmd)
+    case 'uninstall': return handleUninstall(state, cmd)
+    case 'list': return handleList(state)
+    case 'history': return handleHistory(state, cmd)
+  }
+}

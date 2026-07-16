@@ -1,0 +1,203 @@
+import { describe, it, expect } from 'vitest'
+import { createHelmState, applyCommand } from './simulator'
+import { parseCommand } from './parser'
+import type { HelmState, ReleaseState } from './releases'
+
+function release(overrides: Partial<ReleaseState> = {}): ReleaseState {
+  return {
+    name: 'web',
+    status: 'deployed',
+    revisions: [{ number: 1, chart: 'nginx-1.0.0', values: { version: '1.0.0' }, status: 'deployed' }],
+    ...overrides,
+  }
+}
+
+function stateWith(
+  releases: Record<string, ReleaseState>,
+  availableCharts: Record<string, string[]> = { nginx: ['1.0.0'] },
+): HelmState {
+  return { releases, availableCharts }
+}
+
+describe('applyCommand', () => {
+  describe('install', () => {
+    it('creates a new release at revision 1', () => {
+      const state = stateWith({})
+      const result = applyCommand(state, parseCommand('helm install web nginx')!)
+      const created = result.state.releases['web']
+      expect(result.error).toBeUndefined()
+      expect(created.status).toBe('deployed')
+      expect(created.revisions).toEqual([{ number: 1, chart: 'nginx-1.0.0', values: { version: '1.0.0' }, status: 'deployed' }])
+    })
+
+    it('resolves to the latest available chart version', () => {
+      const state = stateWith({}, { nginx: ['1.0.0', '1.2.0'] })
+      const result = applyCommand(state, parseCommand('helm install web nginx')!)
+      expect(result.state.releases['web'].revisions[0].chart).toBe('nginx-1.2.0')
+    })
+
+    it('errors when the release is already deployed', () => {
+      const state = stateWith({ web: release() })
+      const result = applyCommand(state, parseCommand('helm install web nginx')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('allows reinstalling a release that was uninstalled, resetting its revisions', () => {
+      const state = stateWith({ web: release({ status: 'uninstalled' }) })
+      const result = applyCommand(state, parseCommand('helm install web nginx')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.releases['web'].status).toBe('deployed')
+      expect(result.state.releases['web'].revisions).toHaveLength(1)
+    })
+
+    it('errors when the chart is not in the catalog', () => {
+      const state = stateWith({})
+      const result = applyCommand(state, parseCommand('helm install web redis')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('never mutates state', () => {
+      const state = stateWith({})
+      applyCommand(state, parseCommand('helm install web nginx')!)
+      expect(state.releases['web']).toBeUndefined()
+    })
+  })
+
+  describe('upgrade', () => {
+    it('adds a new revision and marks the previous one superseded', () => {
+      const state = stateWith({ web: release() }, { nginx: ['1.0.0', '1.2.0'] })
+      const result = applyCommand(state, parseCommand('helm upgrade web nginx')!)
+      const updated = result.state.releases['web']
+      expect(updated.revisions).toHaveLength(2)
+      expect(updated.revisions[0].status).toBe('superseded')
+      expect(updated.revisions[1]).toEqual({ number: 2, chart: 'nginx-1.2.0', values: { version: '1.2.0' }, status: 'deployed' })
+    })
+
+    it('errors when the release is not installed', () => {
+      const state = stateWith({})
+      const result = applyCommand(state, parseCommand('helm upgrade web nginx')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('errors when the release is uninstalled', () => {
+      const state = stateWith({ web: release({ status: 'uninstalled' }) })
+      const result = applyCommand(state, parseCommand('helm upgrade web nginx')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('errors when the chart is not in the catalog', () => {
+      const state = stateWith({ web: release() })
+      const result = applyCommand(state, parseCommand('helm upgrade web redis')!)
+      expect(result.error).toBe(true)
+    })
+  })
+
+  describe('rollback', () => {
+    it('creates a new revision copying the target revision chart and values', () => {
+      const state = stateWith({
+        web: release({
+          revisions: [
+            { number: 1, chart: 'nginx-1.0.0', values: { version: '1.0.0' }, status: 'superseded' },
+            { number: 2, chart: 'nginx-1.2.0', values: { version: '1.2.0' }, status: 'deployed' },
+          ],
+        }),
+      })
+      const result = applyCommand(state, parseCommand('helm rollback web 1')!)
+      const updated = result.state.releases['web']
+      expect(updated.revisions).toHaveLength(3)
+      expect(updated.revisions[1].status).toBe('superseded')
+      expect(updated.revisions[2]).toEqual({ number: 3, chart: 'nginx-1.0.0', values: { version: '1.0.0' }, status: 'deployed' })
+    })
+
+    it('errors when the release is not installed', () => {
+      const state = stateWith({})
+      const result = applyCommand(state, parseCommand('helm rollback web 1')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('errors when the target revision does not exist', () => {
+      const state = stateWith({ web: release() })
+      const result = applyCommand(state, parseCommand('helm rollback web 9')!)
+      expect(result.error).toBe(true)
+    })
+  })
+
+  describe('uninstall', () => {
+    it('marks a deployed release as uninstalled, keeping its revision history', () => {
+      const state = stateWith({ web: release() })
+      const result = applyCommand(state, parseCommand('helm uninstall web')!)
+      const updated = result.state.releases['web']
+      expect(updated.status).toBe('uninstalled')
+      expect(updated.revisions).toEqual(release().revisions)
+    })
+
+    it('errors when the release does not exist', () => {
+      const state = stateWith({})
+      const result = applyCommand(state, parseCommand('helm uninstall web')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('errors when the release is already uninstalled', () => {
+      const state = stateWith({ web: release({ status: 'uninstalled' }) })
+      const result = applyCommand(state, parseCommand('helm uninstall web')!)
+      expect(result.error).toBe(true)
+    })
+  })
+
+  describe('list', () => {
+    it('lists deployed releases with their current chart and revision', () => {
+      const state = stateWith({ web: release() })
+      const result = applyCommand(state, parseCommand('helm list')!)
+      expect(result.output).toContain('web')
+      expect(result.output).toContain('nginx-1.0.0')
+      expect(result.output).toContain('1')
+    })
+
+    it('excludes uninstalled releases', () => {
+      const state = stateWith({ web: release({ status: 'uninstalled' }) })
+      const result = applyCommand(state, parseCommand('helm list')!)
+      expect(result.output).not.toContain('web')
+    })
+
+    it('reports when there are no deployed releases', () => {
+      const state = stateWith({})
+      const result = applyCommand(state, parseCommand('helm list')!)
+      expect(result.error).toBeUndefined()
+    })
+  })
+
+  describe('history', () => {
+    it('lists every revision with its status', () => {
+      const state = stateWith({
+        web: release({
+          revisions: [
+            { number: 1, chart: 'nginx-1.0.0', values: { version: '1.0.0' }, status: 'superseded' },
+            { number: 2, chart: 'nginx-1.2.0', values: { version: '1.2.0' }, status: 'deployed' },
+          ],
+        }),
+      })
+      const result = applyCommand(state, parseCommand('helm history web')!)
+      expect(result.output).toContain('nginx-1.0.0')
+      expect(result.output).toContain('superseded')
+      expect(result.output).toContain('nginx-1.2.0')
+      expect(result.output).toContain('deployed')
+    })
+
+    it('errors when the release does not exist', () => {
+      const state = stateWith({})
+      const result = applyCommand(state, parseCommand('helm history web')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('still shows history for an uninstalled release', () => {
+      const state = stateWith({ web: release({ status: 'uninstalled' }) })
+      const result = applyCommand(state, parseCommand('helm history web')!)
+      expect(result.error).toBeUndefined()
+      expect(result.output).toContain('nginx-1.0.0')
+    })
+  })
+
+  it('createHelmState returns an empty releases map and catalog', () => {
+    expect(createHelmState()).toEqual({ releases: {}, availableCharts: {} })
+  })
+})
