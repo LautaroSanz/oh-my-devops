@@ -1,0 +1,69 @@
+import type { ParsedCommand, CloudVerb } from './cloud'
+
+const VALID_VERBS: ReadonlySet<string> = new Set([
+  'instance-create', 'instance-stop', 'instance-list',
+  'storage-create', 'iam-grant', 'autoscale-set',
+])
+
+export function parseCommand(input: string): ParsedCommand | null {
+  const trimmed = input.trim()
+  if (!trimmed) return null
+
+  const tokens = tokenize(trimmed)
+  if (tokens[0] !== 'cloud') return null
+  if (tokens.length < 3) return null
+
+  const verb = `${tokens[1]}-${tokens[2]}`
+  if (!VALID_VERBS.has(verb)) return null
+
+  const rest = tokens.slice(3)
+
+  switch (verb as CloudVerb) {
+    case 'instance-create':
+      return { verb: 'instance-create', name: rest[0], zone: rest[1] }
+    case 'instance-stop':
+      return { verb: 'instance-stop', name: rest[0] }
+    case 'instance-list':
+      return { verb: 'instance-list' }
+    case 'storage-create':
+      return { verb: 'storage-create', name: rest[0], region: rest[1] }
+    case 'iam-grant':
+      return { verb: 'iam-grant', principal: rest[0], role: rest[1] }
+    case 'autoscale-set':
+      return { verb: 'autoscale-set', min: parseIntOrUndefined(rest[0]), max: parseIntOrUndefined(rest[1]) }
+  }
+}
+
+function parseIntOrUndefined(value: string | undefined): number | undefined {
+  if (value === undefined) return undefined
+  const parsed = Number(value)
+  return Number.isInteger(parsed) ? parsed : undefined
+}
+
+function tokenize(input: string): string[] {
+  const tokens: string[] = []
+  let current = ''
+  let inQuote: string | null = null
+
+  for (const ch of input) {
+    if (inQuote) {
+      if (ch === inQuote) {
+        inQuote = null
+      } else {
+        current += ch
+      }
+    } else if (ch === '"' || ch === "'") {
+      inQuote = ch
+    } else if (ch === ' ' || ch === '\t') {
+      if (current) {
+        tokens.push(current)
+        current = ''
+      }
+    } else {
+      current += ch
+    }
+  }
+
+  if (current) tokens.push(current)
+  return tokens
+}

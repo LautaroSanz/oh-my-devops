@@ -1,0 +1,65 @@
+import { describe, it, expect } from 'vitest'
+import { parseCommand } from './parser'
+
+describe('parseCommand', () => {
+  it('returns null for empty input', () => {
+    expect(parseCommand('')).toBeNull()
+    expect(parseCommand('   ')).toBeNull()
+  })
+
+  it('rejects non-cloud commands', () => {
+    expect(parseCommand('ls -la')).toBeNull()
+    expect(parseCommand('helm install web nginx')).toBeNull()
+  })
+
+  it('rejects unknown resource nouns', () => {
+    expect(parseCommand('cloud network create web')).toBeNull()
+    expect(parseCommand('cloud database create web')).toBeNull()
+  })
+
+  it('rejects unknown actions for a known noun', () => {
+    expect(parseCommand('cloud instance describe web')).toBeNull()
+    expect(parseCommand('cloud instance delete web')).toBeNull()
+  })
+
+  it('rejects input with too few tokens', () => {
+    expect(parseCommand('cloud')).toBeNull()
+    expect(parseCommand('cloud instance')).toBeNull()
+  })
+
+  it('parses "cloud instance create" with a name and a zone', () => {
+    expect(parseCommand('cloud instance create web us-east1')).toEqual({ verb: 'instance-create', name: 'web', zone: 'us-east1' })
+  })
+
+  it('parses "cloud instance create" with a missing zone, leaving it undefined', () => {
+    expect(parseCommand('cloud instance create web')).toEqual({ verb: 'instance-create', name: 'web', zone: undefined })
+  })
+
+  it('parses "cloud instance stop" with a name', () => {
+    expect(parseCommand('cloud instance stop web')).toEqual({ verb: 'instance-stop', name: 'web' })
+  })
+
+  it('parses "cloud instance list" with no arguments', () => {
+    expect(parseCommand('cloud instance list')).toEqual({ verb: 'instance-list' })
+  })
+
+  it('parses "cloud storage create" with a name and a region', () => {
+    expect(parseCommand('cloud storage create data us-east1')).toEqual({ verb: 'storage-create', name: 'data', region: 'us-east1' })
+  })
+
+  it('parses "cloud iam grant" with a principal and a role', () => {
+    expect(parseCommand('cloud iam grant maria viewer')).toEqual({ verb: 'iam-grant', principal: 'maria', role: 'viewer' })
+  })
+
+  it('parses "cloud autoscale set" with a min and a max', () => {
+    expect(parseCommand('cloud autoscale set 2 5')).toEqual({ verb: 'autoscale-set', min: 2, max: 5 })
+  })
+
+  it('parses "cloud autoscale set" with a non-numeric max as undefined', () => {
+    expect(parseCommand('cloud autoscale set 2 abc')).toEqual({ verb: 'autoscale-set', min: 2, max: undefined })
+  })
+
+  it('handles quoted instance names', () => {
+    expect(parseCommand('cloud instance stop "web prod"')).toEqual({ verb: 'instance-stop', name: 'web prod' })
+  })
+})
