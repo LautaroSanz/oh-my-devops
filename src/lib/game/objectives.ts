@@ -1,0 +1,20 @@
+import type { NetState, NetVerb, FirewallAction } from '../engine/network'
+
+export type ObjectiveCheck =
+  | { type: 'firewallRule'; port: number; action: FirewallAction }
+  | { type: 'firewallExact'; rules: Record<string, FirewallAction> }
+  | { type: 'commandRan'; verb: NetVerb; host?: string; port?: number }
+
+export interface Objective {
+  description: string
+  check: ObjectiveCheck
+}
+
+export interface Level {
+  id: string
+  title: string
+  description: string
+  initialState: NetState
+  objectives: Objective[]
+  hints: string[]
+}
