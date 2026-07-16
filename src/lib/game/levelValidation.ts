@@ -1,0 +1,156 @@
+import type { Level, ObjectiveCheck } from './objectives'
+
+const VALID_STATUSES: ReadonlySet<string> = new Set(['planned', 'applied', 'drifted', 'unmanaged'])
+const VALID_VERBS: ReadonlySet<string> = new Set(['plan', 'apply', 'destroy', 'state', 'show', 'import'])
+const VALID_CHECK_TYPES: ReadonlySet<string> = new Set([
+  'resourceStatus',
+  'allSynced',
+  'resourceNotExists',
+  'commandRan',
+])
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isStringRecord(value: unknown): value is Record<string, string> {
+  return isRecord(value) && Object.values(value).every((v) => typeof v === 'string')
+}
+
+function validateResourceState(value: unknown, key: string, errors: string[]): void {
+  if (!isRecord(value)) {
+    errors.push(`resources.${key} must be an object`)
+    return
+  }
+
+  const type = value.type
+  const name = value.name
+
+  if (typeof type !== 'string' || type === '') errors.push(`resources.${key}.type must be a non-empty string`)
+  if (typeof name !== 'string' || name === '') errors.push(`resources.${key}.name must be a non-empty string`)
+  if (!isStringRecord(value.attributes)) {
+    errors.push(`resources.${key}.attributes must be a Record<string, string>`)
+  }
+  if (!isStringRecord(value.desiredAttributes)) {
+    errors.push(`resources.${key}.desiredAttributes must be a Record<string, string>`)
+  }
+  if (typeof value.status !== 'string' || !VALID_STATUSES.has(value.status)) {
+    errors.push(`resources.${key}.status must be one of: ${[...VALID_STATUSES].join(', ')}`)
+  }
+  if (typeof type === 'string' && typeof name === 'string') {
+    const expectedKey = `${type}.${name}`
+    if (expectedKey !== key) errors.push(`resources.${key} key does not match type.name ("${expectedKey}")`)
+  }
+}
+
+function validateInitialState(value: unknown, errors: string[]): void {
+  if (!isRecord(value)) {
+    errors.push('initialState must be an object')
+    return
+  }
+
+  const resources = value.resources
+  if (!isRecord(resources)) {
+    errors.push('initialState.resources must be an object')
+    return
+  }
+
+  for (const [key, resource] of Object.entries(resources)) {
+    validateResourceState(resource, key, errors)
+  }
+}
+
+function validateObjectiveCheck(value: unknown, index: number, errors: string[]): void {
+  if (!isRecord(value)) {
+    errors.push(`objectives[${index}].check must be an object`)
+    return
+  }
+
+  const type = value.type
+  if (typeof type !== 'string' || !VALID_CHECK_TYPES.has(type)) {
+    errors.push(`objectives[${index}].check.type must be one of: ${[...VALID_CHECK_TYPES].join(', ')}`)
+    return
+  }
+
+  const checkType = type as ObjectiveCheck['type']
+
+  if (checkType === 'resourceStatus') {
+    if (typeof value.name !== 'string' || value.name === '') {
+      errors.push(`objectives[${index}].check.name must be a non-empty string`)
+    }
+    if (typeof value.status !== 'string' || !VALID_STATUSES.has(value.status)) {
+      errors.push(`objectives[${index}].check.status must be one of: ${[...VALID_STATUSES].join(', ')}`)
+    }
+  } else if (checkType === 'resourceNotExists') {
+    if (typeof value.name !== 'string' || value.name === '') {
+      errors.push(`objectives[${index}].check.name must be a non-empty string`)
+    }
+  } else if (checkType === 'commandRan') {
+    if (typeof value.verb !== 'string' || !VALID_VERBS.has(value.verb)) {
+      errors.push(`objectives[${index}].check.verb must be one of: ${[...VALID_VERBS].join(', ')}`)
+    }
+    if (value.name !== undefined && typeof value.name !== 'string') {
+      errors.push(`objectives[${index}].check.name must be a string when present`)
+    }
+  }
+}
+
+function validateObjectives(value: unknown, errors: string[]): void {
+  if (!Array.isArray(value)) {
+    errors.push('objectives must be an array')
+    return
+  }
+
+  value.forEach((obj, index) => {
+    if (!isRecord(obj)) {
+      errors.push(`objectives[${index}] must be an object`)
+      return
+    }
+    if (typeof obj.description !== 'string' || obj.description === '') {
+      errors.push(`objectives[${index}].description must be a non-empty string`)
+    }
+    validateObjectiveCheck(obj.check, index, errors)
+  })
+}
+
+export function validateLevel(data: unknown): string[] {
+  const errors: string[] = []
+
+  if (!isRecord(data)) {
+    return ['level must be an object']
+  }
+
+  if (typeof data.id !== 'string' || data.id === '') errors.push('id must be a non-empty string')
+  if (typeof data.title !== 'string' || data.title === '') errors.push('title must be a non-empty string')
+  if (typeof data.description !== 'string') errors.push('description must be a string')
+
+  validateInitialState(data.initialState, errors)
+  validateObjectives(data.objectives, errors)
+
+  const hints = data.hints
+  if (!Array.isArray(hints) || !hints.every((h) => typeof h === 'string')) {
+    errors.push('hints must be an array of strings')
+  }
+
+  const maxCommands = data.maxCommands
+  if (maxCommands !== undefined && (typeof maxCommands !== 'number' || maxCommands <= 0)) {
+    errors.push('maxCommands must be a positive number when present')
+  }
+
+  return errors
+}
+
+export function isValidLevel(data: unknown): data is Level {
+  return validateLevel(data).length === 0
+}
+
+export function assertValidLevel(data: unknown, sourceLabel?: string): Level {
+  const errors = validateLevel(data)
+  if (errors.length > 0) {
+    const label = sourceLabel ?? (isRecord(data) && typeof data.id === 'string' ? data.id : 'unknown')
+    const message = `Invalid level "${label}": ${errors.join('; ')}`
+    console.error(message)
+    throw new Error(message)
+  }
+  return data as Level
+}

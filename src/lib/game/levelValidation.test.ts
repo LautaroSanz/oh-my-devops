@@ -1,0 +1,182 @@
+import { describe, it, expect } from 'vitest'
+import { isValidLevel, validateLevel, assertValidLevel } from './levelValidation'
+
+function validLevel(): Record<string, unknown> {
+  return {
+    id: 'basics-01',
+    title: 'Tu primera infraestructura',
+    description: 'Todavía no creaste nada.',
+    initialState: {
+      resources: {
+        'instance.web': {
+          type: 'instance',
+          name: 'web',
+          attributes: {},
+          status: 'planned',
+          desiredAttributes: { size: 'small' },
+        },
+      },
+    },
+    objectives: [{ description: 'Aplicá la configuración declarada', check: { type: 'allSynced' } }],
+    hints: ['iac plan', 'iac apply'],
+    maxCommands: 2,
+  }
+}
+
+describe('validateLevel', () => {
+  it('returns no errors for a well-formed level', () => {
+    expect(validateLevel(validLevel())).toEqual([])
+  })
+
+  it('flags a non-object level', () => {
+    expect(validateLevel('nope')).toEqual(['level must be an object'])
+  })
+
+  it('flags a missing id', () => {
+    const level = validLevel()
+    delete level.id
+    expect(validateLevel(level)).toContain('id must be a non-empty string')
+  })
+
+  it('flags an empty title', () => {
+    const level = { ...validLevel(), title: '' }
+    expect(validateLevel(level)).toContain('title must be a non-empty string')
+  })
+
+  it('flags a non-string description', () => {
+    const level = { ...validLevel(), description: 42 }
+    expect(validateLevel(level)).toContain('description must be a string')
+  })
+
+  it('flags a non-object initialState', () => {
+    const level = { ...validLevel(), initialState: 'nope' }
+    expect(validateLevel(level)).toContain('initialState must be an object')
+  })
+
+  it('flags initialState without a resources map', () => {
+    const level = { ...validLevel(), initialState: {} }
+    expect(validateLevel(level)).toContain('initialState.resources must be an object')
+  })
+
+  it('flags a resource missing required fields', () => {
+    const level = validLevel()
+    const state = level.initialState as { resources: Record<string, Record<string, unknown>> }
+    delete state.resources['instance.web'].type
+    expect(validateLevel(level).some((e) => e.includes('resources.instance.web.type'))).toBe(true)
+  })
+
+  it('flags a resource with non-string attributes', () => {
+    const level = validLevel()
+    const state = level.initialState as { resources: Record<string, Record<string, unknown>> }
+    state.resources['instance.web'].attributes = { size: 42 }
+    expect(validateLevel(level).some((e) => e.includes('resources.instance.web.attributes'))).toBe(true)
+  })
+
+  it('flags a resource with an invalid status', () => {
+    const level = validLevel()
+    const state = level.initialState as { resources: Record<string, Record<string, unknown>> }
+    state.resources['instance.web'].status = 'not-a-status'
+    expect(validateLevel(level).some((e) => e.includes('resources.instance.web.status'))).toBe(true)
+  })
+
+  it('flags a resource key that does not match type.name', () => {
+    const level = validLevel()
+    const state = level.initialState as { resources: Record<string, Record<string, unknown>> }
+    state.resources['wrong.key'] = state.resources['instance.web']
+    delete state.resources['instance.web']
+    expect(validateLevel(level).some((e) => e.includes('does not match type.name'))).toBe(true)
+  })
+
+  it('flags objectives that is not an array', () => {
+    const level = { ...validLevel(), objectives: 'nope' }
+    expect(validateLevel(level)).toContain('objectives must be an array')
+  })
+
+  it('flags an objective missing a description', () => {
+    const level = validLevel()
+    const objectives = level.objectives as Record<string, unknown>[]
+    delete objectives[0].description
+    expect(validateLevel(level).some((e) => e.includes('objectives[0].description'))).toBe(true)
+  })
+
+  it('flags an objective check with an invalid type', () => {
+    const level = validLevel()
+    const objectives = level.objectives as Record<string, unknown>[]
+    objectives[0].check = { type: 'notAThing' }
+    expect(validateLevel(level).some((e) => e.includes('objectives[0].check.type'))).toBe(true)
+  })
+
+  it('flags a resourceStatus check missing name and status', () => {
+    const level = validLevel()
+    const objectives = level.objectives as Record<string, unknown>[]
+    objectives[0].check = { type: 'resourceStatus' }
+    const errors = validateLevel(level)
+    expect(errors.some((e) => e.includes('check.name'))).toBe(true)
+    expect(errors.some((e) => e.includes('check.status'))).toBe(true)
+  })
+
+  it('accepts a resourceNotExists check', () => {
+    const level = validLevel()
+    const objectives = level.objectives as Record<string, unknown>[]
+    objectives[0].check = { type: 'resourceNotExists', name: 'instance.web' }
+    expect(validateLevel(level)).toEqual([])
+  })
+
+  it('flags a commandRan check with an invalid verb', () => {
+    const level = validLevel()
+    const objectives = level.objectives as Record<string, unknown>[]
+    objectives[0].check = { type: 'commandRan', verb: 'refresh' }
+    expect(validateLevel(level).some((e) => e.includes('check.verb'))).toBe(true)
+  })
+
+  it('accepts a commandRan check with an optional name', () => {
+    const level = validLevel()
+    const objectives = level.objectives as Record<string, unknown>[]
+    objectives[0].check = { type: 'commandRan', verb: 'import', name: 'database.legacy' }
+    expect(validateLevel(level)).toEqual([])
+  })
+
+  it('flags hints that is not an array of strings', () => {
+    const level = { ...validLevel(), hints: ['ok', 123] }
+    expect(validateLevel(level)).toContain('hints must be an array of strings')
+  })
+
+  it('flags a non-positive maxCommands', () => {
+    const level = { ...validLevel(), maxCommands: 0 }
+    expect(validateLevel(level)).toContain('maxCommands must be a positive number when present')
+  })
+
+  it('accepts a level without maxCommands', () => {
+    const level = validLevel()
+    delete level.maxCommands
+    expect(validateLevel(level)).toEqual([])
+  })
+})
+
+describe('isValidLevel', () => {
+  it('returns true for a well-formed level', () => {
+    expect(isValidLevel(validLevel())).toBe(true)
+  })
+
+  it('returns false for a malformed level', () => {
+    expect(isValidLevel({ id: 'broken' })).toBe(false)
+  })
+})
+
+describe('assertValidLevel', () => {
+  it('returns the level unchanged when valid', () => {
+    const level = validLevel()
+    expect(assertValidLevel(level)).toEqual(level)
+  })
+
+  it('throws an error naming the given label and the invalid field', () => {
+    const level = { ...validLevel(), title: '' }
+    expect(() => assertValidLevel(level, 'basics-01')).toThrow(/basics-01/)
+    expect(() => assertValidLevel(level, 'basics-01')).toThrow(/title/)
+  })
+
+  it('falls back to the level\'s own id in the error message when no label is given', () => {
+    const level = { ...validLevel(), title: '' }
+    expect(() => assertValidLevel(level)).toThrow(/basics-01/)
+  })
+})

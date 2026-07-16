@@ -18,4 +18,12 @@ export interface Level {
   initialState: IacState
   objectives: Objective[]
   hints: string[]
+  maxCommands?: number
+}
+
+export interface LevelProgress {
+  completed: boolean
+  stars: number
+  bestCommands?: number
+  hintsUsed: number
 }
