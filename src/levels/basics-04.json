@@ -16,5 +16,6 @@
   "objectives": [
     { "description": "Importá database.legacy", "check": { "type": "resourceStatus", "name": "database.legacy", "status": "applied" } }
   ],
-  "hints": ["iac import database.legacy"]
+  "hints": ["iac import database.legacy"],
+  "maxCommands": 1
 }

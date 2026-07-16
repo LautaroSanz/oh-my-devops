@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { registerAllLevels } from './index'
-import { getAllLevels, checkAllObjectives } from '../lib/game/levelManager'
+import { getAllLevels, checkAllObjectives, loadLevel } from '../lib/game/levelManager'
 import { parseCommand } from '../lib/engine/parser'
 import { applyCommand } from '../lib/engine/simulator'
 import type { IacState, ParsedCommand } from '../lib/engine/resources'
@@ -42,4 +42,18 @@ describe('level content', () => {
       expect(results.every(Boolean)).toBe(true)
     })
   }
+})
+
+describe('maxCommands retrofit', () => {
+  it('each basics level declares a maxCommands matching its canonical solution length', () => {
+    const expected: Record<string, number> = {
+      'basics-01': 2,
+      'basics-02': 2,
+      'basics-03': 1,
+      'basics-04': 1,
+    }
+    for (const [id, maxCommands] of Object.entries(expected)) {
+      expect(loadLevel(id)?.maxCommands).toBe(maxCommands)
+    }
+  })
 })

@@ -16,5 +16,6 @@
   "objectives": [
     { "description": "Destruí storage.old-logs", "check": { "type": "resourceNotExists", "name": "storage.old-logs" } }
   ],
-  "hints": ["iac destroy storage.old-logs"]
+  "hints": ["iac destroy storage.old-logs"],
+  "maxCommands": 1
 }

@@ -16,5 +16,6 @@
   "objectives": [
     { "description": "Aplicá la configuración declarada", "check": { "type": "allSynced" } }
   ],
-  "hints": ["Probá iac plan", "iac apply"]
+  "hints": ["Probá iac plan", "iac apply"],
+  "maxCommands": 2
 }
