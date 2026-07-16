@@ -6,8 +6,17 @@ import { applyCommand } from '../engine/simulator'
 import { checkAllObjectives } from '../game/levelManager'
 import { calculateScore } from '../game/scoring'
 import { clusterState, resetCluster } from './cluster'
-import { updateLevelProgress, saveToFile, incrementApplyUsed } from './player'
+import {
+  updateLevelProgress,
+  saveToFile,
+  incrementApplyUsed,
+  incrementPodsCreated,
+  recordNamespaceUsed,
+  recordMaxReplicas,
+  incrementSandboxResources,
+} from './player'
 import { handleHelp } from '../engine/help'
+import { countPods, countNamespaces, countSandboxResources, maxDeploymentReplicas } from '../gamification/stats'
 
 export type GameScreen = 'menu' | 'game' | 'sandbox' | 'achievements' | 'settings' | 'onboarding'
 
@@ -72,6 +81,26 @@ export function executeCommand(input: string): CommandResult | null {
 
   if (cmd.verb === 'apply' && !result.error) {
     incrementApplyUsed()
+  }
+
+  const podsCreated = countPods(result.state) - countPods(state)
+  if (podsCreated > 0) {
+    incrementPodsCreated(podsCreated)
+  }
+
+  if (countNamespaces(result.state) > countNamespaces(state)) {
+    recordNamespaceUsed()
+  }
+
+  if (cmd.verb === 'scale' && !result.error) {
+    recordMaxReplicas(maxDeploymentReplicas(result.state))
+  }
+
+  if ($g.screen === 'sandbox') {
+    const sandboxResourcesCreated = countSandboxResources(result.state) - countSandboxResources(state)
+    if (sandboxResourcesCreated > 0) {
+      incrementSandboxResources(sandboxResourcesCreated)
+    }
   }
 
   gameState.update((g) => {

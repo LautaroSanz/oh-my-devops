@@ -82,6 +82,36 @@ export function incrementApplyUsed(): void {
   }))
 }
 
+export function incrementPodsCreated(count: number): void {
+  if (count <= 0) return
+  playerSave.update(($p) => ({
+    ...$p,
+    stats: { ...$p.stats, totalPodsCreated: $p.stats.totalPodsCreated + count },
+  }))
+}
+
+export function recordNamespaceUsed(): void {
+  playerSave.update(($p) => ({
+    ...$p,
+    stats: { ...$p.stats, totalNamespacesUsed: $p.stats.totalNamespacesUsed + 1 },
+  }))
+}
+
+export function recordMaxReplicas(replicas: number): void {
+  playerSave.update(($p) => ({
+    ...$p,
+    stats: { ...$p.stats, maxReplicasScaled: Math.max($p.stats.maxReplicasScaled, replicas) },
+  }))
+}
+
+export function incrementSandboxResources(count: number): void {
+  if (count <= 0) return
+  playerSave.update(($p) => ({
+    ...$p,
+    stats: { ...$p.stats, totalSandboxResources: $p.stats.totalSandboxResources + count },
+  }))
+}
+
 export function setLearningMode(enabled: boolean): void {
   playerSave.update(($p) => ({
     ...$p,

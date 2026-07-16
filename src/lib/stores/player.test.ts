@@ -1,6 +1,16 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { get } from 'svelte/store'
-import { playerSave, setLearningMode, setHasSeenOnboarding, markConceptsSeen, loadFromFile } from './player'
+import {
+  playerSave,
+  setLearningMode,
+  setHasSeenOnboarding,
+  markConceptsSeen,
+  loadFromFile,
+  incrementPodsCreated,
+  recordNamespaceUsed,
+  recordMaxReplicas,
+  incrementSandboxResources,
+} from './player'
 
 describe('player store defaults', () => {
   it('learningMode defaults to true', () => {
@@ -54,6 +64,72 @@ describe('markConceptsSeen', () => {
     markConceptsSeen(['pod'])
     markConceptsSeen(['pod', 'deployment'])
     expect(get(playerSave).seenConcepts).toEqual(['pod', 'deployment'])
+  })
+})
+
+describe('incrementPodsCreated', () => {
+  beforeEach(() => {
+    playerSave.update((p) => ({ ...p, stats: { ...p.stats, totalPodsCreated: 0 } }))
+  })
+
+  it('adds the given count to totalPodsCreated', () => {
+    incrementPodsCreated(2)
+    expect(get(playerSave).stats.totalPodsCreated).toBe(2)
+    incrementPodsCreated(1)
+    expect(get(playerSave).stats.totalPodsCreated).toBe(3)
+  })
+
+  it('ignores a zero or negative count', () => {
+    incrementPodsCreated(0)
+    incrementPodsCreated(-5)
+    expect(get(playerSave).stats.totalPodsCreated).toBe(0)
+  })
+})
+
+describe('recordNamespaceUsed', () => {
+  beforeEach(() => {
+    playerSave.update((p) => ({ ...p, stats: { ...p.stats, totalNamespacesUsed: 0 } }))
+  })
+
+  it('increments totalNamespacesUsed by 1', () => {
+    recordNamespaceUsed()
+    expect(get(playerSave).stats.totalNamespacesUsed).toBe(1)
+    recordNamespaceUsed()
+    expect(get(playerSave).stats.totalNamespacesUsed).toBe(2)
+  })
+})
+
+describe('recordMaxReplicas', () => {
+  beforeEach(() => {
+    playerSave.update((p) => ({ ...p, stats: { ...p.stats, maxReplicasScaled: 0 } }))
+  })
+
+  it('keeps the highest value seen', () => {
+    recordMaxReplicas(5)
+    expect(get(playerSave).stats.maxReplicasScaled).toBe(5)
+    recordMaxReplicas(3)
+    expect(get(playerSave).stats.maxReplicasScaled).toBe(5)
+    recordMaxReplicas(10)
+    expect(get(playerSave).stats.maxReplicasScaled).toBe(10)
+  })
+})
+
+describe('incrementSandboxResources', () => {
+  beforeEach(() => {
+    playerSave.update((p) => ({ ...p, stats: { ...p.stats, totalSandboxResources: 0 } }))
+  })
+
+  it('adds the given count to totalSandboxResources', () => {
+    incrementSandboxResources(3)
+    expect(get(playerSave).stats.totalSandboxResources).toBe(3)
+    incrementSandboxResources(2)
+    expect(get(playerSave).stats.totalSandboxResources).toBe(5)
+  })
+
+  it('ignores a zero or negative count', () => {
+    incrementSandboxResources(0)
+    incrementSandboxResources(-5)
+    expect(get(playerSave).stats.totalSandboxResources).toBe(0)
   })
 })
 
