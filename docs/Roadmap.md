@@ -61,7 +61,11 @@ El hub (`oh-my-devops`) es la landing que conecta todo: muestra el roadmap visua
 - Repo: [github.com/LautaroSanz/oh-my-pipeline](https://github.com/LautaroSanz/oh-my-pipeline) (privado). Spec: [[2026-07-16-oh-my-pipeline-mvp-design]] (repo `oh-my-pipeline`)
 - Construido con subagent-driven-development: 10 tareas + revisión final de todo el branch, 0 findings Critical/High (1 Medium corregido en el momento: cobertura de tests de la capa de stores)
 
-### Fase 5 — oh-my-iac (Infra as Code) 🔲 pendiente
+### Fase 5 — oh-my-iac (Infra as Code) 🟡 MVP jugable (2026-07-16)
+- Cuarto juego del ecosistema. IaC sí tiene un CLI real y estable (patrón plan/apply/destroy de Terraform), así que vuelve al enfoque de terminal simple (sin dashboard nuevo). Motor de comandos (`iac plan/apply/destroy/state/show/import`), ejecución síncrona y determinística, 4 niveles (primer apply, drift, destroy, import)
+- Sin Tauri, sin tutorial/logros/sandbox/guardado, sin editor de configuración — quedan para iteraciones posteriores
+- Repo: [github.com/LautaroSanz/oh-my-iac](https://github.com/LautaroSanz/oh-my-iac) (privado). Spec: [[2026-07-16-oh-my-iac-mvp-design]] (repo `oh-my-iac`)
+- Construido con subagent-driven-development: 9 tareas + revisión final, 0 findings Critical/High/Medium (3 Low anotados como seguimiento). Esta vez la capa de stores incluyó tests desde el arranque (cerrando el gap que se detectó en oh-my-pipeline)
 
 ### Fase 6 — Nodos restantes 🔲 pendiente
 - Helm/empaquetado, Monitoring/Observability, Cloud básico, Networking, Git, Linux
