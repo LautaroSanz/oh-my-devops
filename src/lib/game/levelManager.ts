@@ -1,0 +1,47 @@
+import type { HelmState, ParsedCommand } from '../engine/releases'
+import type { Level, ObjectiveCheck } from './objectives'
+
+export function checkObjective(
+  check: ObjectiveCheck,
+  state: HelmState,
+  ranCommands: ParsedCommand[],
+): boolean {
+  switch (check.type) {
+    case 'releaseStatus': {
+      const release = state.releases[check.name]
+      return release?.status === check.status
+    }
+    case 'releaseRevision': {
+      const release = state.releases[check.name]
+      if (!release || release.status !== 'deployed') return false
+      const current = release.revisions[release.revisions.length - 1]
+      return current.number === check.revision
+    }
+    case 'commandRan':
+      return ranCommands.some(
+        (cmd) => cmd.verb === check.verb && (!check.name || cmd.name === check.name),
+      )
+  }
+}
+
+export function checkAllObjectives(
+  level: Level,
+  state: HelmState,
+  ranCommands: ParsedCommand[],
+): boolean[] {
+  return level.objectives.map((obj) => checkObjective(obj.check, state, ranCommands))
+}
+
+const LEVEL_REGISTRY: Record<string, Level> = {}
+
+export function registerLevel(level: Level): void {
+  LEVEL_REGISTRY[level.id] = level
+}
+
+export function loadLevel(id: string): Level | undefined {
+  return LEVEL_REGISTRY[id]
+}
+
+export function getAllLevels(): Level[] {
+  return Object.values(LEVEL_REGISTRY)
+}
