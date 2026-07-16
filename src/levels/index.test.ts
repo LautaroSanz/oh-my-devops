@@ -19,6 +19,12 @@ describe('level content', () => {
     expect(getAllLevels().length).toBe(4)
   })
 
+  it('every level has a category of basics or challenges', () => {
+    for (const level of getAllLevels()) {
+      expect(['basics', 'challenges']).toContain(level.category)
+    }
+  })
+
   it('every registered level has a scripted solution to verify against', () => {
     for (const level of getAllLevels()) {
       expect(SOLUTIONS[level.id]).toBeDefined()

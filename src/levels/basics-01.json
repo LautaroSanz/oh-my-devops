@@ -2,6 +2,7 @@
   "id": "basics-01",
   "title": "Tu primera instancia",
   "description": "Todavía no hay nada corriendo en la nube. Creá tu primera instancia de cómputo.",
+  "category": "basics",
   "initialState": {
     "instances": {},
     "buckets": {},
@@ -11,5 +12,6 @@
   "objectives": [
     { "description": "Creá la instancia 'web' en la zona 'us-east1'", "check": { "type": "instanceStatus", "name": "web", "status": "running" } }
   ],
-  "hints": ["Probá cloud instance create web us-east1"]
+  "hints": ["Probá cloud instance create web us-east1"],
+  "maxCommands": 1
 }
