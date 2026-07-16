@@ -67,9 +67,18 @@ El hub (`oh-my-devops`) es la landing que conecta todo: muestra el roadmap visua
 - Repo: [github.com/LautaroSanz/oh-my-iac](https://github.com/LautaroSanz/oh-my-iac) (privado). Spec: [[2026-07-16-oh-my-iac-mvp-design]] (repo `oh-my-iac`)
 - Construido con subagent-driven-development: 9 tareas + revisión final, 0 findings Critical/High/Medium (3 Low anotados como seguimiento). Esta vez la capa de stores incluyó tests desde el arranque (cerrando el gap que se detectó en oh-my-pipeline)
 
-### Fase 6 — Nodos restantes 🔲 pendiente
-- Helm/empaquetado, Monitoring/Observability, Cloud básico, Networking, Git, Linux
-- A definir por nodo: juego propio vs. expansión de uno existente
+### Fase 6 — Nodos restantes 🟡 MVP jugable (2026-07-16)
+- Los 6 nodos que quedaban se resolvieron todos como juego propio (repo nuevo, patrón polyrepo) — ninguno terminó como expansión de un juego existente
+- **oh-my-helm**: motor `install/upgrade/rollback/uninstall/list/history` sobre releases con historial de revisiones. Spec: [[2026-07-16-oh-my-helm-mvp-design]] (repo `oh-my-helm`)
+- **oh-my-networking**: motor `net dig/ping/fw allow/fw deny/fw list` sobre hosts + firewall de puertos (default-deny)
+- **oh-my-git**: motor con la grammar real de git (`add/commit/branch/checkout/merge/log`) sobre un grafo de commits determinístico (ids secuenciales, no hashes)
+- **oh-my-linux**: único de los 6 sin prefijo de comando compartido — shell real simulado (`ls/cd/cat/chmod/ps/kill/export`)
+- **oh-my-cloud**: motor `cloud instance/storage/iam/autoscale` inventado para el MVP (no existe un CLI real unificado de cloud, mismo criterio que ya se usó para inventar `iac`/`helm`)
+- **oh-my-monitoring**: motor `mon metrics/alert/ack/logs` inventado (tampoco hay CLI real unificado de observability)
+- Los 6 se construyeron en paralelo con un workflow multi-agente (spec+plan → build TDD → code review → fix), incluyendo el subagent-driven-development colapsado a "un agente ejecuta el plan completo" por proyecto para maximizar paralelismo entre repos ante una fecha límite del mismo día
+- Code review encontró y corrigió 2 bugs High: lógica de merge incompleta en `oh-my-git` (faltaba el caso simétrico de "ya está al día") y un lookup vulnerable a prototype pollution en `oh-my-monitoring` (`state.metrics[name]` resolvía a miembros heredados de `Object.prototype` para nombres como `constructor`/`toString`). Resto de hallazgos quedó en Medium/Low, documentado por repo
+- Hallazgo recurrente no bloqueante en los 6 repos: el contenido de niveles JSON se castea a `Level` vía `as unknown as Level` sin validación de esquema en runtime — heredado del template original de `oh-my-helm`, pendiente si se quiere endurecer
+- Pendiente: crear los 6 repos en GitHub y pushear (la sesión de `gh auth` local quedó invalidada, ver nota abajo) y actualizar `gameUrl`/`gameStatus` de los 6 nodos en `roadmap.ts` del hub
 
 ### Fase N — Lanzamiento open source 🔲 pendiente
 - README, CONTRIBUTING, LICENSE, screenshots, social preview image
