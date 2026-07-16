@@ -7,7 +7,7 @@
     "containers": { "web": { "name": "web", "image": "nginx:latest", "status": "running", "logs": [] } }
   },
   "objectives": [
-    { "description": "Parná y borrá el contenedor 'web'", "check": { "type": "containerNotExists", "name": "web" } }
+    { "description": "Pará y borrá el contenedor 'web'", "check": { "type": "containerNotExists", "name": "web" } }
   ],
   "hints": [
     "Un contenedor corriendo no se puede borrar directamente",

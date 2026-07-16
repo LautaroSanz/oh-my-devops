@@ -10,7 +10,7 @@
     { "description": "Tené 2 contenedores corriendo", "check": { "type": "containerCount", "status": "running", "count": 2 } }
   ],
   "hints": [
-    "Ya hay un contenedor corriendo (cache) — correlo con docker ps para verlo",
+    "Ya hay un contenedor corriendo (cache) — confirmalo con docker ps",
     "docker run --name web -d nginx",
     "Confirmá con docker ps que ahora hay 2"
   ]
