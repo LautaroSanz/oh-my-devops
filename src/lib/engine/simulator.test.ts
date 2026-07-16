@@ -151,6 +151,21 @@ describe('applyCommand', () => {
       expect(result.state.branches['main']).toBe('c1')
     })
 
+    it('is a no-op when the target branch is already fully contained in the current branch', () => {
+      const state = stateWith({
+        commits: {
+          c1: { id: 'c1', message: 'x', parent: null },
+          c2: { id: 'c2', message: 'y', parent: 'c1' },
+        },
+        branches: { main: 'c2', feature: 'c1' },
+        currentBranch: 'main',
+      })
+      const result = applyCommand(state, parseCommand('git merge feature')!)
+      expect(result.error).toBeUndefined()
+      expect(result.output).toBe('Already up to date.')
+      expect(result.state.branches['main']).toBe('c2')
+    })
+
     it('errors when the branches have diverged', () => {
       const state = stateWith({
         commits: {

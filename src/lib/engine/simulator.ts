@@ -118,6 +118,10 @@ function handleMerge(state: GitState, cmd: ParsedCommand): CommandResult {
     return { state, output: 'Already up to date.' }
   }
 
+  if (currentHead !== undefined && isAncestor(state.commits, targetHead, currentHead)) {
+    return { state, output: 'Already up to date.' }
+  }
+
   if (currentHead !== undefined && !isAncestor(state.commits, currentHead, targetHead)) {
     return {
       state,
