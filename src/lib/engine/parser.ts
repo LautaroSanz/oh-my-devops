@@ -1,0 +1,65 @@
+import type { ParsedCommand, GitVerb } from './repo'
+
+const VALID_VERBS: ReadonlySet<string> = new Set([
+  'add', 'commit', 'branch', 'checkout', 'merge', 'log',
+])
+
+export function parseCommand(input: string): ParsedCommand | null {
+  const trimmed = input.trim()
+  if (!trimmed) return null
+
+  const tokens = tokenize(trimmed)
+  if (tokens[0] !== 'git') return null
+  if (tokens.length < 2) return null
+
+  const verb = tokens[1]
+  if (!VALID_VERBS.has(verb)) return null
+
+  const rest = tokens.slice(2)
+
+  switch (verb as GitVerb) {
+    case 'add':
+      return { verb: 'add', path: rest[0] }
+    case 'commit': {
+      const flagIndex = rest.indexOf('-m')
+      const message = flagIndex !== -1 ? rest[flagIndex + 1] : undefined
+      return { verb: 'commit', message }
+    }
+    case 'branch':
+      return { verb: 'branch', name: rest[0] }
+    case 'checkout':
+      return { verb: 'checkout', name: rest[0] }
+    case 'merge':
+      return { verb: 'merge', name: rest[0] }
+    case 'log':
+      return { verb: 'log' }
+  }
+}
+
+function tokenize(input: string): string[] {
+  const tokens: string[] = []
+  let current = ''
+  let inQuote: string | null = null
+
+  for (const ch of input) {
+    if (inQuote) {
+      if (ch === inQuote) {
+        inQuote = null
+      } else {
+        current += ch
+      }
+    } else if (ch === '"' || ch === "'") {
+      inQuote = ch
+    } else if (ch === ' ' || ch === '\t') {
+      if (current) {
+        tokens.push(current)
+        current = ''
+      }
+    } else {
+      current += ch
+    }
+  }
+
+  if (current) tokens.push(current)
+  return tokens
+}

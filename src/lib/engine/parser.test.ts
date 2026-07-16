@@ -1,0 +1,59 @@
+import { describe, it, expect } from 'vitest'
+import { parseCommand } from './parser'
+
+describe('parseCommand', () => {
+  it('returns null for empty input', () => {
+    expect(parseCommand('')).toBeNull()
+    expect(parseCommand('   ')).toBeNull()
+  })
+
+  it('rejects non-git commands', () => {
+    expect(parseCommand('ls -la')).toBeNull()
+    expect(parseCommand('helm install web nginx')).toBeNull()
+  })
+
+  it('rejects unknown git verbs', () => {
+    expect(parseCommand('git init')).toBeNull()
+    expect(parseCommand('git push')).toBeNull()
+  })
+
+  it('parses git add with a path', () => {
+    expect(parseCommand('git add README.md')).toEqual({ verb: 'add', path: 'README.md' })
+  })
+
+  it('parses git add with a missing path, leaving it undefined', () => {
+    expect(parseCommand('git add')).toEqual({ verb: 'add', path: undefined })
+  })
+
+  it('parses git commit with a quoted message', () => {
+    expect(parseCommand('git commit -m "Primer commit"')).toEqual({ verb: 'commit', message: 'Primer commit' })
+  })
+
+  it('parses git commit with an unquoted single-word message', () => {
+    expect(parseCommand('git commit -m fix')).toEqual({ verb: 'commit', message: 'fix' })
+  })
+
+  it('parses git commit with a missing -m flag, leaving the message undefined', () => {
+    expect(parseCommand('git commit')).toEqual({ verb: 'commit', message: undefined })
+  })
+
+  it('parses git branch with a name', () => {
+    expect(parseCommand('git branch feature')).toEqual({ verb: 'branch', name: 'feature' })
+  })
+
+  it('parses git checkout with a branch name', () => {
+    expect(parseCommand('git checkout feature')).toEqual({ verb: 'checkout', name: 'feature' })
+  })
+
+  it('parses git merge with a branch name', () => {
+    expect(parseCommand('git merge feature')).toEqual({ verb: 'merge', name: 'feature' })
+  })
+
+  it('parses git log with no arguments', () => {
+    expect(parseCommand('git log')).toEqual({ verb: 'log' })
+  })
+
+  it('handles quoted paths with spaces', () => {
+    expect(parseCommand('git add "release notes.md"')).toEqual({ verb: 'add', path: 'release notes.md' })
+  })
+})
