@@ -1,0 +1,32 @@
+{
+  "name": "oh-my-monitoring",
+  "version": "0.1.0",
+  "description": "Aprendé Monitoring / Observability jugando — sexto juego del ecosistema oh-my-devops",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "prepare": "svelte-kit sync",
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0"
+  },
+  "devDependencies": {
+    "@sveltejs/adapter-static": "^3.0.10",
+    "@sveltejs/kit": "^2.68.0",
+    "@sveltejs/vite-plugin-svelte": "^5.0.0",
+    "svelte": "^5.56.4",
+    "svelte-check": "^4.0.0",
+    "typescript": "~5.6.3",
+    "vite": "^6.4.3",
+    "vitest": "^4.1.9"
+  }
+}
