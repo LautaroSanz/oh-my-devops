@@ -1,5 +1,13 @@
 import type { MonitoringState, AlertRule, ParsedCommand, CommandResult } from './monitoring'
 
+// Guards Record lookups against Object.prototype's own properties (constructor,
+// toString, hasOwnProperty, etc.) so a player typing one of those names as a
+// metric or alert-rule name can't get a false "exists" hit off the inherited
+// value instead of the expected "not found" error.
+function hasOwn(record: object, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(record, key)
+}
+
 export function createMonitoringState(): MonitoringState {
   return { metrics: {}, alerts: {}, logs: [] }
 }
@@ -9,11 +17,11 @@ function handleMetrics(state: MonitoringState, cmd: ParsedCommand): CommandResul
     return { state, output: '"mon metrics" requires a metric name.', error: true }
   }
 
-  const value = state.metrics[cmd.name]
-  if (value === undefined) {
+  if (!hasOwn(state.metrics, cmd.name)) {
     return { state, output: `Error: metric not found: ${cmd.name}`, error: true }
   }
 
+  const value = state.metrics[cmd.name]
   return { state, output: `${cmd.name} = ${value}` }
 }
 
@@ -35,14 +43,15 @@ function handleAlertCreate(state: MonitoringState, cmd: ParsedCommand): CommandR
     return { state, output: '"mon alert create" requires a name, a metric and a threshold.', error: true }
   }
 
-  if (state.alerts[cmd.name]) {
+  if (hasOwn(state.alerts, cmd.name)) {
     return { state, output: `Error: alert rule "${cmd.name}" already exists.`, error: true }
   }
 
-  const value = state.metrics[cmd.metric]
-  if (value === undefined) {
+  if (!hasOwn(state.metrics, cmd.metric)) {
     return { state, output: `Error: metric not found: ${cmd.metric}`, error: true }
   }
+
+  const value = state.metrics[cmd.metric]
 
   const rule: AlertRule = {
     name: cmd.name,
@@ -72,10 +81,11 @@ function handleAck(state: MonitoringState, cmd: ParsedCommand): CommandResult {
     return { state, output: '"mon ack" requires an alert rule name.', error: true }
   }
 
-  const existing = state.alerts[cmd.name]
-  if (!existing) {
+  if (!hasOwn(state.alerts, cmd.name)) {
     return { state, output: `Error: alert rule "${cmd.name}" not found.`, error: true }
   }
+
+  const existing = state.alerts[cmd.name]
 
   if (existing.status !== 'firing') {
     return { state, output: `Error: alert rule "${cmd.name}" is not firing (status: ${existing.status}).`, error: true }
