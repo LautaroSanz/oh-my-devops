@@ -1,0 +1,18 @@
+{
+  "id": "basics-03",
+  "title": "Merge fast-forward",
+  "description": "La rama 'feature' ya tiene un commit que main no tiene. Traelo a main con un merge.",
+  "initialState": {
+    "files": { "README.md": "committed", "feature.txt": "committed" },
+    "commits": {
+      "c1": { "id": "c1", "message": "Primer commit", "parent": null },
+      "c2": { "id": "c2", "message": "Agrego feature.txt", "parent": "c1" }
+    },
+    "branches": { "main": "c1", "feature": "c2" },
+    "currentBranch": "main"
+  },
+  "objectives": [
+    { "description": "Mergeá 'feature' en 'main'", "check": { "type": "branchHead", "name": "main", "commitId": "c2" } }
+  ],
+  "hints": ["Ya estás parado en main", "Probá git merge feature"]
+}

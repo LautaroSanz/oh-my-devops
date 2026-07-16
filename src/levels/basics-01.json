@@ -1,0 +1,16 @@
+{
+  "id": "basics-01",
+  "title": "Tu primer commit",
+  "description": "Tenés un archivo nuevo sin trackear. Agregalo al staging area y commiteálo.",
+  "initialState": {
+    "files": { "README.md": "untracked" },
+    "commits": {},
+    "branches": {},
+    "currentBranch": "main"
+  },
+  "objectives": [
+    { "description": "Agregá README.md al staging area y commiteálo", "check": { "type": "fileStatus", "path": "README.md", "status": "committed" } },
+    { "description": "Debe quedar un commit en main", "check": { "type": "branchHead", "name": "main", "commitId": "c1" } }
+  ],
+  "hints": ["Probá git add README.md", "git commit -m \"Primer commit\""]
+}
