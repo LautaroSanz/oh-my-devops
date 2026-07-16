@@ -9,6 +9,7 @@ function testLevel(): Level {
     id: 'test-level',
     title: 'Test',
     description: '',
+    category: 'basics',
     initialState: {
       stages: [{ name: 'build', status: 'pending', logs: ['ok'], requiresApproval: false, willFailOnce: false }],
     },

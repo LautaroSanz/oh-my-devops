@@ -52,6 +52,7 @@ describe('checkAllObjectives', () => {
       id: 'test-level',
       title: 'Test',
       description: '',
+      category: 'basics',
       initialState: { stages: [] },
       objectives: [
         { description: 'a', check: { type: 'pipelineSucceeded' } },
@@ -69,6 +70,7 @@ describe('level registry', () => {
       id: 'registry-test',
       title: 'Registry Test',
       description: '',
+      category: 'basics',
       initialState: { stages: [] },
       objectives: [],
       hints: [],
@@ -86,6 +88,7 @@ describe('level registry', () => {
       id: 'registry-test-2',
       title: 'Registry Test 2',
       description: '',
+      category: 'basics',
       initialState: { stages: [] },
       objectives: [],
       hints: [],
