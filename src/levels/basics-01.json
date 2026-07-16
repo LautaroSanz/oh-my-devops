@@ -1,0 +1,14 @@
+{
+  "id": "basics-01",
+  "title": "Tu primera métrica",
+  "description": "Un servicio nuevo ya está exponiendo métricas. Fijate cuánto está usando de CPU.",
+  "initialState": {
+    "metrics": { "cpu_usage": 87 },
+    "alerts": {},
+    "logs": []
+  },
+  "objectives": [
+    { "description": "Consultá el valor de cpu_usage", "check": { "type": "commandRan", "verb": "metrics", "name": "cpu_usage" } }
+  ],
+  "hints": ["Probá mon metrics cpu_usage"]
+}
