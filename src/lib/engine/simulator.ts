@@ -141,7 +141,7 @@ function handleLog(state: GitState): CommandResult {
   const lines: string[] = []
   let cursor: string | null = head
   while (cursor) {
-    const commit = state.commits[cursor]
+    const commit: Commit | undefined = state.commits[cursor]
     if (!commit) break
     lines.push(`${commit.id} ${commit.message}`)
     cursor = commit.parent
