@@ -1,0 +1,85 @@
+import type { ParsedCommand, IacVerb } from './resources'
+
+const VALID_VERBS: ReadonlySet<string> = new Set(['plan', 'apply', 'destroy', 'state', 'show', 'import'])
+const VERBS_WITH_NAME_ARG: ReadonlySet<string> = new Set(['destroy', 'show', 'import'])
+
+export function parseCommand(input: string): ParsedCommand | null {
+  const trimmed = input.trim()
+  if (!trimmed) return null
+
+  const tokens = tokenize(trimmed)
+  if (tokens[0] !== 'iac') return null
+  if (tokens.length < 2) return null
+
+  const verb = tokens[1]
+  if (!VALID_VERBS.has(verb)) return null
+
+  const flags: Record<string, string | boolean> = {}
+  const positional: string[] = []
+
+  let i = 2
+  while (i < tokens.length) {
+    const token = tokens[i]
+
+    if (token.startsWith('--')) {
+      const eqIdx = token.indexOf('=')
+      if (eqIdx !== -1) {
+        flags[token.slice(2, eqIdx)] = token.slice(eqIdx + 1)
+      } else {
+        const key = token.slice(2)
+        if (i + 1 < tokens.length && !tokens[i + 1].startsWith('-')) {
+          flags[key] = tokens[++i]
+        } else {
+          flags[key] = true
+        }
+      }
+      i++
+      continue
+    }
+
+    if (token.startsWith('-') && token.length > 1) {
+      for (const ch of token.slice(1)) flags[ch] = true
+      i++
+      continue
+    }
+
+    positional.push(token)
+    i++
+  }
+
+  const cmd: ParsedCommand = { verb: verb as IacVerb, flags, args: positional }
+
+  if (VERBS_WITH_NAME_ARG.has(verb)) {
+    cmd.name = positional[0]
+  }
+
+  return cmd
+}
+
+function tokenize(input: string): string[] {
+  const tokens: string[] = []
+  let current = ''
+  let inQuote: string | null = null
+
+  for (const ch of input) {
+    if (inQuote) {
+      if (ch === inQuote) {
+        inQuote = null
+      } else {
+        current += ch
+      }
+    } else if (ch === '"' || ch === "'") {
+      inQuote = ch
+    } else if (ch === ' ' || ch === '\t') {
+      if (current) {
+        tokens.push(current)
+        current = ''
+      }
+    } else {
+      current += ch
+    }
+  }
+
+  if (current) tokens.push(current)
+  return tokens
+}
