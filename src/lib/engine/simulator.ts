@@ -1,0 +1,162 @@
+import type { GitState, Commit, ParsedCommand, CommandResult } from './repo'
+
+export function createGitState(): GitState {
+  return { files: {}, commits: {}, branches: {}, currentBranch: 'main' }
+}
+
+function nextCommitId(commits: Record<string, Commit>): string {
+  return `c${Object.keys(commits).length + 1}`
+}
+
+function isAncestor(commits: Record<string, Commit>, ancestorId: string, descendantId: string): boolean {
+  let cursor: string | null = descendantId
+  while (cursor) {
+    if (cursor === ancestorId) return true
+    cursor = commits[cursor]?.parent ?? null
+  }
+  return false
+}
+
+function handleAdd(state: GitState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.path) {
+    return { state, output: '"git add" requires a file path.', error: true }
+  }
+
+  const status = state.files[cmd.path]
+  if (status === undefined) {
+    return { state, output: `error: pathspec '${cmd.path}' did not match any files`, error: true }
+  }
+
+  if (status === 'staged' || status === 'committed') {
+    return { state, output: `"${cmd.path}" is already up to date.` }
+  }
+
+  return {
+    state: { ...state, files: { ...state.files, [cmd.path]: 'staged' } },
+    output: `Added "${cmd.path}" to the staging area.`,
+  }
+}
+
+function handleCommit(state: GitState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.message) {
+    return { state, output: '"git commit" requires a message (-m "...").', error: true }
+  }
+
+  const stagedPaths = Object.entries(state.files)
+    .filter(([, status]) => status === 'staged')
+    .map(([path]) => path)
+
+  if (stagedPaths.length === 0) {
+    return { state, output: 'nothing to commit, staging area is empty', error: true }
+  }
+
+  const parent = state.branches[state.currentBranch] ?? null
+  const id = nextCommitId(state.commits)
+  const commit: Commit = { id, message: cmd.message, parent }
+
+  const files = { ...state.files }
+  for (const path of stagedPaths) files[path] = 'committed'
+
+  return {
+    state: {
+      ...state,
+      files,
+      commits: { ...state.commits, [id]: commit },
+      branches: { ...state.branches, [state.currentBranch]: id },
+    },
+    output: `[${state.currentBranch} ${id}] ${cmd.message}`,
+  }
+}
+
+function handleBranch(state: GitState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name) {
+    return { state, output: '"git branch" requires a branch name.', error: true }
+  }
+
+  const head = state.branches[state.currentBranch]
+  if (head === undefined) {
+    return { state, output: 'Error: no commits yet on the current branch.', error: true }
+  }
+
+  if (state.branches[cmd.name] !== undefined) {
+    return { state, output: `Error: branch "${cmd.name}" already exists.`, error: true }
+  }
+
+  return {
+    state: { ...state, branches: { ...state.branches, [cmd.name]: head } },
+    output: `Branch "${cmd.name}" created.`,
+  }
+}
+
+function handleCheckout(state: GitState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name) {
+    return { state, output: '"git checkout" requires a branch name.', error: true }
+  }
+
+  if (state.branches[cmd.name] === undefined) {
+    return { state, output: `error: pathspec '${cmd.name}' did not match any branch`, error: true }
+  }
+
+  return {
+    state: { ...state, currentBranch: cmd.name },
+    output: `Switched to branch '${cmd.name}'`,
+  }
+}
+
+function handleMerge(state: GitState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name) {
+    return { state, output: '"git merge" requires a branch name.', error: true }
+  }
+
+  const targetHead = state.branches[cmd.name]
+  if (targetHead === undefined) {
+    return { state, output: `Error: branch "${cmd.name}" does not exist.`, error: true }
+  }
+
+  const currentHead = state.branches[state.currentBranch]
+  if (currentHead === targetHead) {
+    return { state, output: 'Already up to date.' }
+  }
+
+  if (currentHead !== undefined && !isAncestor(state.commits, currentHead, targetHead)) {
+    return {
+      state,
+      output: `Error: cannot fast-forward "${state.currentBranch}" to "${cmd.name}" — the branches have diverged (not supported in this MVP).`,
+      error: true,
+    }
+  }
+
+  return {
+    state: { ...state, branches: { ...state.branches, [state.currentBranch]: targetHead } },
+    output: `Fast-forward: "${state.currentBranch}" now at ${targetHead}.`,
+  }
+}
+
+function handleLog(state: GitState): CommandResult {
+  const head = state.branches[state.currentBranch]
+  if (head === undefined) {
+    return { state, output: 'No commits yet.' }
+  }
+
+  const lines: string[] = []
+  let cursor: string | null = head
+  while (cursor) {
+    const commit = state.commits[cursor]
+    if (!commit) break
+    lines.push(`${commit.id} ${commit.message}`)
+    cursor = commit.parent
+  }
+
+  return { state, output: lines.join('\n') }
+}
+
+export function applyCommand(state: GitState, cmd: ParsedCommand): CommandResult {
+  switch (cmd.verb) {
+    case 'add': return handleAdd(state, cmd)
+    case 'commit': return handleCommit(state, cmd)
+    case 'branch': return handleBranch(state, cmd)
+    case 'checkout': return handleCheckout(state, cmd)
+    case 'merge': return handleMerge(state, cmd)
+    case 'log': return handleLog(state)
+  }
+}

@@ -1,0 +1,201 @@
+import { describe, it, expect } from 'vitest'
+import { createGitState, applyCommand } from './simulator'
+import { parseCommand } from './parser'
+import type { GitState } from './repo'
+
+function stateWith(overrides: Partial<GitState> = {}): GitState {
+  return {
+    files: {},
+    commits: {},
+    branches: {},
+    currentBranch: 'main',
+    ...overrides,
+  }
+}
+
+describe('applyCommand', () => {
+  describe('add', () => {
+    it('stages an untracked file', () => {
+      const state = stateWith({ files: { 'README.md': 'untracked' } })
+      const result = applyCommand(state, parseCommand('git add README.md')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.files['README.md']).toBe('staged')
+    })
+
+    it('stages a modified file', () => {
+      const state = stateWith({ files: { 'README.md': 'modified' } })
+      const result = applyCommand(state, parseCommand('git add README.md')!)
+      expect(result.state.files['README.md']).toBe('staged')
+    })
+
+    it('is a no-op when the file is already staged', () => {
+      const state = stateWith({ files: { 'README.md': 'staged' } })
+      const result = applyCommand(state, parseCommand('git add README.md')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.files['README.md']).toBe('staged')
+    })
+
+    it('is a no-op when the file is already committed', () => {
+      const state = stateWith({ files: { 'README.md': 'committed' } })
+      const result = applyCommand(state, parseCommand('git add README.md')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.files['README.md']).toBe('committed')
+    })
+
+    it('errors when the file does not exist', () => {
+      const state = stateWith({})
+      const result = applyCommand(state, parseCommand('git add missing.txt')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('never mutates state', () => {
+      const state = stateWith({ files: { 'README.md': 'untracked' } })
+      applyCommand(state, parseCommand('git add README.md')!)
+      expect(state.files['README.md']).toBe('untracked')
+    })
+  })
+
+  describe('commit', () => {
+    it('creates the first commit with no parent', () => {
+      const state = stateWith({ files: { 'README.md': 'staged' } })
+      const result = applyCommand(state, parseCommand('git commit -m "Primer commit"')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.commits['c1']).toEqual({ id: 'c1', message: 'Primer commit', parent: null })
+      expect(result.state.branches['main']).toBe('c1')
+      expect(result.state.files['README.md']).toBe('committed')
+    })
+
+    it('creates a second commit whose parent is the previous head', () => {
+      const state = stateWith({
+        files: { 'README.md': 'committed', 'CHANGELOG.md': 'staged' },
+        commits: { c1: { id: 'c1', message: 'Primer commit', parent: null } },
+        branches: { main: 'c1' },
+      })
+      const result = applyCommand(state, parseCommand('git commit -m "Agrego changelog"')!)
+      expect(result.state.commits['c2']).toEqual({ id: 'c2', message: 'Agrego changelog', parent: 'c1' })
+      expect(result.state.branches['main']).toBe('c2')
+    })
+
+    it('errors when there is no message', () => {
+      const state = stateWith({ files: { 'README.md': 'staged' } })
+      const result = applyCommand(state, parseCommand('git commit')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('errors when the staging area is empty', () => {
+      const state = stateWith({ files: { 'README.md': 'untracked' } })
+      const result = applyCommand(state, parseCommand('git commit -m "nada"')!)
+      expect(result.error).toBe(true)
+    })
+  })
+
+  describe('branch', () => {
+    it('creates a new branch pointing at the current head, without switching', () => {
+      const state = stateWith({ commits: { c1: { id: 'c1', message: 'x', parent: null } }, branches: { main: 'c1' } })
+      const result = applyCommand(state, parseCommand('git branch feature')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.branches['feature']).toBe('c1')
+      expect(result.state.currentBranch).toBe('main')
+    })
+
+    it('errors when there are no commits yet', () => {
+      const state = stateWith({})
+      const result = applyCommand(state, parseCommand('git branch feature')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('errors when the branch already exists', () => {
+      const state = stateWith({ commits: { c1: { id: 'c1', message: 'x', parent: null } }, branches: { main: 'c1', feature: 'c1' } })
+      const result = applyCommand(state, parseCommand('git branch feature')!)
+      expect(result.error).toBe(true)
+    })
+  })
+
+  describe('checkout', () => {
+    it('switches the current branch', () => {
+      const state = stateWith({ branches: { main: 'c1', feature: 'c1' } })
+      const result = applyCommand(state, parseCommand('git checkout feature')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.currentBranch).toBe('feature')
+    })
+
+    it('errors when the branch does not exist', () => {
+      const state = stateWith({ branches: { main: 'c1' } })
+      const result = applyCommand(state, parseCommand('git checkout feature')!)
+      expect(result.error).toBe(true)
+    })
+  })
+
+  describe('merge', () => {
+    it('fast-forwards the current branch to the target head', () => {
+      const state = stateWith({
+        commits: {
+          c1: { id: 'c1', message: 'x', parent: null },
+          c2: { id: 'c2', message: 'y', parent: 'c1' },
+        },
+        branches: { main: 'c1', feature: 'c2' },
+        currentBranch: 'main',
+      })
+      const result = applyCommand(state, parseCommand('git merge feature')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.branches['main']).toBe('c2')
+    })
+
+    it('is a no-op when already up to date', () => {
+      const state = stateWith({
+        commits: { c1: { id: 'c1', message: 'x', parent: null } },
+        branches: { main: 'c1', feature: 'c1' },
+      })
+      const result = applyCommand(state, parseCommand('git merge feature')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.branches['main']).toBe('c1')
+    })
+
+    it('errors when the branches have diverged', () => {
+      const state = stateWith({
+        commits: {
+          c1: { id: 'c1', message: 'x', parent: null },
+          c2: { id: 'c2', message: 'y', parent: 'c1' },
+          c3: { id: 'c3', message: 'z', parent: 'c1' },
+        },
+        branches: { main: 'c2', feature: 'c3' },
+        currentBranch: 'main',
+      })
+      const result = applyCommand(state, parseCommand('git merge feature')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('errors when the branch does not exist', () => {
+      const state = stateWith({})
+      const result = applyCommand(state, parseCommand('git merge feature')!)
+      expect(result.error).toBe(true)
+    })
+  })
+
+  describe('log', () => {
+    it('lists commits from the current branch head to the root, most recent first', () => {
+      const state = stateWith({
+        commits: {
+          c1: { id: 'c1', message: 'Primer commit', parent: null },
+          c2: { id: 'c2', message: 'Segundo commit', parent: 'c1' },
+        },
+        branches: { main: 'c2' },
+      })
+      const result = applyCommand(state, parseCommand('git log')!)
+      const lines = result.output.split('\n')
+      expect(lines[0]).toContain('c2')
+      expect(lines[1]).toContain('c1')
+    })
+
+    it('reports no commits yet on an empty repo', () => {
+      const state = stateWith({})
+      const result = applyCommand(state, parseCommand('git log')!)
+      expect(result.error).toBeUndefined()
+      expect(result.output).toContain('No commits yet')
+    })
+  })
+
+  it('createGitState returns an empty repo on main with no commits', () => {
+    expect(createGitState()).toEqual({ files: {}, commits: {}, branches: {}, currentBranch: 'main' })
+  })
+})
