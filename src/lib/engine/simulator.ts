@@ -1,0 +1,91 @@
+import type { NetState, HostState, ParsedCommand, CommandResult, FirewallAction } from './network'
+
+export function createNetState(): NetState {
+  return { hosts: {}, firewall: {} }
+}
+
+function resolveHost(state: NetState, name: string | undefined): HostState | undefined {
+  if (!name) return undefined
+  return state.hosts[name]
+}
+
+function firewallAction(state: NetState, port: number): FirewallAction {
+  return state.firewall[String(port)] ?? 'deny'
+}
+
+function handleDig(state: NetState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.host) {
+    return { state, output: '"net dig" requiere un host.', error: true }
+  }
+
+  const host = resolveHost(state, cmd.host)
+  if (!host) {
+    return { state, output: `Error: no se pudo resolver "${cmd.host}" (unknown host)`, error: true }
+  }
+
+  return { state, output: `${host.name} resuelve a ${host.ip}` }
+}
+
+function handlePing(state: NetState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.host) {
+    return { state, output: '"net ping" requiere un host.', error: true }
+  }
+
+  const host = resolveHost(state, cmd.host)
+  if (!host) {
+    return { state, output: `Error: no se pudo resolver "${cmd.host}" (unknown host)`, error: true }
+  }
+
+  const action = firewallAction(state, host.port)
+  if (action !== 'allow') {
+    return {
+      state,
+      output: `Error: ${host.name} (${host.ip}) puerto ${host.port} bloqueado por el firewall (blocked by firewall)`,
+      error: true,
+    }
+  }
+
+  return { state, output: `${host.name} (${host.ip}) - ${host.protocol} tcp/${host.port}: respuesta OK` }
+}
+
+function handleFwAllow(state: NetState, cmd: ParsedCommand): CommandResult {
+  if (cmd.port === undefined) {
+    return { state, output: '"net fw allow" requiere un puerto.', error: true }
+  }
+
+  return {
+    state: { ...state, firewall: { ...state.firewall, [String(cmd.port)]: 'allow' } },
+    output: `Regla agregada: puerto ${cmd.port} -> allow`,
+  }
+}
+
+function handleFwDeny(state: NetState, cmd: ParsedCommand): CommandResult {
+  if (cmd.port === undefined) {
+    return { state, output: '"net fw deny" requiere un puerto.', error: true }
+  }
+
+  return {
+    state: { ...state, firewall: { ...state.firewall, [String(cmd.port)]: 'deny' } },
+    output: `Regla agregada: puerto ${cmd.port} -> deny`,
+  }
+}
+
+function handleFwList(state: NetState): CommandResult {
+  const entries = Object.entries(state.firewall)
+  if (entries.length === 0) {
+    return { state, output: 'No hay reglas explícitas. Default: deny.' }
+  }
+
+  const lines = entries.map(([port, action]) => `${port.padEnd(6)}${action}`)
+  return { state, output: lines.join('\n') }
+}
+
+export function applyCommand(state: NetState, cmd: ParsedCommand): CommandResult {
+  switch (cmd.verb) {
+    case 'dig': return handleDig(state, cmd)
+    case 'ping': return handlePing(state, cmd)
+    case 'fwAllow': return handleFwAllow(state, cmd)
+    case 'fwDeny': return handleFwDeny(state, cmd)
+    case 'fwList': return handleFwList(state)
+  }
+}
