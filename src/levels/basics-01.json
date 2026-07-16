@@ -1,0 +1,14 @@
+{
+  "id": "basics-01",
+  "title": "Tu primer release",
+  "description": "Todavía no instalaste nada. Instalá el chart disponible.",
+  "initialState": {
+    "releases": {},
+    "availableCharts": { "nginx": ["1.0.0"] }
+  },
+  "objectives": [
+    { "description": "Instalá nginx como el release 'web'", "check": { "type": "releaseStatus", "name": "web", "status": "deployed" } },
+    { "description": "Debe quedar en la revisión 1", "check": { "type": "releaseRevision", "name": "web", "revision": 1 } }
+  ],
+  "hints": ["Probá helm install web nginx"]
+}

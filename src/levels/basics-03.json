@@ -1,0 +1,22 @@
+{
+  "id": "basics-03",
+  "title": "Volver atrás",
+  "description": "La última actualización de 'web' rompió todo. Volvé a la revisión anterior.",
+  "initialState": {
+    "releases": {
+      "web": {
+        "name": "web",
+        "status": "deployed",
+        "revisions": [
+          { "number": 1, "chart": "nginx-1.0.0", "values": { "version": "1.0.0" }, "status": "superseded" },
+          { "number": 2, "chart": "nginx-1.2.0", "values": { "version": "1.2.0" }, "status": "deployed" }
+        ]
+      }
+    },
+    "availableCharts": { "nginx": ["1.0.0", "1.2.0"] }
+  },
+  "objectives": [
+    { "description": "Volvé 'web' a la configuración de la revisión 1", "check": { "type": "releaseRevision", "name": "web", "revision": 3 } }
+  ],
+  "hints": ["Probá helm rollback web 1"]
+}

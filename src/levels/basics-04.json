@@ -1,0 +1,21 @@
+{
+  "id": "basics-04",
+  "title": "Desinstalar un release",
+  "description": "El release 'web' ya no hace falta.",
+  "initialState": {
+    "releases": {
+      "web": {
+        "name": "web",
+        "status": "deployed",
+        "revisions": [
+          { "number": 1, "chart": "nginx-1.0.0", "values": { "version": "1.0.0" }, "status": "deployed" }
+        ]
+      }
+    },
+    "availableCharts": { "nginx": ["1.0.0"] }
+  },
+  "objectives": [
+    { "description": "Desinstalá 'web'", "check": { "type": "releaseStatus", "name": "web", "status": "uninstalled" } }
+  ],
+  "hints": ["helm uninstall web"]
+}
