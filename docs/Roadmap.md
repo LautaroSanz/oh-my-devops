@@ -49,9 +49,11 @@ El hub (`oh-my-devops`) es la landing que conecta todo: muestra el roadmap visua
 - Linux, Git, Networking, Helm, CI/CD, Infra as Code, Monitoring, Cloud ✅ (2026-07-15): resúmenes curados redactados desde cero (6-7 conceptos cada uno), `docsStatus: 'available'`. Spec: [[2026-07-15-oh-my-devops-docs-remaining-nodes-design]]
 - Fase 2 completa — los 10 nodos tienen docs disponibles
 
-### Fase 3 — oh-my-docker 🔲 pendiente
-- Segundo juego del ecosistema
-- Reusar patrones de oh-my-kube: simulador de estado inmutable, terminal xterm.js, sistema de niveles/hints/tutorial/logros
+### Fase 3 — oh-my-docker 🟡 MVP jugable (2026-07-16)
+- Segundo juego del ecosistema. MVP end-to-end: motor de comandos (`docker run/ps/stop/rm/logs/images`), terminal xterm.js, 4 niveles básicos con objetivos declarativos — reusando el patrón de motor puro/inmutable de oh-my-kube
+- Sin Tauri (solo web), sin tutorial guiado, sin logros, sin sandbox, sin guardado de progreso — quedan para una iteración posterior si hace falta
+- Repo: [github.com/LautaroSanz/oh-my-docker](https://github.com/LautaroSanz/oh-my-docker) (privado). Spec: [[2026-07-16-oh-my-docker-mvp-design]] (repo `oh-my-docker`)
+- Construido con subagent-driven-development: 9 tareas + revisión final de todo el branch, 0 findings Critical/Important
 
 ### Fase 4 — oh-my-pipeline (CI/CD) 🔲 pendiente
 
