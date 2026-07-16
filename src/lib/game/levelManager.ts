@@ -1,0 +1,43 @@
+import type { PipelineState, ParsedCommand } from '../engine/resources'
+import type { Level, ObjectiveCheck } from './objectives'
+
+export function checkObjective(
+  check: ObjectiveCheck,
+  state: PipelineState,
+  ranCommands: ParsedCommand[],
+): boolean {
+  switch (check.type) {
+    case 'stageStatus': {
+      const stage = state.stages.find((s) => s.name === check.stage)
+      return stage?.status === check.status
+    }
+    case 'pipelineSucceeded':
+      return state.stages.length > 0 && state.stages.every((s) => s.status === 'success')
+    case 'commandRan':
+      return ranCommands.some(
+        (cmd) => cmd.verb === check.verb && (!check.stage || cmd.stage === check.stage),
+      )
+  }
+}
+
+export function checkAllObjectives(
+  level: Level,
+  state: PipelineState,
+  ranCommands: ParsedCommand[],
+): boolean[] {
+  return level.objectives.map((obj) => checkObjective(obj.check, state, ranCommands))
+}
+
+const LEVEL_REGISTRY: Record<string, Level> = {}
+
+export function registerLevel(level: Level): void {
+  LEVEL_REGISTRY[level.id] = level
+}
+
+export function loadLevel(id: string): Level | undefined {
+  return LEVEL_REGISTRY[id]
+}
+
+export function getAllLevels(): Level[] {
+  return Object.values(LEVEL_REGISTRY)
+}

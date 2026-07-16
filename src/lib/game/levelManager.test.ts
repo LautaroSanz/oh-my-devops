@@ -1,0 +1,96 @@
+import { describe, it, expect } from 'vitest'
+import { checkObjective, checkAllObjectives, registerLevel, loadLevel, getAllLevels } from './levelManager'
+import type { PipelineState, ParsedCommand, Stage } from '../engine/resources'
+import type { Level } from './objectives'
+
+function stage(overrides: Partial<Stage>): Stage {
+  return {
+    name: 'build',
+    status: 'pending',
+    logs: [],
+    requiresApproval: false,
+    willFailOnce: false,
+    ...overrides,
+  }
+}
+
+describe('checkObjective', () => {
+  it('stageStatus matches a stage in the expected status', () => {
+    const state: PipelineState = { stages: [stage({ name: 'deploy', status: 'cancelled' })] }
+    expect(checkObjective({ type: 'stageStatus', stage: 'deploy', status: 'cancelled' }, state, [])).toBe(true)
+    expect(checkObjective({ type: 'stageStatus', stage: 'deploy', status: 'success' }, state, [])).toBe(false)
+  })
+
+  it('stageStatus is false when the stage does not exist', () => {
+    const state: PipelineState = { stages: [] }
+    expect(checkObjective({ type: 'stageStatus', stage: 'deploy', status: 'success' }, state, [])).toBe(false)
+  })
+
+  it('pipelineSucceeded is true only when every stage is success', () => {
+    const allSuccess: PipelineState = { stages: [stage({ status: 'success' }), stage({ name: 'test', status: 'success' })] }
+    const oneFailed: PipelineState = { stages: [stage({ status: 'success' }), stage({ name: 'test', status: 'failed' })] }
+    expect(checkObjective({ type: 'pipelineSucceeded' }, allSuccess, [])).toBe(true)
+    expect(checkObjective({ type: 'pipelineSucceeded' }, oneFailed, [])).toBe(false)
+  })
+
+  it('pipelineSucceeded is false for an empty pipeline', () => {
+    expect(checkObjective({ type: 'pipelineSucceeded' }, { stages: [] }, [])).toBe(false)
+  })
+
+  it('commandRan matches a successfully-run verb, optionally scoped by stage', () => {
+    const ranCommands: ParsedCommand[] = [{ verb: 'retry', stage: 'test', flags: {}, args: ['test'] }]
+    expect(checkObjective({ type: 'commandRan', verb: 'retry' }, { stages: [] }, ranCommands)).toBe(true)
+    expect(checkObjective({ type: 'commandRan', verb: 'retry', stage: 'test' }, { stages: [] }, ranCommands)).toBe(true)
+    expect(checkObjective({ type: 'commandRan', verb: 'retry', stage: 'build' }, { stages: [] }, ranCommands)).toBe(false)
+    expect(checkObjective({ type: 'commandRan', verb: 'cancel' }, { stages: [] }, ranCommands)).toBe(false)
+  })
+})
+
+describe('checkAllObjectives', () => {
+  it('returns a boolean per objective in order', () => {
+    const level: Level = {
+      id: 'test-level',
+      title: 'Test',
+      description: '',
+      initialState: { stages: [] },
+      objectives: [
+        { description: 'a', check: { type: 'pipelineSucceeded' } },
+        { description: 'b', check: { type: 'stageStatus', stage: 'deploy', status: 'success' } },
+      ],
+      hints: [],
+    }
+    expect(checkAllObjectives(level, { stages: [] }, [])).toEqual([false, false])
+  })
+})
+
+describe('level registry', () => {
+  it('registers and loads a level by id', () => {
+    const level: Level = {
+      id: 'registry-test',
+      title: 'Registry Test',
+      description: '',
+      initialState: { stages: [] },
+      objectives: [],
+      hints: [],
+    }
+    registerLevel(level)
+    expect(loadLevel('registry-test')).toEqual(level)
+  })
+
+  it('returns undefined for an unregistered id', () => {
+    expect(loadLevel('does-not-exist')).toBeUndefined()
+  })
+
+  it('getAllLevels includes every registered level', () => {
+    const level: Level = {
+      id: 'registry-test-2',
+      title: 'Registry Test 2',
+      description: '',
+      initialState: { stages: [] },
+      objectives: [],
+      hints: [],
+    }
+    registerLevel(level)
+    expect(getAllLevels().some((l) => l.id === 'registry-test-2')).toBe(true)
+  })
+})
