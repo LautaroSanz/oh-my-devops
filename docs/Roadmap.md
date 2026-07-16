@@ -55,7 +55,11 @@ El hub (`oh-my-devops`) es la landing que conecta todo: muestra el roadmap visua
 - Repo: [github.com/LautaroSanz/oh-my-docker](https://github.com/LautaroSanz/oh-my-docker) (privado). Spec: [[2026-07-16-oh-my-docker-mvp-design]] (repo `oh-my-docker`)
 - Construido con subagent-driven-development: 9 tareas + revisión final de todo el branch, 0 findings Critical/Important
 
-### Fase 4 — oh-my-pipeline (CI/CD) 🔲 pendiente
+### Fase 4 — oh-my-pipeline (CI/CD) 🟡 MVP jugable (2026-07-16)
+- Tercer juego del ecosistema. CI/CD no tiene un CLI imperativo universal como kubectl/docker, así que el loop se rediseñó: terminal + dashboard visual de stages (sin editor de pipelines todavía). Motor de comandos (`pipeline trigger/status/logs/retry/approve/cancel`), ejecución 100% síncrona y determinística, 4 niveles básicos
+- Sin Tauri, sin tutorial guiado, sin logros, sin sandbox, sin guardado de progreso, sin editor de YAML — quedan para iteraciones posteriores
+- Repo: [github.com/LautaroSanz/oh-my-pipeline](https://github.com/LautaroSanz/oh-my-pipeline) (privado). Spec: [[2026-07-16-oh-my-pipeline-mvp-design]] (repo `oh-my-pipeline`)
+- Construido con subagent-driven-development: 10 tareas + revisión final de todo el branch, 0 findings Critical/High (1 Medium corregido en el momento: cobertura de tests de la capa de stores)
 
 ### Fase 5 — oh-my-iac (Infra as Code) 🔲 pendiente
 
