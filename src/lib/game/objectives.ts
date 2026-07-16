@@ -17,4 +17,13 @@ export interface Level {
   initialState: NetState
   objectives: Objective[]
   hints: string[]
+  maxCommands?: number
+}
+
+export interface LevelProgress {
+  completed: boolean
+  stars: number
+  bestTime?: number
+  bestCommands?: number
+  hintsUsed: number
 }
