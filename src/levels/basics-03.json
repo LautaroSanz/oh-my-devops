@@ -2,6 +2,8 @@
   "id": "basics-03",
   "title": "Proceso fuera de control",
   "description": "Un proceso está consumiendo todos los recursos del sistema. Encontralo con ps y matalo con kill.",
+  "category": "basics",
+  "maxCommands": 2,
   "initialState": {
     "filesystem": {
       "/": { "type": "dir", "permissions": "rwxr-xr-x" }

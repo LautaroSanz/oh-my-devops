@@ -2,6 +2,8 @@
   "id": "basics-01",
   "title": "El archivo perdido",
   "description": "Alguien dejó un archivo de configuración en algún lado de tu home. Navegá con cd y listá el contenido con ls hasta encontrar la carpeta que lo tiene.",
+  "category": "basics",
+  "maxCommands": 2,
   "initialState": {
     "filesystem": {
       "/": { "type": "dir", "permissions": "rwxr-xr-x" },

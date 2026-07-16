@@ -11,11 +11,22 @@ export interface Objective {
   check: ObjectiveCheck
 }
 
+export type LevelCategory = 'basics' | 'challenges'
+
 export interface Level {
   id: string
   title: string
   description: string
+  category: LevelCategory
   initialState: LinuxState
   objectives: Objective[]
   hints: string[]
+  maxCommands?: number
+}
+
+export interface LevelProgress {
+  completed: boolean
+  stars: number
+  bestCommands?: number
+  hintsUsed: number
 }

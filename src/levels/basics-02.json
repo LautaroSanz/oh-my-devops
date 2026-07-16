@@ -2,6 +2,8 @@
   "id": "basics-02",
   "title": "Permiso denegado",
   "description": "Necesitás leer secreto.txt, pero no tenés permiso de lectura. Arreglalo con chmod y después leelo con cat.",
+  "category": "basics",
+  "maxCommands": 2,
   "initialState": {
     "filesystem": {
       "/": { "type": "dir", "permissions": "rwxr-xr-x" },

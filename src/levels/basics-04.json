@@ -2,6 +2,8 @@
   "id": "basics-04",
   "title": "Variable de entorno faltante",
   "description": "La aplicación necesita la variable API_TOKEN con el valor 'prod-9f1a' para arrancar. Configurala.",
+  "category": "basics",
+  "maxCommands": 1,
   "initialState": {
     "filesystem": {
       "/": { "type": "dir", "permissions": "rwxr-xr-x" }

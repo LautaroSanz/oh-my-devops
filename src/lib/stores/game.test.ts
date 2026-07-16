@@ -9,6 +9,7 @@ function testLevel(): Level {
     id: 'test-level',
     title: 'Test',
     description: '',
+    category: 'basics',
     initialState: {
       filesystem: {
         '/': { type: 'dir', permissions: 'rwxr-xr-x' },
