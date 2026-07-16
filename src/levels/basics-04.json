@@ -1,0 +1,16 @@
+{
+  "id": "basics-04",
+  "title": "Cancelar una ejecución",
+  "description": "Este pipeline quedó esperando aprobación de una sesión anterior. Esta vez, cancelalo.",
+  "initialState": {
+    "stages": [
+      { "name": "build", "status": "success", "logs": ["Installing dependencies...", "Build succeeded"], "requiresApproval": false, "willFailOnce": false },
+      { "name": "test", "status": "success", "logs": ["Running test suite...", "42 tests passed"], "requiresApproval": false, "willFailOnce": false },
+      { "name": "deploy", "status": "waiting-approval", "logs": ["Waiting for approval..."], "requiresApproval": true, "willFailOnce": false }
+    ]
+  },
+  "objectives": [
+    { "description": "Cancelá el deploy pendiente", "check": { "type": "stageStatus", "stage": "deploy", "status": "cancelled" } }
+  ],
+  "hints": ["No hace falta trigger esta vez", "pipeline cancel"]
+}
