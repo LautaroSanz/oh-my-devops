@@ -188,6 +188,142 @@ describe('checkObjective', () => {
     const wrongValue: ObjectiveCheck = { ...check, value: 'staging' }
     expect(checkObjective(wrongValue, state)).toBe(false)
   })
+
+  it('checks jobStatus objective', () => {
+    let state = createClusterState()
+    state = applyCommand(state, {
+      verb: 'create', resource: 'job', name: 'cleanup-job',
+      flags: { image: 'busybox' }, args: [],
+    }).state
+
+    const check: ObjectiveCheck = { type: 'jobStatus', namespace: 'default', name: 'cleanup-job', status: 'Complete' }
+    expect(checkObjective(check, state)).toBe(true)
+  })
+
+  it('fails jobStatus when job missing', () => {
+    const state = createClusterState()
+    const check: ObjectiveCheck = { type: 'jobStatus', namespace: 'default', name: 'cleanup-job', status: 'Complete' }
+    expect(checkObjective(check, state)).toBe(false)
+  })
+
+  it('checks hpaConfigured objective', () => {
+    let state = createClusterState()
+    state = applyCommand(state, {
+      verb: 'create', resource: 'deployment', name: 'api',
+      flags: { image: 'api:1.0' }, args: [],
+    }).state
+    state = applyCommand(state, {
+      verb: 'autoscale', resource: 'deployment', name: 'api',
+      flags: { min: '2', max: '6', 'cpu-percent': '75' }, args: [],
+    }).state
+
+    const check: ObjectiveCheck = {
+      type: 'hpaConfigured', namespace: 'default', name: 'api',
+      targetName: 'api', minReplicas: 2, maxReplicas: 6,
+    }
+    expect(checkObjective(check, state)).toBe(true)
+  })
+
+  it('checks rbacCanI objective', () => {
+    let state = createClusterState()
+    state = {
+      ...state,
+      namespaces: {
+        ...state.namespaces,
+        default: {
+          ...state.namespaces['default'],
+          roles: { 'pod-reader': { name: 'pod-reader', namespace: 'default', rules: [{ resources: ['pods'], verbs: ['get'] }] } },
+          rolebindings: { 'binding-1': { name: 'binding-1', namespace: 'default', roleName: 'pod-reader', subject: 'jane' } },
+        },
+      },
+    }
+
+    const check: ObjectiveCheck = {
+      type: 'rbacCanI', namespace: 'default', verb: 'get', resource: 'pods', subject: 'jane', expected: true,
+    }
+    expect(checkObjective(check, state)).toBe(true)
+  })
+
+  it('checks networkPolicyDefaultDeny objective', () => {
+    let state = createClusterState()
+    state = {
+      ...state,
+      namespaces: {
+        ...state.namespaces,
+        default: {
+          ...state.namespaces['default'],
+          networkpolicies: { 'deny-all': { name: 'deny-all', namespace: 'default', podSelector: {}, policyTypes: ['Ingress'] } },
+        },
+      },
+    }
+
+    const check: ObjectiveCheck = { type: 'networkPolicyDefaultDeny', namespace: 'default', name: 'deny-all' }
+    expect(checkObjective(check, state)).toBe(true)
+  })
+
+  it('checks networkPolicyAllowsFrom objective', () => {
+    let state = createClusterState()
+    state = {
+      ...state,
+      namespaces: {
+        ...state.namespaces,
+        default: {
+          ...state.namespaces['default'],
+          networkpolicies: {
+            'allow-frontend': {
+              name: 'allow-frontend', namespace: 'default', podSelector: { app: 'backend' },
+              policyTypes: ['Ingress'], allowFrom: [{ app: 'frontend' }],
+            },
+          },
+        },
+      },
+    }
+
+    const check: ObjectiveCheck = {
+      type: 'networkPolicyAllowsFrom', namespace: 'default', name: 'allow-frontend', fromSelector: { app: 'frontend' },
+    }
+    expect(checkObjective(check, state)).toBe(true)
+  })
+
+  it('checks deploymentResourcesConfigured objective', () => {
+    let state = createClusterState()
+    state = applyCommand(state, {
+      verb: 'create', resource: 'deployment', name: 'web',
+      flags: { image: 'nginx:latest' }, args: [],
+    }).state
+    state = applyCommand(state, {
+      verb: 'set', resource: 'deployment', name: 'web',
+      flags: { requests: 'cpu=100m,memory=128Mi', limits: 'cpu=200m,memory=256Mi' }, args: [],
+    }).state
+
+    const check: ObjectiveCheck = {
+      type: 'deploymentResourcesConfigured', namespace: 'default', name: 'web',
+      requests: { cpu: '100m', memory: '128Mi' }, limits: { cpu: '200m', memory: '256Mi' },
+    }
+    expect(checkObjective(check, state)).toBe(true)
+  })
+
+  it('checks deploymentProbesConfigured objective', () => {
+    let state = createClusterState()
+    state = applyCommand(state, {
+      verb: 'apply', resource: '', name: undefined,
+      flags: { f: 'webapp.yaml' }, args: [],
+    }, {
+      'webapp.yaml': [
+        'apiVersion: apps/v1', 'kind: Deployment', 'metadata:', '  name: webapp',
+        'spec:', '  template:', '    spec:', '      containers:', '      - name: webapp',
+        '        image: webapp:1.0',
+        '        livenessProbe:', '          httpGet:', '            path: /healthz',
+        '        readinessProbe:', '          httpGet:', '            path: /ready',
+        '',
+      ].join('\n'),
+    }).state
+
+    const check: ObjectiveCheck = {
+      type: 'deploymentProbesConfigured', namespace: 'default', name: 'webapp', hasLiveness: true, hasReadiness: true,
+    }
+    expect(checkObjective(check, state)).toBe(true)
+  })
 })
 
 describe('checkAllObjectives', () => {

@@ -1,6 +1,6 @@
 import type { ClusterState } from '../engine/resources'
 
-export type LevelCategory = 'basics' | 'workloads' | 'config' | 'debugging' | 'challenges'
+export type LevelCategory = 'basics' | 'workloads' | 'config' | 'debugging' | 'challenges' | 'advanced'
 
 export type ObjectiveCheck =
   | { type: 'podStatus'; namespace: string; name: string; status: string; image?: string }
@@ -12,6 +12,13 @@ export type ObjectiveCheck =
   | { type: 'resourceNotExists'; namespace: string; resource: string; name: string }
   | { type: 'currentNamespace'; name: string }
   | { type: 'configMapData'; namespace: string; name: string; key: string; value: string }
+  | { type: 'jobStatus'; namespace: string; name: string; status: 'Complete' | 'Failed' | 'Running' }
+  | { type: 'hpaConfigured'; namespace: string; name: string; targetName: string; minReplicas: number; maxReplicas: number }
+  | { type: 'rbacCanI'; namespace: string; verb: string; resource: string; subject: string; expected: boolean }
+  | { type: 'networkPolicyDefaultDeny'; namespace: string; name: string }
+  | { type: 'networkPolicyAllowsFrom'; namespace: string; name: string; fromSelector: Record<string, string> }
+  | { type: 'deploymentResourcesConfigured'; namespace: string; name: string; requests?: { cpu?: string; memory?: string }; limits?: { cpu?: string; memory?: string } }
+  | { type: 'deploymentProbesConfigured'; namespace: string; name: string; hasLiveness: boolean; hasReadiness: boolean }
 
 export interface Objective {
   description: string

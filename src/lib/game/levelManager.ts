@@ -1,5 +1,6 @@
 import type { ClusterState, NamespaceState } from '../engine/resources'
 import type { Level, LevelProgress, ObjectiveCheck } from './objectives'
+import { resolveCanI } from '../engine/rbac'
 
 // ---------------------------------------------------------------------------
 // Objective checker
@@ -60,6 +61,57 @@ export function checkObjective(check: ObjectiveCheck, state: ClusterState): bool
       const cm = state.namespaces[check.namespace]?.configmaps[check.name]
       if (!cm) return false
       return cm.data[check.key] === check.value
+    }
+    case 'jobStatus': {
+      const job = state.namespaces[check.namespace]?.jobs[check.name]
+      if (!job) return false
+      return job.status === check.status
+    }
+    case 'hpaConfigured': {
+      const hpa = state.namespaces[check.namespace]?.hpas[check.name]
+      if (!hpa) return false
+      return (
+        hpa.targetName === check.targetName &&
+        hpa.minReplicas === check.minReplicas &&
+        hpa.maxReplicas === check.maxReplicas
+      )
+    }
+    case 'rbacCanI':
+      return resolveCanI(state, check.namespace, check.verb, check.resource, check.subject) === check.expected
+    case 'networkPolicyDefaultDeny': {
+      const np = state.namespaces[check.namespace]?.networkpolicies[check.name]
+      if (!np) return false
+      return np.policyTypes.includes('Ingress') && (!np.allowFrom || np.allowFrom.length === 0)
+    }
+    case 'networkPolicyAllowsFrom': {
+      const np = state.namespaces[check.namespace]?.networkpolicies[check.name]
+      if (!np?.allowFrom) return false
+      return np.allowFrom.some((selector) =>
+        Object.entries(check.fromSelector).every(([k, v]) => selector[k] === v),
+      )
+    }
+    case 'deploymentResourcesConfigured': {
+      const deploy = state.namespaces[check.namespace]?.deployments[check.name]
+      if (!deploy?.resources) return false
+      if (check.requests) {
+        for (const [key, value] of Object.entries(check.requests)) {
+          if (deploy.resources.requests?.[key as 'cpu' | 'memory'] !== value) return false
+        }
+      }
+      if (check.limits) {
+        for (const [key, value] of Object.entries(check.limits)) {
+          if (deploy.resources.limits?.[key as 'cpu' | 'memory'] !== value) return false
+        }
+      }
+      return true
+    }
+    case 'deploymentProbesConfigured': {
+      const deploy = state.namespaces[check.namespace]?.deployments[check.name]
+      if (!deploy) return false
+      return (
+        !!deploy.probes?.liveness === check.hasLiveness &&
+        !!deploy.probes?.readiness === check.hasReadiness
+      )
     }
   }
 }
