@@ -80,4 +80,9 @@ describe('level registry', () => {
     registerLevel(level)
     expect(getAllLevels().some((l) => l.id === 'registry-test-2')).toBe(true)
   })
+
+  it('throws instead of registering a malformed level', () => {
+    expect(() => registerLevel({ id: 'bad-level' })).toThrow(/Invalid level "bad-level"/)
+    expect(loadLevel('bad-level')).toBeUndefined()
+  })
 })

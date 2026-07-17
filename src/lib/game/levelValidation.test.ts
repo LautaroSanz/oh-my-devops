@@ -1,0 +1,103 @@
+import { describe, it, expect } from 'vitest'
+import { assertValidLevel, LevelValidationError } from './levelValidation'
+
+function validLevelData(): Record<string, unknown> {
+  return {
+    id: 'test-level',
+    title: 'Test',
+    description: 'desc',
+    category: 'basics',
+    initialState: {
+      files: { 'a.txt': 'untracked' },
+      commits: { c1: { id: 'c1', message: 'x', parent: null } },
+      branches: { main: 'c1' },
+      currentBranch: 'main',
+    },
+    objectives: [{ description: 'do it', check: { type: 'currentBranch', name: 'main' } }],
+    hints: ['hint 1'],
+    maxCommands: 5,
+  }
+}
+
+describe('assertValidLevel', () => {
+  it('accepts a well-formed level and returns it unchanged', () => {
+    const data = validLevelData()
+    expect(assertValidLevel(data)).toEqual(data)
+  })
+
+  it('accepts a level without the optional maxCommands field', () => {
+    const data = validLevelData()
+    delete data.maxCommands
+    expect(() => assertValidLevel(data)).not.toThrow()
+  })
+
+  it('throws when the level is not an object', () => {
+    expect(() => assertValidLevel('not an object')).toThrow(LevelValidationError)
+  })
+
+  it('throws naming the field when id is missing', () => {
+    const data = validLevelData()
+    delete data.id
+    expect(() => assertValidLevel(data)).toThrow(/field "id"/)
+  })
+
+  it('throws naming the level id when category is invalid', () => {
+    const data = validLevelData()
+    data.category = 'not-a-real-category'
+    expect(() => assertValidLevel(data)).toThrow(/Invalid level "test-level": field "category"/)
+  })
+
+  it('throws when initialState.files has an invalid status value', () => {
+    const data = validLevelData()
+    const initialState = data.initialState as Record<string, unknown>
+    ;(initialState.files as Record<string, unknown>)['a.txt'] = 'not-a-status'
+    expect(() => assertValidLevel(data)).toThrow(/field "initialState\.files\["a\.txt"\]"/)
+  })
+
+  it('throws when a commit is missing required fields', () => {
+    const data = validLevelData()
+    const initialState = data.initialState as Record<string, unknown>
+    ;(initialState.commits as Record<string, unknown>).c1 = { id: 'c1' }
+    expect(() => assertValidLevel(data)).toThrow(/field "initialState\.commits\["c1"\]"/)
+  })
+
+  it('throws when currentBranch is missing', () => {
+    const data = validLevelData()
+    const initialState = data.initialState as Record<string, unknown>
+    delete initialState.currentBranch
+    expect(() => assertValidLevel(data)).toThrow(/field "initialState\.currentBranch"/)
+  })
+
+  it('throws when an objective check has an unknown type', () => {
+    const data = validLevelData()
+    const objectives = data.objectives as Record<string, unknown>[]
+    objectives[0].check = { type: 'not-a-real-check' }
+    expect(() => assertValidLevel(data)).toThrow(/field "objectives\[0\]\.check\.type"/)
+  })
+
+  it('throws when a fileStatus check has an invalid status', () => {
+    const data = validLevelData()
+    const objectives = data.objectives as Record<string, unknown>[]
+    objectives[0].check = { type: 'fileStatus', path: 'a.txt', status: 'bogus' }
+    expect(() => assertValidLevel(data)).toThrow(/field "objectives\[0\]\.check\.status"/)
+  })
+
+  it('throws when a commandRan check has an unknown verb', () => {
+    const data = validLevelData()
+    const objectives = data.objectives as Record<string, unknown>[]
+    objectives[0].check = { type: 'commandRan', verb: 'push' }
+    expect(() => assertValidLevel(data)).toThrow(/field "objectives\[0\]\.check\.verb"/)
+  })
+
+  it('throws when hints is not an array of strings', () => {
+    const data = validLevelData()
+    data.hints = ['ok', 42]
+    expect(() => assertValidLevel(data)).toThrow(/field "hints"/)
+  })
+
+  it('throws when maxCommands is present but not a number', () => {
+    const data = validLevelData()
+    data.maxCommands = 'five'
+    expect(() => assertValidLevel(data)).toThrow(/field "maxCommands"/)
+  })
+})

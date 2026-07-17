@@ -1,5 +1,6 @@
 import type { GitState, ParsedCommand } from '../engine/repo'
 import type { Level, ObjectiveCheck } from './objectives'
+import { assertValidLevel } from './levelValidation'
 
 export function checkObjective(
   check: ObjectiveCheck,
@@ -32,7 +33,8 @@ export function checkAllObjectives(
 
 const LEVEL_REGISTRY: Record<string, Level> = {}
 
-export function registerLevel(level: Level): void {
+export function registerLevel(raw: unknown): void {
+  const level = assertValidLevel(raw)
   LEVEL_REGISTRY[level.id] = level
 }
 
