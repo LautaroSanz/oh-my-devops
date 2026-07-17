@@ -1,19 +1,53 @@
 <script lang="ts">
   import { getAllLevels } from '../lib/game/levelManager'
-  import { startLevel } from '../lib/stores/game'
+  import { startLevel, setScreen } from '../lib/stores/game'
+  import { playerSave } from '../lib/stores/player'
+  import type { Level } from '../lib/game/objectives'
 
   const levels = getAllLevels()
+  const basicsLevels = levels.filter((l) => l.category === 'basics')
+
+  const basicsComplete = $derived(
+    basicsLevels.length > 0 &&
+      basicsLevels.every((l) => $playerSave.levels[l.id]?.completed === true),
+  )
+
+  function isLocked(level: Level): boolean {
+    return level.category === 'challenges' && !basicsComplete
+  }
+
+  function starsFor(levelId: string): number {
+    return $playerSave.levels[levelId]?.stars ?? 0
+  }
+
+  function onSelect(level: Level) {
+    if (isLocked(level)) return
+    startLevel(level)
+  }
 </script>
 
 <div class="select-screen">
-  <h1>oh-my-docker</h1>
+  <header>
+    <h1>oh-my-docker</h1>
+    <button class="achievements-link" onclick={() => setScreen('achievements')}>🏆 Logros</button>
+  </header>
   <p>Elegí un nivel para empezar</p>
   <ul>
     {#each levels as level (level.id)}
+      {@const locked = isLocked(level)}
+      {@const earnedStars = starsFor(level.id)}
       <li>
-        <button onclick={() => startLevel(level)}>
-          <span class="title">{level.title}</span>
+        <button class:locked onclick={() => onSelect(level)} disabled={locked}>
+          <span class="title">
+            {#if locked}🔒{/if}
+            {level.title}
+          </span>
           <span class="desc">{level.description}</span>
+          {#if locked}
+            <span class="lock-hint">Completá todos los niveles básicos para desbloquear</span>
+          {:else}
+            <span class="stars">{'★'.repeat(earnedStars)}{'☆'.repeat(3 - earnedStars)}</span>
+          {/if}
         </button>
       </li>
     {/each}
@@ -26,12 +60,32 @@
     flex-direction: column;
     align-items: center;
     height: 100vh;
-    padding: 48px 16px;
+    padding: 32px 16px;
     gap: 8px;
     overflow-y: auto;
   }
 
+  header {
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
   h1 { font-size: 28px; }
+
+  .achievements-link {
+    background: var(--bg-overlay);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 14px;
+    color: var(--text);
+    cursor: pointer;
+    font-size: 14px;
+  }
+
+  .achievements-link:hover { border-color: var(--yellow); }
 
   p { color: var(--text-muted); margin-bottom: 24px; }
 
@@ -58,9 +112,18 @@
     gap: 4px;
   }
 
-  button:hover { border-color: var(--blue); }
+  button:hover:not(:disabled) { border-color: var(--blue); }
+
+  button.locked {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
 
   .title { font-weight: bold; }
 
   .desc { font-size: 13px; color: var(--text-muted); }
+
+  .stars { color: var(--yellow); font-size: 14px; }
+
+  .lock-hint { font-size: 12px; color: var(--text-muted); font-style: italic; }
 </style>
