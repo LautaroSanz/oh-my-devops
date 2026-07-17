@@ -25,6 +25,7 @@ import { updateNamespace, reconcilePods, resolveNs } from './stateHelpers'
 import { handleCreateIngress, handleGetIngresses, handleDeleteIngress } from './ingress'
 import { handleApply } from './applyManifests'
 import { handleGenericGet, handleGenericDelete } from './genericResource'
+import { handleCreateJob, handleCreateCronJob } from './jobs'
 
 // ---------------------------------------------------------------------------
 // Namespace factory
@@ -976,6 +977,8 @@ export function applyCommand(
       if (resource === 'configmaps') return handleCreateConfigMap(state, ns, cmd)
       if (resource === 'secrets') return handleCreateSecret(state, ns, cmd)
       if (resource === 'ingresses') return handleCreateIngress(state, ns, cmd)
+      if (resource === 'jobs') return handleCreateJob(state, ns, cmd)
+      if (resource === 'cronjobs') return handleCreateCronJob(state, ns, cmd)
       return {
         state,
         output: `error: create not supported for ${resource}`,
