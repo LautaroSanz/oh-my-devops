@@ -1,5 +1,5 @@
 import type { HelmState, ParsedCommand } from '../engine/releases'
-import type { Level, ObjectiveCheck } from './objectives'
+import type { Level, LevelProgress, ObjectiveCheck } from './objectives'
 
 export function checkObjective(
   check: ObjectiveCheck,
@@ -44,4 +44,14 @@ export function loadLevel(id: string): Level | undefined {
 
 export function getAllLevels(): Level[] {
   return Object.values(LEVEL_REGISTRY)
+}
+
+export function getUnlockedLevels(progress: Record<string, LevelProgress>): string[] {
+  const allLevels = getAllLevels()
+  const basics = allLevels.filter((l) => l.category === 'basics')
+  const allBasicsComplete = basics.length > 0 && basics.every((l) => progress[l.id]?.completed === true)
+
+  return allLevels
+    .filter((l) => l.category === 'basics' || allBasicsComplete)
+    .map((l) => l.id)
 }
