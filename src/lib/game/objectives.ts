@@ -1,4 +1,6 @@
-import type { DockerState, DockerVerb } from '../engine/resources'
+import type { DockerState, DockerVerb, ComposeService } from '../engine/resources'
+
+export type LevelCategory = 'basics' | 'challenges'
 
 export type ObjectiveCheck =
   | { type: 'containerRunning'; name: string }
@@ -6,6 +8,7 @@ export type ObjectiveCheck =
   | { type: 'containerCount'; status?: 'running' | 'exited'; count: number }
   | { type: 'imageExists'; name: string }
   | { type: 'commandRan'; verb: DockerVerb; name?: string }
+  | { type: 'volumeExists'; name: string }
 
 export interface Objective {
   description: string
@@ -16,7 +19,18 @@ export interface Level {
   id: string
   title: string
   description: string
+  category: LevelCategory
+  difficulty: 1 | 2 | 3
   initialState: DockerState
   objectives: Objective[]
   hints: string[]
+  maxCommands?: number
+  composeServices?: ComposeService[]
+}
+
+export interface LevelProgress {
+  completed: boolean
+  stars: number
+  bestCommands?: number
+  hintsUsed: number
 }

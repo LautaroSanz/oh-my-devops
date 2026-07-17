@@ -1,15 +1,23 @@
-import { describe, it, expect } from 'vitest'
-import { checkObjective, checkAllObjectives, registerLevel, loadLevel, getAllLevels } from './levelManager'
+import { describe, it, expect, vi } from 'vitest'
+import {
+  checkObjective,
+  checkAllObjectives,
+  registerLevel,
+  loadLevel,
+  getAllLevels,
+  validateLevel,
+} from './levelManager'
 import type { DockerState, ParsedCommand } from '../engine/resources'
 import type { Level } from './objectives'
 
-const emptyState: DockerState = { images: {}, containers: {} }
+const emptyState: DockerState = { images: {}, containers: {}, volumes: {} }
 
 describe('checkObjective', () => {
   it('containerRunning is true when the container exists and is running', () => {
     const state: DockerState = {
       images: {},
       containers: { web: { name: 'web', image: 'nginx:latest', status: 'running', logs: [] } },
+      volumes: {},
     }
     expect(checkObjective({ type: 'containerRunning', name: 'web' }, state, [])).toBe(true)
   })
@@ -18,6 +26,7 @@ describe('checkObjective', () => {
     const state: DockerState = {
       images: {},
       containers: { web: { name: 'web', image: 'nginx:latest', status: 'exited', logs: [] } },
+      volumes: {},
     }
     expect(checkObjective({ type: 'containerRunning', name: 'web' }, state, [])).toBe(false)
   })
@@ -34,6 +43,7 @@ describe('checkObjective', () => {
     const state: DockerState = {
       images: {},
       containers: { web: { name: 'web', image: 'nginx:latest', status: 'running', logs: [] } },
+      volumes: {},
     }
     expect(checkObjective({ type: 'containerNotExists', name: 'web' }, state, [])).toBe(false)
   })
@@ -45,6 +55,7 @@ describe('checkObjective', () => {
         a: { name: 'a', image: 'nginx:latest', status: 'running', logs: [] },
         b: { name: 'b', image: 'nginx:latest', status: 'exited', logs: [] },
       },
+      volumes: {},
     }
     expect(checkObjective({ type: 'containerCount', count: 2 }, state, [])).toBe(true)
   })
@@ -56,6 +67,7 @@ describe('checkObjective', () => {
         a: { name: 'a', image: 'nginx:latest', status: 'running', logs: [] },
         b: { name: 'b', image: 'nginx:latest', status: 'exited', logs: [] },
       },
+      volumes: {},
     }
     expect(checkObjective({ type: 'containerCount', status: 'running', count: 1 }, state, [])).toBe(true)
     expect(checkObjective({ type: 'containerCount', status: 'running', count: 2 }, state, [])).toBe(false)
@@ -65,6 +77,7 @@ describe('checkObjective', () => {
     const state: DockerState = {
       images: { 'nginx:latest': { name: 'nginx', tag: 'latest', id: 'abc123' } },
       containers: {},
+      volumes: {},
     }
     expect(checkObjective({ type: 'imageExists', name: 'nginx' }, state, [])).toBe(true)
     expect(checkObjective({ type: 'imageExists', name: 'redis' }, state, [])).toBe(false)
@@ -77,6 +90,15 @@ describe('checkObjective', () => {
     expect(checkObjective({ type: 'commandRan', verb: 'logs', name: 'cache' }, emptyState, ranCommands)).toBe(false)
     expect(checkObjective({ type: 'commandRan', verb: 'ps' }, emptyState, ranCommands)).toBe(false)
   })
+
+  it('volumeExists is true when the volume exists', () => {
+    const state: DockerState = { images: {}, containers: {}, volumes: { 'db-data': { name: 'db-data' } } }
+    expect(checkObjective({ type: 'volumeExists', name: 'db-data' }, state, [])).toBe(true)
+  })
+
+  it('volumeExists is false when the volume does not exist', () => {
+    expect(checkObjective({ type: 'volumeExists', name: 'db-data' }, emptyState, [])).toBe(false)
+  })
 })
 
 describe('checkAllObjectives', () => {
@@ -85,6 +107,8 @@ describe('checkAllObjectives', () => {
       id: 'test-level',
       title: 'Test',
       description: '',
+      category: 'basics',
+      difficulty: 1,
       initialState: emptyState,
       objectives: [
         { description: 'a', check: { type: 'containerNotExists', name: 'web' } },
@@ -102,6 +126,8 @@ describe('level registry', () => {
       id: 'registry-test',
       title: 'Registry Test',
       description: '',
+      category: 'basics',
+      difficulty: 1,
       initialState: emptyState,
       objectives: [],
       hints: [],
@@ -119,11 +145,69 @@ describe('level registry', () => {
       id: 'registry-test-2',
       title: 'Registry Test 2',
       description: '',
+      category: 'basics',
+      difficulty: 1,
       initialState: emptyState,
       objectives: [],
       hints: [],
     }
     registerLevel(level)
     expect(getAllLevels().some((l) => l.id === 'registry-test-2')).toBe(true)
+  })
+})
+
+describe('validateLevel', () => {
+  const validLevel = {
+    id: 'valid-01',
+    title: 'Valid',
+    description: 'desc',
+    category: 'basics',
+    difficulty: 1,
+    initialState: { images: {}, containers: {}, volumes: {} },
+    objectives: [{ description: 'x', check: { type: 'containerRunning', name: 'web' } }],
+    hints: [],
+  }
+
+  it('returns the level unchanged when valid', () => {
+    expect(validateLevel(validLevel)).toEqual(validLevel)
+  })
+
+  it('throws when "id" is missing', () => {
+    const { id: _id, ...rest } = validLevel
+    expect(() => validateLevel(rest)).toThrow(/id/)
+  })
+
+  it('throws when "category" is not a known value', () => {
+    expect(() => validateLevel({ ...validLevel, category: 'bogus' })).toThrow(/category/)
+  })
+
+  it('throws when "difficulty" is out of range', () => {
+    expect(() => validateLevel({ ...validLevel, difficulty: 7 })).toThrow(/difficulty/)
+  })
+
+  it('throws when "initialState.volumes" is missing', () => {
+    const bad = { ...validLevel, initialState: { images: {}, containers: {} } }
+    expect(() => validateLevel(bad)).toThrow(/volumes/)
+  })
+
+  it('throws when objectives is empty', () => {
+    expect(() => validateLevel({ ...validLevel, objectives: [] })).toThrow(/objectives/)
+  })
+
+  it('throws when an objective check has an unknown type', () => {
+    const bad = { ...validLevel, objectives: [{ description: 'x', check: { type: 'bogus' } }] }
+    expect(() => validateLevel(bad)).toThrow(/check\.type/)
+  })
+
+  it('throws when the input is not an object at all', () => {
+    expect(() => validateLevel('not a level')).toThrow()
+    expect(() => validateLevel(null)).toThrow()
+  })
+
+  it('logs the level id via console.error before throwing', () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect(() => validateLevel({ ...validLevel, category: 'bogus' })).toThrow()
+    expect(spy).toHaveBeenCalledWith(expect.stringContaining('valid-01'))
+    spy.mockRestore()
   })
 })
