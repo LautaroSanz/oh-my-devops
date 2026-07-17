@@ -55,7 +55,7 @@ const ACHIEVEMENTS: Achievement[] = [
     title: 'No Hints Needed',
     description: 'Complete a category without hints',
     check: (progress) => {
-      const categories = ['basics', 'workloads', 'config', 'debugging', 'challenges']
+      const categories = ['basics', 'workloads', 'config', 'debugging', 'challenges', 'advanced']
       return categories.some((cat) => {
         const levels = Object.entries(progress).filter(([id]) => id.startsWith(cat))
         return levels.length >= 5 && levels.every(([, p]) => p.completed && p.hintsUsed === 0)

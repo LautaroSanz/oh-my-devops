@@ -3,6 +3,7 @@ import { calculateScore } from '../game/scoring'
 import { checkAchievements, getAllAchievements } from './achievements'
 import type { Level } from '../game/objectives'
 import { createClusterState } from '../engine/simulator'
+import { getAllLevels } from '../game/levelManager'
 
 describe('calculateScore', () => {
   const level: Level = {
@@ -100,6 +101,47 @@ describe('checkAchievements', () => {
     expect(achievements).not.toContain('cluster-admin')
   })
 
+  it('regression: does not award "cluster-admin"/"perfectionist" for the original 30 levels alone, when called with the real, current level count the way Achievements.svelte calls it', () => {
+    // Achievements.svelte calls checkAchievements($playerSave.levels, $playerSave.stats,
+    // getAllLevels().length) — no hardcoded totalLevels. This simulates a player who
+    // completed every level EXCEPT the new "advanced" category (10 levels), which must
+    // NOT be enough to unlock "complete all levels" now that there are 40 real levels.
+    const progress: Record<string, { completed: boolean; stars: number; hintsUsed: number }> = {}
+    const allLevels = getAllLevels()
+    for (const level of allLevels) {
+      if (level.category === 'advanced') continue
+      progress[level.id] = { completed: true, stars: 3, hintsUsed: 0 }
+    }
+    const stats = {
+      totalPodsCreated: 100,
+      totalNamespacesUsed: 5,
+      maxReplicasScaled: 10,
+      totalApplyUsed: 10,
+      totalSandboxResources: 20,
+    }
+    const achievements = checkAchievements(progress, stats, allLevels.length)
+    expect(achievements).not.toContain('cluster-admin')
+    expect(achievements).not.toContain('perfectionist')
+  })
+
+  it('regression: awards "cluster-admin"/"perfectionist" once every real, current level (including "advanced") is completed with 3 stars', () => {
+    const progress: Record<string, { completed: boolean; stars: number; hintsUsed: number }> = {}
+    const allLevels = getAllLevels()
+    for (const level of allLevels) {
+      progress[level.id] = { completed: true, stars: 3, hintsUsed: 0 }
+    }
+    const stats = {
+      totalPodsCreated: 100,
+      totalNamespacesUsed: 5,
+      maxReplicasScaled: 10,
+      totalApplyUsed: 10,
+      totalSandboxResources: 20,
+    }
+    const achievements = checkAchievements(progress, stats, allLevels.length)
+    expect(achievements).toContain('cluster-admin')
+    expect(achievements).toContain('perfectionist')
+  })
+
   it('awards "namespace-navigator" when 3+ namespaces used', () => {
     const progress = {}
     const stats = {
@@ -184,6 +226,41 @@ describe('checkAchievements', () => {
     }
     const achievements = checkAchievements(progress, stats)
     expect(achievements).not.toContain('speed-runner')
+  })
+
+  it('awards "no-hints-needed" for completing the "advanced" category without hints', () => {
+    // The "advanced" category (added alongside 10 new levels) was missing from the
+    // hardcoded categories list in the "no-hints-needed" check, so it could never be
+    // satisfied by finishing "advanced" levels. Verify it now can be.
+    const progress: Record<string, { completed: boolean; stars: number; hintsUsed: number }> = {}
+    for (let i = 1; i <= 5; i++) {
+      progress[`advanced-0${i}`] = { completed: true, stars: 3, hintsUsed: 0 }
+    }
+    const stats = {
+      totalPodsCreated: 0,
+      totalNamespacesUsed: 0,
+      maxReplicasScaled: 0,
+      totalApplyUsed: 0,
+      totalSandboxResources: 0,
+    }
+    const achievements = checkAchievements(progress, stats)
+    expect(achievements).toContain('no-hints-needed')
+  })
+
+  it('does not award "no-hints-needed" when "advanced" levels used hints', () => {
+    const progress: Record<string, { completed: boolean; stars: number; hintsUsed: number }> = {}
+    for (let i = 1; i <= 5; i++) {
+      progress[`advanced-0${i}`] = { completed: true, stars: 1, hintsUsed: 1 }
+    }
+    const stats = {
+      totalPodsCreated: 0,
+      totalNamespacesUsed: 0,
+      maxReplicasScaled: 0,
+      totalApplyUsed: 0,
+      totalSandboxResources: 0,
+    }
+    const achievements = checkAchievements(progress, stats)
+    expect(achievements).not.toContain('no-hints-needed')
   })
 
   it('returns empty array when no achievements unlocked', () => {
