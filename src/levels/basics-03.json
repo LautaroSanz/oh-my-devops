@@ -2,6 +2,7 @@
   "id": "basics-03",
   "title": "Aprobación manual",
   "description": "El deploy a producción necesita tu aprobación antes de correr.",
+  "category": "basics",
   "initialState": {
     "stages": [
       { "name": "build", "status": "pending", "logs": ["Installing dependencies...", "Build succeeded"], "requiresApproval": false, "willFailOnce": false },
@@ -12,5 +13,6 @@
   "objectives": [
     { "description": "Hacé que el pipeline termine exitosamente", "check": { "type": "pipelineSucceeded" } }
   ],
-  "hints": ["Probá pipeline trigger", "Cuando quede esperando, probá pipeline approve"]
+  "hints": ["Probá pipeline trigger", "Cuando quede esperando, probá pipeline approve"],
+  "maxCommands": 3
 }

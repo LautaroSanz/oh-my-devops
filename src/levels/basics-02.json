@@ -2,6 +2,7 @@
   "id": "basics-02",
   "title": "Fallo y reintento",
   "description": "El stage de test está fallando. Revisá los logs y reintentalo.",
+  "category": "basics",
   "initialState": {
     "stages": [
       { "name": "build", "status": "pending", "logs": ["Installing dependencies...", "Build succeeded"], "requiresApproval": false, "willFailOnce": false },
@@ -12,5 +13,6 @@
   "objectives": [
     { "description": "Hacé que el pipeline termine exitosamente", "check": { "type": "pipelineSucceeded" } }
   ],
-  "hints": ["Probá pipeline trigger", "Cuando falle, mirá pipeline logs test", "pipeline retry test"]
+  "hints": ["Probá pipeline trigger", "Cuando falle, mirá pipeline logs test", "pipeline retry test"],
+  "maxCommands": 4
 }

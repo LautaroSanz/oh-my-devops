@@ -2,6 +2,7 @@
   "id": "basics-01",
   "title": "Tu primer pipeline",
   "description": "Dispará el pipeline y mirá cómo corre.",
+  "category": "basics",
   "initialState": {
     "stages": [
       { "name": "build", "status": "pending", "logs": ["Installing dependencies...", "Build succeeded"], "requiresApproval": false, "willFailOnce": false },
@@ -12,5 +13,6 @@
   "objectives": [
     { "description": "Hacé que el pipeline termine exitosamente", "check": { "type": "pipelineSucceeded" } }
   ],
-  "hints": ["Probá pipeline trigger", "pipeline status para ver el progreso"]
+  "hints": ["Probá pipeline trigger", "pipeline status para ver el progreso"],
+  "maxCommands": 2
 }
