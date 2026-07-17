@@ -1,0 +1,35 @@
+{
+  "id": "challenges-02",
+  "title": "Incidente doble",
+  "description": "Dos servicios divergieron de su configuración declarada a la vez. Corregilos sin tocar el resto.",
+  "initialState": {
+    "resources": {
+      "instance.web": {
+        "type": "instance",
+        "name": "web",
+        "attributes": { "size": "small", "region": "us-east" },
+        "status": "applied",
+        "desiredAttributes": { "size": "small", "region": "us-east" }
+      },
+      "instance.worker": {
+        "type": "instance",
+        "name": "worker",
+        "attributes": { "size": "large" },
+        "status": "drifted",
+        "desiredAttributes": { "size": "small" }
+      },
+      "network.public": {
+        "type": "network",
+        "name": "public",
+        "attributes": { "cidr": "10.0.0.0/16" },
+        "status": "drifted",
+        "desiredAttributes": { "cidr": "10.0.1.0/24" }
+      }
+    }
+  },
+  "objectives": [
+    { "description": "Todos los recursos gestionados están sincronizados", "check": { "type": "allSynced" } }
+  ],
+  "hints": ["iac plan", "iac apply"],
+  "maxCommands": 1
+}
