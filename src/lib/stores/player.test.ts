@@ -10,6 +10,8 @@ import {
   recordNamespaceUsed,
   recordMaxReplicas,
   incrementSandboxResources,
+  updateLevelProgress,
+  mergeWithDefaults,
 } from './player'
 
 describe('player store defaults', () => {
@@ -130,6 +132,84 @@ describe('incrementSandboxResources', () => {
     incrementSandboxResources(0)
     incrementSandboxResources(-5)
     expect(get(playerSave).stats.totalSandboxResources).toBe(0)
+  })
+})
+
+describe('updateLevelProgress — underTimeLimit merge', () => {
+  beforeEach(() => {
+    playerSave.update((p) => ({ ...p, levels: {} }))
+  })
+
+  it('keeps underTimeLimit true once achieved even if a later completion is not', () => {
+    updateLevelProgress('lvl-1', { completed: true, stars: 1, hintsUsed: 0, underTimeLimit: true })
+    updateLevelProgress('lvl-1', { completed: true, stars: 2, hintsUsed: 0, underTimeLimit: false })
+    expect(get(playerSave).levels['lvl-1'].underTimeLimit).toBe(true)
+  })
+
+  it('stays false when no completion has been under the time limit', () => {
+    updateLevelProgress('lvl-2', { completed: true, stars: 1, hintsUsed: 0, underTimeLimit: false })
+    expect(get(playerSave).levels['lvl-2'].underTimeLimit).toBe(false)
+  })
+})
+
+describe('mergeWithDefaults — malformed / corrupted save data', () => {
+  // Pure-function tests: no localStorage, no async loadFromFile() round trip.
+  // (loadFromFile()'s fire-and-forget saveToFile() calls elsewhere in this
+  // suite write to a shared jsdom localStorage on their own schedule, so
+  // asserting on that key here would be racy — see the "legacy save
+  // migration" tests below for the one end-to-end example of that path.)
+
+  it('falls back to an empty levels object when "levels" is explicitly null', () => {
+    const p = mergeWithDefaults({ levels: null })
+
+    expect(p.levels).toEqual({})
+    // The exact crash from the reviewed bug: getUnlockedLevels/checkAchievements
+    // call Object.entries/Object.keys on progress — must not throw.
+    expect(() => Object.entries(p.levels)).not.toThrow()
+  })
+
+  it('drops individual level entries with the wrong shape instead of crashing', () => {
+    const p = mergeWithDefaults({
+      levels: {
+        'basics-01': { completed: true, stars: 1, hintsUsed: 0 },
+        'basics-02': 'not-an-object',
+        'basics-03': { completed: 'yes', stars: 1, hintsUsed: 0 },
+      },
+    })
+
+    expect(p.levels['basics-01']).toEqual({ completed: true, stars: 1, hintsUsed: 0 })
+    expect(p.levels['basics-02']).toBeUndefined()
+    expect(p.levels['basics-03']).toBeUndefined()
+  })
+
+  it('ignores a non-array "achievements" field and falls back to an empty array', () => {
+    expect(mergeWithDefaults({ achievements: 'first-pod' }).achievements).toEqual([])
+  })
+
+  it('ignores non-numeric stats fields and falls back to defaults', () => {
+    const p = mergeWithDefaults({ stats: { totalPodsCreated: 'lots', totalNamespacesUsed: 2 } })
+
+    expect(p.stats.totalPodsCreated).toBe(0)
+    expect(p.stats.totalNamespacesUsed).toBe(2)
+  })
+
+  it('ignores an invalid settings.theme value and falls back to the default', () => {
+    expect(mergeWithDefaults({ settings: { theme: 'rainbow' } }).settings.theme).toBe('dark')
+  })
+
+  it('falls back to defaults entirely when the save is a JSON array', () => {
+    const p = mergeWithDefaults([1, 2, 3])
+
+    expect(p.levels).toEqual({})
+    expect(p.achievements).toEqual([])
+  })
+
+  it('falls back to defaults entirely when the save is null', () => {
+    const p = mergeWithDefaults(null)
+
+    expect(p.levels).toEqual({})
+    expect(p.settings.learningMode).toBe(true)
+    expect(p.hasSeenOnboarding).toBe(false)
   })
 })
 

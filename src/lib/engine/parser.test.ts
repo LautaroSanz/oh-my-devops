@@ -94,4 +94,23 @@ describe('parseCommand', () => {
       flags: { port: '80', type: 'NodePort' }, args: [],
     })
   })
+
+  it('parses "kubectl create secret generic NAME", treating "generic" as a subcommand rather than the name', () => {
+    const cmd = parseCommand('kubectl create secret generic db-creds --from-literal=password=s3cr3t')
+    expect(cmd).toEqual({
+      verb: 'create', resource: 'secret', name: 'db-creds',
+      flags: { 'from-literal': 'password=s3cr3t' }, args: [],
+    })
+  })
+
+  it('parses "kubectl create secret tls NAME" the same way', () => {
+    const cmd = parseCommand('kubectl create secret tls my-tls --cert=cert.pem')
+    expect(cmd?.name).toBe('my-tls')
+    expect(cmd?.args).toEqual([])
+  })
+
+  it('does not mistake a real secret name for a type keyword', () => {
+    const cmd = parseCommand('kubectl create secret my-secret --from-literal=password=s3cr3t')
+    expect(cmd?.name).toBe('my-secret')
+  })
 })

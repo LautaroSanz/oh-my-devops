@@ -152,6 +152,40 @@ describe('checkAchievements', () => {
     expect(achievements).toContain('yaml-warrior')
   })
 
+  it('awards "speed-runner" when 10+ levels completed under their time limit', () => {
+    const progress: Record<string, { completed: boolean; stars: number; hintsUsed: number; underTimeLimit?: boolean }> = {}
+    for (let i = 1; i <= 10; i++) {
+      progress[`level-${i}`] = { completed: true, stars: 1, hintsUsed: 0, underTimeLimit: true }
+    }
+    const stats = {
+      totalPodsCreated: 0,
+      totalNamespacesUsed: 0,
+      maxReplicasScaled: 0,
+      totalApplyUsed: 0,
+      totalSandboxResources: 0,
+    }
+    const achievements = checkAchievements(progress, stats)
+    expect(achievements).toContain('speed-runner')
+  })
+
+  it('does not award "speed-runner" from completions that were not under the time limit', () => {
+    const progress: Record<string, { completed: boolean; stars: number; hintsUsed: number; bestTime?: number; underTimeLimit?: boolean }> = {}
+    for (let i = 1; i <= 10; i++) {
+      // bestTime is populated on every completion regardless of time limit —
+      // the achievement must key off underTimeLimit, not bestTime presence.
+      progress[`level-${i}`] = { completed: true, stars: 1, hintsUsed: 0, bestTime: 999, underTimeLimit: false }
+    }
+    const stats = {
+      totalPodsCreated: 0,
+      totalNamespacesUsed: 0,
+      maxReplicasScaled: 0,
+      totalApplyUsed: 0,
+      totalSandboxResources: 0,
+    }
+    const achievements = checkAchievements(progress, stats)
+    expect(achievements).not.toContain('speed-runner')
+  })
+
   it('returns empty array when no achievements unlocked', () => {
     const progress = {}
     const stats = {

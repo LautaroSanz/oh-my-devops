@@ -579,6 +579,36 @@ describe('applyCommand — services', () => {
     expect(result.error).toBeFalsy()
     expect(result.output).toContain('No resources found')
   })
+
+  it('deletes a service', () => {
+    let state = createClusterState()
+    state = applyCommand(state, {
+      verb: 'create', resource: 'deployment', name: 'web',
+      flags: { image: 'nginx:latest' }, args: [],
+    }).state
+    state = applyCommand(state, {
+      verb: 'expose', resource: 'deployment', name: 'web',
+      flags: { port: '80' }, args: [],
+    }).state
+
+    const result = applyCommand(state, {
+      verb: 'delete', resource: 'service', name: 'web',
+      flags: {}, args: [],
+    })
+    expect(result.error).toBeFalsy()
+    expect(result.output).toContain('deleted')
+    expect(result.state.namespaces['default'].services['web']).toBeUndefined()
+  })
+
+  it('delete service returns error when not found', () => {
+    const state = createClusterState()
+    const result = applyCommand(state, {
+      verb: 'delete', resource: 'service', name: 'ghost',
+      flags: {}, args: [],
+    })
+    expect(result.error).toBe(true)
+    expect(result.output).toContain('not found')
+  })
 })
 
 describe('applyCommand — configmaps and secrets', () => {
@@ -650,6 +680,58 @@ describe('applyCommand — configmaps and secrets', () => {
       flags: {}, args: [],
     })
     expect(result.error).toBe(true)
+  })
+
+  it('deletes a configmap', () => {
+    let state = createClusterState()
+    state = applyCommand(state, {
+      verb: 'create', resource: 'configmap', name: 'app-config',
+      flags: { 'from-literal': 'key=value' }, args: [],
+    }).state
+
+    const result = applyCommand(state, {
+      verb: 'delete', resource: 'configmap', name: 'app-config',
+      flags: {}, args: [],
+    })
+    expect(result.error).toBeFalsy()
+    expect(result.output).toContain('deleted')
+    expect(result.state.namespaces['default'].configmaps['app-config']).toBeUndefined()
+  })
+
+  it('delete configmap returns error when not found', () => {
+    const state = createClusterState()
+    const result = applyCommand(state, {
+      verb: 'delete', resource: 'configmap', name: 'ghost',
+      flags: {}, args: [],
+    })
+    expect(result.error).toBe(true)
+    expect(result.output).toContain('not found')
+  })
+
+  it('deletes a secret', () => {
+    let state = createClusterState()
+    state = applyCommand(state, {
+      verb: 'create', resource: 'secret', name: 'app-secret',
+      flags: { 'from-literal': 'password=s3cr3t' }, args: [],
+    }).state
+
+    const result = applyCommand(state, {
+      verb: 'delete', resource: 'secret', name: 'app-secret',
+      flags: {}, args: [],
+    })
+    expect(result.error).toBeFalsy()
+    expect(result.output).toContain('deleted')
+    expect(result.state.namespaces['default'].secrets['app-secret']).toBeUndefined()
+  })
+
+  it('delete secret returns error when not found', () => {
+    const state = createClusterState()
+    const result = applyCommand(state, {
+      verb: 'delete', resource: 'secret', name: 'ghost',
+      flags: {}, args: [],
+    })
+    expect(result.error).toBe(true)
+    expect(result.output).toContain('not found')
   })
 })
 

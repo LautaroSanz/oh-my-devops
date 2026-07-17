@@ -1,8 +1,10 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { get } from 'svelte/store'
-import { executeCommand, setScreen } from './game'
+import { executeCommand, setScreen, startLevel, completeLevel, gameState } from './game'
 import { playerSave } from './player'
 import { resetCluster } from './cluster'
+import { createClusterState } from '../engine/simulator'
+import type { Level } from '../game/objectives'
 
 function resetStats(): void {
   playerSave.update((p) => ({
@@ -76,5 +78,48 @@ describe('executeCommand — gamification stat tracking', () => {
     setScreen('game')
     executeCommand('kubectl run mypod --image=nginx')
     expect(get(playerSave).stats.totalSandboxResources).toBe(0)
+  })
+})
+
+describe('completeLevel — underTimeLimit tracking', () => {
+  const baseLevel: Level = {
+    id: 'test-time-limit',
+    title: 'Test',
+    description: 'test',
+    category: 'basics',
+    difficulty: 1,
+    initialState: createClusterState(),
+    objectives: [{ description: 'create dev ns', check: { type: 'namespaceExists', name: 'dev' } }],
+    hints: [],
+    timeLimit: 60,
+    unlocks: [],
+    concepts: [],
+  }
+
+  beforeEach(() => {
+    playerSave.update((p) => ({ ...p, levels: {} }))
+  })
+
+  it('marks underTimeLimit true when completed within the time limit', () => {
+    startLevel(baseLevel)
+    executeCommand('kubectl create namespace dev')
+    completeLevel()
+    expect(get(playerSave).levels[baseLevel.id].underTimeLimit).toBe(true)
+  })
+
+  it('marks underTimeLimit false when completed after the time limit', () => {
+    startLevel(baseLevel)
+    gameState.update((g) => ({ ...g, startTime: Date.now() - 120_000 }))
+    executeCommand('kubectl create namespace dev')
+    completeLevel()
+    expect(get(playerSave).levels[baseLevel.id].underTimeLimit).toBe(false)
+  })
+
+  it('leaves underTimeLimit falsy when the level has no time limit', () => {
+    const noLimitLevel: Level = { ...baseLevel, id: 'test-no-limit', timeLimit: undefined }
+    startLevel(noLimitLevel)
+    executeCommand('kubectl create namespace dev')
+    completeLevel()
+    expect(get(playerSave).levels[noLimitLevel.id].underTimeLimit).toBeFalsy()
   })
 })

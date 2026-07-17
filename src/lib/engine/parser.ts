@@ -2,6 +2,12 @@ import type { ParsedCommand } from './resources'
 
 const BOOLEAN_FLAGS = new Set(['i', 't', 'it', 'w', 'watch', 'all-namespaces', 'A'])
 const VERBS_WITH_IMPLICIT_POD = new Set(['run', 'logs'])
+// Real kubectl's `create secret` takes a generator subcommand before the
+// name: `kubectl create secret generic NAME --from-literal=...` (also
+// `tls`/`docker-registry`). Without special-casing it, the generic parsing
+// loop below reads that subcommand token as if it were NAME and pushes the
+// real name into `args`, silently creating the wrong resource.
+const SECRET_TYPE_KEYWORDS = new Set(['generic', 'tls', 'docker-registry'])
 
 export function parseCommand(input: string): ParsedCommand | null {
   const trimmed = input.trim()
@@ -79,6 +85,16 @@ export function parseCommand(input: string): ParsedCommand | null {
   if (VERBS_WITH_IMPLICIT_POD.has(verb) && resource && !name) {
     name = resource
     resource = 'pod'
+  }
+
+  if (
+    verb === 'create' &&
+    (resource === 'secret' || resource === 'secrets') &&
+    name !== undefined &&
+    SECRET_TYPE_KEYWORDS.has(name) &&
+    args.length > 0
+  ) {
+    name = args.shift()
   }
 
   return {

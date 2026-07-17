@@ -591,6 +591,29 @@ function handleGetServices(
   }
 }
 
+function handleDeleteService(
+  state: ClusterState,
+  ns: string,
+  name?: string,
+): CommandResult {
+  if (!name) return { state, output: 'error: NAME is required', error: true }
+
+  if (!state.namespaces[ns].services[name]) {
+    return {
+      state,
+      output: `Error from server (NotFound): services "${name}" not found`,
+      error: true,
+    }
+  }
+
+  const newState = updateNamespace(state, ns, (nsState) => {
+    const { [name]: _removed, ...rest } = nsState.services
+    return { ...nsState, services: rest }
+  })
+
+  return { state: newState, output: `service "${name}" deleted` }
+}
+
 // ---------------------------------------------------------------------------
 // ConfigMap handlers
 // ---------------------------------------------------------------------------
@@ -649,6 +672,29 @@ function handleGetConfigMaps(
     AGE: '0s',
   }))
   return { state, output: formatGetTable(rows, ['NAME', 'DATA', 'AGE']) }
+}
+
+function handleDeleteConfigMap(
+  state: ClusterState,
+  ns: string,
+  name?: string,
+): CommandResult {
+  if (!name) return { state, output: 'error: NAME is required', error: true }
+
+  if (!state.namespaces[ns].configmaps[name]) {
+    return {
+      state,
+      output: `Error from server (NotFound): configmaps "${name}" not found`,
+      error: true,
+    }
+  }
+
+  const newState = updateNamespace(state, ns, (nsState) => {
+    const { [name]: _removed, ...rest } = nsState.configmaps
+    return { ...nsState, configmaps: rest }
+  })
+
+  return { state: newState, output: `configmap "${name}" deleted` }
 }
 
 // ---------------------------------------------------------------------------
@@ -716,6 +762,29 @@ function handleGetSecrets(
     AGE: '0s',
   }))
   return { state, output: formatGetTable(rows, ['NAME', 'TYPE', 'DATA', 'AGE']) }
+}
+
+function handleDeleteSecret(
+  state: ClusterState,
+  ns: string,
+  name?: string,
+): CommandResult {
+  if (!name) return { state, output: 'error: NAME is required', error: true }
+
+  if (!state.namespaces[ns].secrets[name]) {
+    return {
+      state,
+      output: `Error from server (NotFound): secrets "${name}" not found`,
+      error: true,
+    }
+  }
+
+  const newState = updateNamespace(state, ns, (nsState) => {
+    const { [name]: _removed, ...rest } = nsState.secrets
+    return { ...nsState, secrets: rest }
+  })
+
+  return { state: newState, output: `secret "${name}" deleted` }
 }
 
 // ---------------------------------------------------------------------------
@@ -877,6 +946,9 @@ export function applyCommand(
     case 'delete':
       if (resource === 'pods') return handleDeletePod(state, ns, cmd.name)
       if (resource === 'deployments') return handleDeleteDeployment(state, ns, cmd.name)
+      if (resource === 'services') return handleDeleteService(state, ns, cmd.name)
+      if (resource === 'configmaps') return handleDeleteConfigMap(state, ns, cmd.name)
+      if (resource === 'secrets') return handleDeleteSecret(state, ns, cmd.name)
       if (resource === 'ingresses') return handleDeleteIngress(state, ns, cmd.name)
       return {
         state,

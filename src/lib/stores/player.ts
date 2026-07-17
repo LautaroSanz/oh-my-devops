@@ -62,6 +62,7 @@ export function updateLevelProgress(levelId: string, progress: LevelProgress): v
                 : progress.bestCommands
               : existing.bestCommands,
           hintsUsed: Math.min(progress.hintsUsed, existing.hintsUsed),
+          underTimeLimit: Boolean(progress.underTimeLimit || existing.underTimeLimit),
         }
       : progress
 
@@ -159,13 +160,97 @@ export async function saveToFile(): Promise<void> {
   }
 }
 
-function mergeWithDefaults(parsed: Partial<PlayerSave>): PlayerSave {
+// ---------------------------------------------------------------------------
+// Save validation
+//
+// Parsed save data is untrusted input: it may come from a hand-edited file,
+// a corrupted write, or a stale schema from a previous app version. Every
+// field is checked at runtime before it is allowed into the live store —
+// anything with the wrong shape falls back to the default rather than being
+// spread in unchecked (e.g. a `"levels": null` payload would otherwise
+// overwrite the default `{}` and crash the next `Object.entries(progress)`
+// call in level-unlock / achievement checks).
+// ---------------------------------------------------------------------------
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isValidLevelProgress(value: unknown): value is LevelProgress {
+  if (!isPlainObject(value)) return false
+  const { completed, stars, hintsUsed, bestTime, bestCommands, underTimeLimit } = value
+  if (typeof completed !== 'boolean') return false
+  if (typeof stars !== 'number') return false
+  if (typeof hintsUsed !== 'number') return false
+  if (bestTime !== undefined && typeof bestTime !== 'number') return false
+  if (bestCommands !== undefined && typeof bestCommands !== 'number') return false
+  if (underTimeLimit !== undefined && typeof underTimeLimit !== 'boolean') return false
+  return true
+}
+
+function sanitizeLevels(value: unknown): Record<string, LevelProgress> {
+  if (!isPlainObject(value)) return {}
+
+  const result: Record<string, LevelProgress> = {}
+  for (const [id, entry] of Object.entries(value)) {
+    if (isValidLevelProgress(entry)) result[id] = entry
+  }
+  return result
+}
+
+function sanitizeStringArray(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  return value.filter((item): item is string => typeof item === 'string')
+}
+
+function sanitizeStats(value: unknown, fallback: PlayerStats): PlayerStats {
+  const source = isPlainObject(value) ? value : {}
+  const numberOr = (key: keyof PlayerStats): number =>
+    typeof source[key] === 'number' ? (source[key] as number) : fallback[key]
+
   return {
-    ...defaultSave,
-    ...parsed,
-    settings: { ...defaultSave.settings, ...parsed.settings },
-    stats: { ...defaultSave.stats, ...parsed.stats },
-    seenTutorials: parsed.seenTutorials ?? defaultSave.seenTutorials,
+    totalPodsCreated: numberOr('totalPodsCreated'),
+    totalNamespacesUsed: numberOr('totalNamespacesUsed'),
+    maxReplicasScaled: numberOr('maxReplicasScaled'),
+    totalApplyUsed: numberOr('totalApplyUsed'),
+    totalSandboxResources: numberOr('totalSandboxResources'),
+  }
+}
+
+function sanitizeSettings(value: unknown, fallback: PlayerSettings): PlayerSettings {
+  const source = isPlainObject(value) ? value : {}
+
+  return {
+    theme: source.theme === 'dark' || source.theme === 'light' ? source.theme : fallback.theme,
+    fontSize: typeof source.fontSize === 'number' ? source.fontSize : fallback.fontSize,
+    locale: source.locale === 'en' || source.locale === 'es' ? source.locale : fallback.locale,
+    learningMode:
+      typeof source.learningMode === 'boolean' ? source.learningMode : fallback.learningMode,
+    clusterView:
+      source.clusterView === 'formal' || source.clusterView === 'sketch'
+        ? source.clusterView
+        : fallback.clusterView,
+  }
+}
+
+export function mergeWithDefaults(parsed: unknown): PlayerSave {
+  const source = isPlainObject(parsed) ? parsed : {}
+
+  return {
+    levels: sanitizeLevels(source.levels),
+    achievements: sanitizeStringArray(source.achievements),
+    totalScore:
+      typeof source.totalScore === 'number' && Number.isFinite(source.totalScore)
+        ? source.totalScore
+        : defaultSave.totalScore,
+    stats: sanitizeStats(source.stats, defaultSave.stats),
+    settings: sanitizeSettings(source.settings, defaultSave.settings),
+    hasSeenOnboarding:
+      typeof source.hasSeenOnboarding === 'boolean'
+        ? source.hasSeenOnboarding
+        : defaultSave.hasSeenOnboarding,
+    seenConcepts: sanitizeStringArray(source.seenConcepts),
+    seenTutorials: sanitizeStringArray(source.seenTutorials),
   }
 }
 

@@ -40,4 +40,11 @@ export interface LevelProgress {
   bestTime?: number
   bestCommands?: number
   hintsUsed: number
+  /**
+   * True once this level has been completed at least once within its
+   * `timeLimit`. Always `undefined`/`false` for levels with no `timeLimit`.
+   * Distinct from `bestTime`, which is recorded for every completion
+   * regardless of any time limit.
+   */
+  underTimeLimit?: boolean
 }

@@ -48,7 +48,7 @@ const ACHIEVEMENTS: Achievement[] = [
     title: 'Speed Runner',
     description: 'Complete 10 levels under time limit',
     check: (progress) =>
-      Object.values(progress).filter((p) => p.completed && p.bestTime !== undefined).length >= 10,
+      Object.values(progress).filter((p) => p.completed && p.underTimeLimit).length >= 10,
   },
   {
     id: 'no-hints-needed',

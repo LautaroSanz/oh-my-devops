@@ -151,6 +151,8 @@ export function completeLevel(): { score: number; stars: number } | null {
 
   const timeSeconds = Math.floor((Date.now() - $g.startTime) / 1000)
   const result = calculateScore($g.currentLevel, $g.hintsUsed, $g.commandCount, timeSeconds)
+  const { timeLimit } = $g.currentLevel
+  const underTimeLimit = timeLimit !== undefined && timeSeconds <= timeLimit
 
   updateLevelProgress($g.currentLevel.id, {
     completed: true,
@@ -158,6 +160,7 @@ export function completeLevel(): { score: number; stars: number } | null {
     bestTime: timeSeconds,
     bestCommands: $g.commandCount,
     hintsUsed: $g.hintsUsed,
+    underTimeLimit,
   })
 
   saveToFile()
