@@ -1,4 +1,5 @@
 import { registerLevel } from '../lib/game/levelManager'
+import { validateLevel } from '../lib/game/levelValidation'
 import type { Level } from '../lib/game/objectives'
 
 import basics01 from './basics-01.json'
@@ -6,15 +7,21 @@ import basics02 from './basics-02.json'
 import basics03 from './basics-03.json'
 import basics04 from './basics-04.json'
 
-const ALL_LEVELS: Level[] = [
-  basics01 as unknown as Level,
-  basics02 as unknown as Level,
-  basics03 as unknown as Level,
-  basics04 as unknown as Level,
+interface LevelSource {
+  data: unknown
+  source: string
+}
+
+const ALL_LEVEL_SOURCES: LevelSource[] = [
+  { data: basics01, source: 'basics-01.json' },
+  { data: basics02, source: 'basics-02.json' },
+  { data: basics03, source: 'basics-03.json' },
+  { data: basics04, source: 'basics-04.json' },
 ]
 
 export function registerAllLevels(): void {
-  for (const level of ALL_LEVELS) {
+  for (const { data, source } of ALL_LEVEL_SOURCES) {
+    const level: Level = validateLevel(data, source)
     registerLevel(level)
   }
 }
