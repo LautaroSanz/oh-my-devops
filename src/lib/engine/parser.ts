@@ -97,6 +97,11 @@ export function parseCommand(input: string): ParsedCommand | null {
     name = args.shift()
   }
 
+  if (verb === 'set' && resource === 'resources' && name !== undefined && args.length > 0) {
+    resource = name
+    name = args.shift()
+  }
+
   return {
     verb,
     resource: resource ?? '',

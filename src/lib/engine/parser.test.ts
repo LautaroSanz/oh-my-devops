@@ -113,4 +113,14 @@ describe('parseCommand', () => {
     const cmd = parseCommand('kubectl create secret my-secret --from-literal=password=s3cr3t')
     expect(cmd?.name).toBe('my-secret')
   })
+
+  it('parses "kubectl set resources deployment NAME", treating "resources" as a subcommand rather than the resource type', () => {
+    const cmd = parseCommand(
+      'kubectl set resources deployment web --requests=cpu=100m,memory=128Mi --limits=cpu=200m,memory=256Mi',
+    )
+    expect(cmd).toEqual({
+      verb: 'set', resource: 'deployment', name: 'web',
+      flags: { requests: 'cpu=100m,memory=128Mi', limits: 'cpu=200m,memory=256Mi' }, args: [],
+    })
+  })
 })

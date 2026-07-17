@@ -29,6 +29,10 @@ function nextPodSuffix(): string {
   return suffixCounter.toString(36).padStart(5, '0').slice(-5)
 }
 
+export function resolveNs(state: ClusterState, flags: Record<string, string>): string {
+  return flags['n'] ?? flags['namespace'] ?? state.currentNamespace
+}
+
 export function reconcilePods(
   state: ClusterState,
   ns: string,

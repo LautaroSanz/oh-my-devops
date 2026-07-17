@@ -20,7 +20,7 @@ import {
   formatDescribeSecret,
   formatDescribeIngress,
 } from './formatter'
-import { updateNamespace, reconcilePods } from './stateHelpers'
+import { updateNamespace, reconcilePods, resolveNs } from './stateHelpers'
 import { handleCreateIngress, handleGetIngresses, handleDeleteIngress } from './ingress'
 import { handleApply } from './applyManifests'
 
@@ -94,10 +94,6 @@ const RESOURCE_ALIASES: Record<string, string> = {
 
 function normalizeResource(resource: string): string | undefined {
   return RESOURCE_ALIASES[resource.toLowerCase()]
-}
-
-function resolveNs(state: ClusterState, flags: Record<string, string>): string {
-  return flags['n'] ?? flags['namespace'] ?? state.currentNamespace
 }
 
 // ---------------------------------------------------------------------------
