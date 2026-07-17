@@ -37,6 +37,14 @@ function createEmptyNamespace(): NamespaceState {
     configmaps: {},
     secrets: {},
     ingresses: {},
+    jobs: {},
+    cronjobs: {},
+    daemonsets: {},
+    statefulsets: {},
+    hpas: {},
+    roles: {},
+    rolebindings: {},
+    networkpolicies: {},
   }
 }
 

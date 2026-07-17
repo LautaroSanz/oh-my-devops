@@ -12,6 +12,16 @@ export type PodStatus =
 
 export type ServiceType = 'ClusterIP' | 'NodePort' | 'LoadBalancer'
 
+export interface ResourceRequirements {
+  requests?: { cpu?: string; memory?: string }
+  limits?: { cpu?: string; memory?: string }
+}
+
+export interface ProbeSpec {
+  path?: string
+  initialDelaySeconds?: number
+}
+
 export interface Pod {
   name: string
   namespace: string
@@ -22,6 +32,8 @@ export interface Pod {
   ready: boolean
   createdAt: number
   logs?: string[]
+  resources?: ResourceRequirements
+  probes?: { liveness?: ProbeSpec; readiness?: ProbeSpec }
 }
 
 export interface ReplicaSet {
@@ -41,6 +53,8 @@ export interface Deployment {
   selector: Record<string, string>
   labels: Record<string, string>
   strategy: 'RollingUpdate' | 'Recreate'
+  resources?: ResourceRequirements
+  probes?: { liveness?: ProbeSpec; readiness?: ProbeSpec }
 }
 
 export interface Service {
@@ -77,6 +91,73 @@ export interface Ingress {
   rules: IngressRule[]
 }
 
+export interface Job {
+  name: string
+  namespace: string
+  image: string
+  command?: string[]
+  status: 'Running' | 'Complete' | 'Failed'
+  completions: number
+  labels: Record<string, string>
+}
+
+export interface CronJob {
+  name: string
+  namespace: string
+  image: string
+  schedule: string
+  command?: string[]
+  labels: Record<string, string>
+}
+
+export interface DaemonSet {
+  name: string
+  namespace: string
+  image: string
+  selector: Record<string, string>
+  labels: Record<string, string>
+}
+
+export interface StatefulSet {
+  name: string
+  namespace: string
+  image: string
+  replicas: number
+  selector: Record<string, string>
+  labels: Record<string, string>
+  serviceName: string
+}
+
+export interface HorizontalPodAutoscaler {
+  name: string
+  namespace: string
+  targetName: string
+  minReplicas: number
+  maxReplicas: number
+  targetCPUPercent: number
+}
+
+export interface Role {
+  name: string
+  namespace: string
+  rules: { resources: string[]; verbs: string[] }[]
+}
+
+export interface RoleBinding {
+  name: string
+  namespace: string
+  roleName: string
+  subject: string
+}
+
+export interface NetworkPolicy {
+  name: string
+  namespace: string
+  podSelector: Record<string, string>
+  policyTypes: ('Ingress' | 'Egress')[]
+  allowFrom?: Record<string, string>[]
+}
+
 export interface NamespaceState {
   pods: Record<string, Pod>
   deployments: Record<string, Deployment>
@@ -85,6 +166,14 @@ export interface NamespaceState {
   configmaps: Record<string, ConfigMap>
   secrets: Record<string, Secret>
   ingresses: Record<string, Ingress>
+  jobs: Record<string, Job>
+  cronjobs: Record<string, CronJob>
+  daemonsets: Record<string, DaemonSet>
+  statefulsets: Record<string, StatefulSet>
+  hpas: Record<string, HorizontalPodAutoscaler>
+  roles: Record<string, Role>
+  rolebindings: Record<string, RoleBinding>
+  networkpolicies: Record<string, NetworkPolicy>
 }
 
 export interface ClusterState {
