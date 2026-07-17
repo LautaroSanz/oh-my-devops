@@ -11,5 +11,6 @@
   "objectives": [
     { "description": "Resolvé el host 'web' con dig", "check": { "type": "commandRan", "verb": "dig", "host": "web" } }
   ],
-  "hints": ["Probá net dig web"]
+  "hints": ["Probá net dig web"],
+  "maxCommands": 1
 }

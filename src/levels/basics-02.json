@@ -11,5 +11,6 @@
   "objectives": [
     { "description": "Lográ un ping exitoso a 'web'", "check": { "type": "commandRan", "verb": "ping", "host": "web" } }
   ],
-  "hints": ["Probá net ping web (te va a bloquear el firewall)", "Abrí el puerto con net fw allow 80", "Reintentá net ping web"]
+  "hints": ["Probá net ping web (te va a bloquear el firewall)", "Abrí el puerto con net fw allow 80", "Reintentá net ping web"],
+  "maxCommands": 3
 }
