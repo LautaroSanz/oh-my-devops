@@ -1,6 +1,33 @@
 <script lang="ts">
   import Terminal from '../components/Terminal.svelte'
-  import { gameState, isLevelComplete, setScreen } from '../lib/stores/game'
+  import { gameState, isLevelComplete, setScreen, revealHint, completeLevel } from '../lib/stores/game'
+
+  let revealedHints: string[] = $state([])
+  let result: { score: number; stars: number } | null = $state(null)
+  let lastLevelId: string | null = null
+
+  $effect(() => {
+    const level = $gameState.currentLevel
+    if (!level || level.id === lastLevelId) return
+    lastLevelId = level.id
+    revealedHints = []
+    result = null
+  })
+
+  $effect(() => {
+    if ($isLevelComplete) {
+      const res = completeLevel()
+      if (res) result = res
+    }
+  })
+
+  function onRevealHint() {
+    const hint = revealHint()
+    if (hint) revealedHints = [...revealedHints, hint]
+  }
+
+  const totalHints = $derived($gameState.currentLevel?.hints.length ?? 0)
+  const allHintsRevealed = $derived(revealedHints.length >= totalHints)
 </script>
 
 <div class="game-layout">
@@ -19,17 +46,28 @@
         </li>
       {/each}
     </ul>
-    {#if $isLevelComplete}
-      <p class="complete">¡Nivel completo!</p>
+
+    {#if result}
+      <p class="complete">
+        ¡Nivel completo! {'⭐'.repeat(result.stars)}{'☆'.repeat(3 - result.stars)} · {result.score} pts
+      </p>
     {/if}
-    <details class="hints">
-      <summary>Ver pistas</summary>
-      <ul>
-        {#each $gameState.currentLevel?.hints ?? [] as hint}
-          <li>{hint}</li>
-        {/each}
-      </ul>
-    </details>
+
+    <div class="hints">
+      <div class="hints-header">
+        <span>Pistas ({revealedHints.length}/{totalHints})</span>
+        <button onclick={onRevealHint} disabled={allHintsRevealed || totalHints === 0}>
+          Ver otra pista
+        </button>
+      </div>
+      {#if revealedHints.length > 0}
+        <ul class="hints-list">
+          {#each revealedHints as hint}
+            <li>{hint}</li>
+          {/each}
+        </ul>
+      {/if}
+    </div>
   </div>
 
   <div class="terminal-area">
@@ -87,7 +125,39 @@
 
   .complete { color: var(--green); font-weight: bold; margin-top: 16px; }
 
-  .hints { margin-top: 16px; color: var(--text-muted); }
+  .hints { margin-top: 16px; }
+
+  .hints-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--text-muted);
+  }
+
+  .hints-header button {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    padding: 4px 10px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+
+  .hints-header button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  .hints-list {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    color: var(--yellow);
+    font-size: 13px;
+  }
 
   .terminal-area {
     height: 250px;
