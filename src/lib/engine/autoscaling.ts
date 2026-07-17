@@ -1,0 +1,36 @@
+import type { ClusterState, ParsedCommand, CommandResult, HorizontalPodAutoscaler } from './resources'
+import { updateNamespace } from './stateHelpers'
+
+export function handleAutoscale(state: ClusterState, ns: string, cmd: ParsedCommand): CommandResult {
+  const name = cmd.name
+  if (!name) return { state, output: 'error: NAME is required', error: true }
+
+  const deploy = state.namespaces[ns].deployments[name]
+  if (!deploy) {
+    return { state, output: `Error from server (NotFound): deployments.apps "${name}" not found`, error: true }
+  }
+
+  const minReplicas = parseInt(cmd.flags['min'] ?? '', 10)
+  const maxReplicas = parseInt(cmd.flags['max'] ?? '', 10)
+  const targetCPUPercent = parseInt(cmd.flags['cpu-percent'] ?? '', 10)
+
+  if (isNaN(minReplicas) || isNaN(maxReplicas) || isNaN(targetCPUPercent)) {
+    return { state, output: 'error: --min, --max, and --cpu-percent are required and must be integers', error: true }
+  }
+
+  const hpa: HorizontalPodAutoscaler = {
+    name,
+    namespace: ns,
+    targetName: name,
+    minReplicas,
+    maxReplicas,
+    targetCPUPercent,
+  }
+
+  const newState = updateNamespace(state, ns, (nsState) => ({
+    ...nsState,
+    hpas: { ...nsState.hpas, [name]: hpa },
+  }))
+
+  return { state: newState, output: `horizontalpodautoscaler.autoscaling/${name} autoscaled` }
+}

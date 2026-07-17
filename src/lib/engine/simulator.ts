@@ -26,6 +26,7 @@ import { handleCreateIngress, handleGetIngresses, handleDeleteIngress } from './
 import { handleApply } from './applyManifests'
 import { handleGenericGet, handleGenericDelete } from './genericResource'
 import { handleCreateJob, handleCreateCronJob } from './jobs'
+import { handleAutoscale } from './autoscaling'
 
 // ---------------------------------------------------------------------------
 // Namespace factory
@@ -1004,6 +1005,9 @@ export function applyCommand(
 
     case 'expose':
       return handleExpose(state, ns, cmd)
+
+    case 'autoscale':
+      return handleAutoscale(state, ns, cmd)
 
     case 'describe':
       return handleDescribe(state, ns, resource, cmd.name)

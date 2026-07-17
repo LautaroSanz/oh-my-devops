@@ -90,3 +90,35 @@ describe('applyCommand — jobs and cronjobs', () => {
     expect(result.output).toContain('cleanup-job')
   })
 })
+
+describe('applyCommand — autoscale', () => {
+  function withDeployment(name: string) {
+    let state = createClusterState()
+    state = run(state, `kubectl create deployment ${name} --image=api:1.0 --replicas=2`).state
+    return state
+  }
+
+  it('creates an HPA targeting an existing deployment', () => {
+    const state = withDeployment('api')
+    const result = run(state, 'kubectl autoscale deployment api --min=2 --max=6 --cpu-percent=75')
+    expect(result.error).toBeFalsy()
+    const hpa = result.state.namespaces['default'].hpas['api']
+    expect(hpa).toEqual({
+      name: 'api', namespace: 'default', targetName: 'api',
+      minReplicas: 2, maxReplicas: 6, targetCPUPercent: 75,
+    })
+  })
+
+  it('rejects autoscaling a deployment that does not exist', () => {
+    const state = createClusterState()
+    const result = run(state, 'kubectl autoscale deployment ghost --min=1 --max=3 --cpu-percent=50')
+    expect(result.error).toBe(true)
+    expect(result.output).toContain('NotFound')
+  })
+
+  it('rejects a malformed --min/--max/--cpu-percent', () => {
+    const state = withDeployment('api')
+    const result = run(state, 'kubectl autoscale deployment api --min=oops --max=6 --cpu-percent=75')
+    expect(result.error).toBe(true)
+  })
+})
