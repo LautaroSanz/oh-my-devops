@@ -1,0 +1,26 @@
+{
+  "id": "challenges-02",
+  "title": "Baja y alta",
+  "description": "El release 'cache' ya no se usa: desinstalalo. Poco después, otro equipo lo vuelve a necesitar: instalalo de nuevo desde cero.",
+  "category": "challenges",
+  "initialState": {
+    "releases": {
+      "cache": {
+        "name": "cache",
+        "status": "deployed",
+        "revisions": [
+          { "number": 1, "chart": "redis-6.0.0", "values": { "version": "6.0.0" }, "status": "superseded" },
+          { "number": 2, "chart": "redis-6.2.0", "values": { "version": "6.2.0" }, "status": "deployed" }
+        ]
+      }
+    },
+    "availableCharts": { "redis": ["6.2.0", "7.0.0"] }
+  },
+  "objectives": [
+    { "description": "'cache' fue desinstalado en algún momento", "check": { "type": "commandRan", "verb": "uninstall", "name": "cache" } },
+    { "description": "'cache' vuelve a estar deployed", "check": { "type": "releaseStatus", "name": "cache", "status": "deployed" } },
+    { "description": "La reinstalación arranca limpia en la revisión 1", "check": { "type": "releaseRevision", "name": "cache", "revision": 1 } }
+  ],
+  "hints": ["helm uninstall cache", "helm install cache redis"],
+  "maxCommands": 3
+}

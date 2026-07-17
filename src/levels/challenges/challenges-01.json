@@ -1,0 +1,26 @@
+{
+  "id": "challenges-01",
+  "title": "Rollback profundo",
+  "description": "El release 'api' pasó por dos actualizaciones y la última introdujo un bug grave. Volvé a la configuración original (revisión 1), no a la anterior.",
+  "category": "challenges",
+  "initialState": {
+    "releases": {
+      "api": {
+        "name": "api",
+        "status": "deployed",
+        "revisions": [
+          { "number": 1, "chart": "nginx-1.0.0", "values": { "version": "1.0.0" }, "status": "superseded" },
+          { "number": 2, "chart": "nginx-1.1.0", "values": { "version": "1.1.0" }, "status": "superseded" },
+          { "number": 3, "chart": "nginx-1.2.0", "values": { "version": "1.2.0" }, "status": "deployed" }
+        ]
+      }
+    },
+    "availableCharts": { "nginx": ["1.0.0", "1.1.0", "1.2.0"] }
+  },
+  "objectives": [
+    { "description": "Se ejecutó un rollback sobre 'api'", "check": { "type": "commandRan", "verb": "rollback", "name": "api" } },
+    { "description": "'api' queda en la revisión 4 (nueva revisión que copia la config de la revisión 1)", "check": { "type": "releaseRevision", "name": "api", "revision": 4 } }
+  ],
+  "hints": ["Mirá el historial con helm history api", "Probá helm rollback api 1"],
+  "maxCommands": 2
+}

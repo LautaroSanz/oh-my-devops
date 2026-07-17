@@ -1,0 +1,24 @@
+{
+  "id": "challenges-04",
+  "title": "Simulacro completo",
+  "description": "Practicá el ciclo de vida completo de un release: instalá 'billing' desde cero, dispará una actualización, hacé un rollback cuando aparece un bug, y confirmá todo revisando el historial.",
+  "category": "challenges",
+  "initialState": {
+    "releases": {},
+    "availableCharts": { "python-app": ["1.0.0", "1.1.0"] }
+  },
+  "objectives": [
+    { "description": "'billing' fue instalado", "check": { "type": "commandRan", "verb": "install", "name": "billing" } },
+    { "description": "'billing' fue actualizado", "check": { "type": "commandRan", "verb": "upgrade", "name": "billing" } },
+    { "description": "Se aplicó un rollback sobre 'billing'", "check": { "type": "commandRan", "verb": "rollback", "name": "billing" } },
+    { "description": "Revisaste el historial de 'billing'", "check": { "type": "commandRan", "verb": "history", "name": "billing" } },
+    { "description": "'billing' queda deployed en la revisión 3", "check": { "type": "releaseRevision", "name": "billing", "revision": 3 } }
+  ],
+  "hints": [
+    "helm install billing python-app",
+    "helm upgrade billing python-app",
+    "helm rollback billing 1",
+    "helm history billing"
+  ],
+  "maxCommands": 5
+}

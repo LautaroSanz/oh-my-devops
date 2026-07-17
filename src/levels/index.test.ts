@@ -12,11 +12,20 @@ const SOLUTIONS: Record<string, string[]> = {
   'basics-02': ['helm upgrade web nginx'],
   'basics-03': ['helm rollback web 1'],
   'basics-04': ['helm uninstall web'],
+  'challenges-01': ['helm rollback api 1'],
+  'challenges-02': ['helm uninstall cache', 'helm install cache redis'],
+  'challenges-03': ['helm upgrade web nginx', 'helm uninstall legacy'],
+  'challenges-04': [
+    'helm install billing python-app',
+    'helm upgrade billing python-app',
+    'helm rollback billing 1',
+    'helm history billing',
+  ],
 }
 
 describe('level content', () => {
-  it('registers exactly 4 levels', () => {
-    expect(getAllLevels().length).toBe(4)
+  it('registers exactly 8 levels', () => {
+    expect(getAllLevels().length).toBe(8)
   })
 
   it('every registered level has a scripted solution to verify against', () => {
@@ -42,4 +51,11 @@ describe('level content', () => {
       expect(results.every(Boolean)).toBe(true)
     })
   }
+
+  it('has exactly 4 basics levels and 4 challenges levels', () => {
+    const basics = getAllLevels().filter((l) => l.category === 'basics')
+    const challenges = getAllLevels().filter((l) => l.category === 'challenges')
+    expect(basics.length).toBe(4)
+    expect(challenges.length).toBe(4)
+  })
 })
