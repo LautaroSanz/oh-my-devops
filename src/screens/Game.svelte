@@ -1,6 +1,33 @@
 <script lang="ts">
   import Terminal from '../components/Terminal.svelte'
-  import { gameState, isLevelComplete, setScreen } from '../lib/stores/game'
+  import { gameState, isLevelComplete, setScreen, revealHint, completeLevel } from '../lib/stores/game'
+
+  let revealedHints: string[] = $state([])
+  let result: { score: number; stars: number } | null = $state(null)
+  let lastLevelId: string | null = null
+
+  $effect(() => {
+    const level = $gameState.currentLevel
+    if (!level || level.id === lastLevelId) return
+    lastLevelId = level.id
+    revealedHints = []
+    result = null
+  })
+
+  $effect(() => {
+    if ($isLevelComplete && !result) {
+      result = completeLevel()
+    }
+  })
+
+  const allHintsRevealed = $derived(
+    $gameState.currentLevel !== null && $gameState.hintsRevealed >= $gameState.currentLevel.hints.length,
+  )
+
+  function onRevealHint(): void {
+    const hint = revealHint()
+    if (hint) revealedHints = [...revealedHints, hint]
+  }
 </script>
 
 <div class="game-layout">
@@ -19,17 +46,21 @@
         </li>
       {/each}
     </ul>
-    {#if $isLevelComplete}
-      <p class="complete">¡Nivel completo!</p>
+
+    {#if result}
+      <p class="complete">¡Nivel completo! {'⭐'.repeat(result.stars)} — {result.score} puntos</p>
     {/if}
-    <details class="hints">
-      <summary>Ver pistas</summary>
-      <ul>
-        {#each $gameState.currentLevel?.hints ?? [] as hint}
-          <li>{hint}</li>
-        {/each}
-      </ul>
-    </details>
+
+    <div class="hints">
+      {#each revealedHints as hint}
+        <div class="hint">💡 {hint}</div>
+      {/each}
+      {#if !allHintsRevealed && ($gameState.currentLevel?.hints.length ?? 0) > 0}
+        <button class="hint-btn" onclick={onRevealHint}>
+          💡 Pista ({$gameState.hintsRevealed + 1}/{$gameState.currentLevel?.hints.length ?? 0})
+        </button>
+      {/if}
+    </div>
   </div>
 
   <div class="terminal-area">
@@ -87,7 +118,30 @@
 
   .complete { color: var(--green); font-weight: bold; margin-top: 16px; }
 
-  .hints { margin-top: 16px; color: var(--text-muted); }
+  .hints {
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .hint {
+    color: var(--yellow);
+    font-size: 14px;
+  }
+
+  .hint-btn {
+    align-self: flex-start;
+    background: var(--bg-overlay);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 12px;
+    color: var(--text);
+    cursor: pointer;
+    font-size: 13px;
+  }
+
+  .hint-btn:hover { border-color: var(--yellow); }
 
   .terminal-area {
     height: 250px;
