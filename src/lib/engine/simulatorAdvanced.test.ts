@@ -122,3 +122,38 @@ describe('applyCommand — autoscale', () => {
     expect(result.error).toBe(true)
   })
 })
+
+describe('applyCommand — set resources', () => {
+  function withDeployment(name: string) {
+    let state = createClusterState()
+    state = run(state, `kubectl create deployment ${name} --image=nginx:latest`).state
+    return state
+  }
+
+  it('sets requests and limits on an existing deployment', () => {
+    const state = withDeployment('web')
+    const result = run(
+      state,
+      'kubectl set resources deployment web --requests=cpu=100m,memory=128Mi --limits=cpu=200m,memory=256Mi',
+    )
+    expect(result.error).toBeFalsy()
+    expect(result.output).toBe('deployment.apps/web resource requirements updated')
+    expect(result.state.namespaces['default'].deployments['web'].resources).toEqual({
+      requests: { cpu: '100m', memory: '128Mi' },
+      limits: { cpu: '200m', memory: '256Mi' },
+    })
+  })
+
+  it('rejects set resources on a deployment that does not exist', () => {
+    const state = createClusterState()
+    const result = run(state, 'kubectl set resources deployment ghost --requests=cpu=100m,memory=128Mi')
+    expect(result.error).toBe(true)
+    expect(result.output).toContain('NotFound')
+  })
+
+  it('rejects set resources with neither --requests nor --limits', () => {
+    const state = withDeployment('web')
+    const result = run(state, 'kubectl set resources deployment web')
+    expect(result.error).toBe(true)
+  })
+})

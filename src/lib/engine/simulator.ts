@@ -577,6 +577,63 @@ function handleExpose(
   return { state: newState, output: `service/${name} exposed` }
 }
 
+function parseResourceSpec(flagValue: string): { cpu?: string; memory?: string } {
+  const result: { cpu?: string; memory?: string } = {}
+  for (const pair of flagValue.split(',')) {
+    const eqIdx = pair.indexOf('=')
+    if (eqIdx === -1) continue
+    const key = pair.slice(0, eqIdx)
+    const value = pair.slice(eqIdx + 1)
+    if (key === 'cpu' || key === 'memory') result[key] = value
+  }
+  return result
+}
+
+function handleSetResources(
+  state: ClusterState,
+  ns: string,
+  cmd: ParsedCommand,
+): CommandResult {
+  const resource = normalizeResource(cmd.resource ?? '')
+  if (resource !== 'deployments') {
+    return {
+      state,
+      output: `error: set resources is not supported for ${cmd.resource}`,
+      error: true,
+    }
+  }
+
+  const name = cmd.name
+  if (!name) return { state, output: 'error: NAME is required', error: true }
+
+  const deploy = state.namespaces[ns].deployments[name]
+  if (!deploy) {
+    return {
+      state,
+      output: `Error from server (NotFound): deployments.apps "${name}" not found`,
+      error: true,
+    }
+  }
+
+  const requestsFlag = cmd.flags['requests']
+  const limitsFlag = cmd.flags['limits']
+  if (!requestsFlag && !limitsFlag) {
+    return { state, output: 'error: --requests or --limits is required', error: true }
+  }
+
+  const resources = {
+    ...(requestsFlag ? { requests: parseResourceSpec(requestsFlag) } : {}),
+    ...(limitsFlag ? { limits: parseResourceSpec(limitsFlag) } : {}),
+  }
+
+  const newState = updateNamespace(state, ns, (nsState) => ({
+    ...nsState,
+    deployments: { ...nsState.deployments, [name]: { ...deploy, resources } },
+  }))
+
+  return { state: newState, output: `deployment.apps/${name} resource requirements updated` }
+}
+
 function handleGetServices(
   state: ClusterState,
   ns: string,
@@ -1008,6 +1065,9 @@ export function applyCommand(
 
     case 'autoscale':
       return handleAutoscale(state, ns, cmd)
+
+    case 'set':
+      return handleSetResources(state, ns, cmd)
 
     case 'describe':
       return handleDescribe(state, ns, resource, cmd.name)
