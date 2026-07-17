@@ -4,15 +4,26 @@ import type { CommandResult, ParsedCommand } from '../engine/monitoring'
 import { parseCommand } from '../engine/parser'
 import { applyCommand } from '../engine/simulator'
 import { checkAllObjectives } from '../game/levelManager'
+import { calculateScore } from '../game/scoring'
 import { monitoringState, resetMonitoringState } from './monitoring'
+import {
+  updateLevelProgress,
+  incrementAlertsCreated,
+  incrementAlertsAcked,
+  incrementMetricsChecked,
+} from './player'
 
-export type GameScreen = 'select' | 'game'
+export type GameScreen = 'select' | 'game' | 'onboarding'
 
 interface GameState {
   screen: GameScreen
   currentLevel: Level | null
   ranCommands: ParsedCommand[]
   objectiveResults: boolean[]
+  commandCount: number
+  hintsUsed: number
+  hintsRevealed: number
+  completed: boolean
 }
 
 const initialGameState: GameState = {
@@ -20,6 +31,10 @@ const initialGameState: GameState = {
   currentLevel: null,
   ranCommands: [],
   objectiveResults: [],
+  commandCount: 0,
+  hintsUsed: 0,
+  hintsRevealed: 0,
+  completed: false,
 }
 
 export const gameState = writable<GameState>(initialGameState)
@@ -39,6 +54,12 @@ export function startLevel(level: Level): void {
   })
 }
 
+function trackStatForCommand(cmd: ParsedCommand): void {
+  if (cmd.verb === 'metrics') incrementMetricsChecked()
+  if (cmd.verb === 'alertCreate') incrementAlertsCreated()
+  if (cmd.verb === 'ack') incrementAlertsAcked()
+}
+
 export function executeCommand(input: string): CommandResult | null {
   const trimmed = input.trim()
   if (trimmed === 'clear') {
@@ -52,13 +73,52 @@ export function executeCommand(input: string): CommandResult | null {
   const result = applyCommand(state, cmd)
   monitoringState.set(result.state)
 
+  if (!result.error) trackStatForCommand(cmd)
+
   gameState.update((g) => {
     const ranCommands = result.error ? g.ranCommands : [...g.ranCommands, cmd]
     const objectiveResults = g.currentLevel
       ? checkAllObjectives(g.currentLevel, result.state, ranCommands)
       : g.objectiveResults
 
-    return { ...g, ranCommands, objectiveResults }
+    return {
+      ...g,
+      ranCommands,
+      commandCount: g.commandCount + 1,
+      objectiveResults,
+      completed: objectiveResults.every(Boolean),
+    }
+  })
+
+  return result
+}
+
+export function revealHint(): string | null {
+  const $g = get(gameState)
+  if (!$g.currentLevel) return null
+  if ($g.hintsRevealed >= $g.currentLevel.hints.length) return null
+
+  const hint = $g.currentLevel.hints[$g.hintsRevealed]
+  gameState.update((g) => ({
+    ...g,
+    hintsRevealed: g.hintsRevealed + 1,
+    hintsUsed: g.hintsUsed + 1,
+  }))
+
+  return hint
+}
+
+export function completeLevel(): { score: number; stars: number } | null {
+  const $g = get(gameState)
+  if (!$g.currentLevel || !$g.completed) return null
+
+  const result = calculateScore($g.currentLevel, $g.hintsUsed, $g.commandCount)
+
+  updateLevelProgress($g.currentLevel.id, {
+    completed: true,
+    stars: result.stars,
+    bestCommands: $g.commandCount,
+    hintsUsed: $g.hintsUsed,
   })
 
   return result
