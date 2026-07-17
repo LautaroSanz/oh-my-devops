@@ -18,7 +18,7 @@ import type { Level } from './objectives'
 // doesn't support deleting) can ship with a fully green test suite.
 // ---------------------------------------------------------------------------
 
-const EXPECTED_LEVEL_COUNT = 30
+const EXPECTED_LEVEL_COUNT = 40
 
 /**
  * Hints mix plain-English guidance ("Use kubectl scale to change the number

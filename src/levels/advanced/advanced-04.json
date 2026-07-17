@@ -1,0 +1,27 @@
+{
+  "id": "advanced-04",
+  "title": "Stable Identity",
+  "description": "A StatefulSet gives pods stable, unique identities — needed for databases and anything that can't be interchangeable. Apply the provided manifest to deploy the 'db' StatefulSet.",
+  "category": "advanced",
+  "difficulty": 2,
+  "initialState": {
+    "namespaces": {
+      "default": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {}, "jobs": {}, "cronjobs": {}, "daemonsets": {}, "statefulsets": {}, "hpas": {}, "roles": {}, "rolebindings": {}, "networkpolicies": {} },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {}, "jobs": {}, "cronjobs": {}, "daemonsets": {}, "statefulsets": {}, "hpas": {}, "roles": {}, "rolebindings": {}, "networkpolicies": {} }
+    },
+    "currentNamespace": "default",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "StatefulSet 'db' exists in default namespace", "check": { "type": "resourceExists", "namespace": "default", "resource": "statefulsets", "name": "db" } }
+  ],
+  "hints": [
+    "kubectl apply -f statefulset.yaml"
+  ],
+  "maxCommands": 2,
+  "unlocks": ["advanced-05"],
+  "concepts": ["statefulsets", "stable network identity", "kubectl apply -f"],
+  "manifests": {
+    "statefulset.yaml": "apiVersion: apps/v1\nkind: StatefulSet\nmetadata:\n  name: db\n  labels:\n    app: db\nspec:\n  serviceName: db\n  replicas: 3\n  selector:\n    matchLabels:\n      app: db\n  template:\n    metadata:\n      labels:\n        app: db\n    spec:\n      containers:\n      - name: db\n        image: postgres:16\n"
+  }
+}

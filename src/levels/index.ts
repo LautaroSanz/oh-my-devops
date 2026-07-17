@@ -36,6 +36,17 @@ import challenges04 from './challenges/challenges-04.json'
 import challenges05 from './challenges/challenges-05.json'
 import challenges06 from './challenges/challenges-06.json'
 
+import advanced01 from './advanced/advanced-01.json'
+import advanced02 from './advanced/advanced-02.json'
+import advanced03 from './advanced/advanced-03.json'
+import advanced04 from './advanced/advanced-04.json'
+import advanced05 from './advanced/advanced-05.json'
+import advanced06 from './advanced/advanced-06.json'
+import advanced07 from './advanced/advanced-07.json'
+import advanced08 from './advanced/advanced-08.json'
+import advanced09 from './advanced/advanced-09.json'
+import advanced10 from './advanced/advanced-10.json'
+
 const ALL_LEVELS: Level[] = [
   basics01 as unknown as Level,
   basics02 as unknown as Level,
@@ -67,6 +78,16 @@ const ALL_LEVELS: Level[] = [
   challenges04 as unknown as Level,
   challenges05 as unknown as Level,
   challenges06 as unknown as Level,
+  advanced01 as unknown as Level,
+  advanced02 as unknown as Level,
+  advanced03 as unknown as Level,
+  advanced04 as unknown as Level,
+  advanced05 as unknown as Level,
+  advanced06 as unknown as Level,
+  advanced07 as unknown as Level,
+  advanced08 as unknown as Level,
+  advanced09 as unknown as Level,
+  advanced10 as unknown as Level,
 ]
 
 export function registerAllLevels(): void {

@@ -1,0 +1,30 @@
+{
+  "id": "advanced-09",
+  "title": "Default Deny",
+  "description": "By default, all pods accept traffic from anywhere. Apply a default-deny NetworkPolicy, then a second policy that allows traffic to 'backend'-labeled pods only from 'frontend'-labeled pods.",
+  "category": "advanced",
+  "difficulty": 3,
+  "initialState": {
+    "namespaces": {
+      "default": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {}, "jobs": {}, "cronjobs": {}, "daemonsets": {}, "statefulsets": {}, "hpas": {}, "roles": {}, "rolebindings": {}, "networkpolicies": {} },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {}, "jobs": {}, "cronjobs": {}, "daemonsets": {}, "statefulsets": {}, "hpas": {}, "roles": {}, "rolebindings": {}, "networkpolicies": {} }
+    },
+    "currentNamespace": "default",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "NetworkPolicy 'default-deny' blocks all ingress by default", "check": { "type": "networkPolicyDefaultDeny", "namespace": "default", "name": "default-deny" } },
+    { "description": "NetworkPolicy 'allow-frontend' allows ingress from app=frontend", "check": { "type": "networkPolicyAllowsFrom", "namespace": "default", "name": "allow-frontend", "fromSelector": { "app": "frontend" } } }
+  ],
+  "hints": [
+    "kubectl apply -f default-deny.yaml",
+    "kubectl apply -f allow-frontend.yaml"
+  ],
+  "maxCommands": 3,
+  "unlocks": ["advanced-10"],
+  "concepts": ["networkpolicy", "default deny", "pod-to-pod traffic rules"],
+  "manifests": {
+    "default-deny.yaml": "apiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: default-deny\nspec:\n  podSelector: {}\n  policyTypes:\n  - Ingress\n",
+    "allow-frontend.yaml": "apiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: allow-frontend\nspec:\n  podSelector:\n    matchLabels:\n      app: backend\n  policyTypes:\n  - Ingress\n  ingress:\n  - from:\n    - podSelector:\n        matchLabels:\n          app: frontend\n"
+  }
+}

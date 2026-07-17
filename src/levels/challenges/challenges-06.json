@@ -34,7 +34,7 @@
   ],
   "maxCommands": 6,
   "timeLimit": 120,
-  "unlocks": [],
+  "unlocks": ["advanced-01"],
   "concepts": ["full stack", "kubectl apply -f", "troubleshooting", "final challenge"],
   "manifests": {
     "deployment.yaml": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: streaming\n  labels:\n    app: streaming\nspec:\n  replicas: 3\n  template:\n    metadata:\n      labels:\n        app: streaming\n    spec:\n      containers:\n      - name: streaming\n        image: streaming:2.0\n",

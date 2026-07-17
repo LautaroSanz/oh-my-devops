@@ -1,0 +1,27 @@
+{
+  "id": "advanced-03",
+  "title": "One Per Node",
+  "description": "A DaemonSet ensures one copy of a pod runs on every node — ideal for log collectors and monitoring agents. Apply the provided DaemonSet manifest to deploy 'log-agent'.",
+  "category": "advanced",
+  "difficulty": 2,
+  "initialState": {
+    "namespaces": {
+      "default": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {}, "jobs": {}, "cronjobs": {}, "daemonsets": {}, "statefulsets": {}, "hpas": {}, "roles": {}, "rolebindings": {}, "networkpolicies": {} },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {}, "jobs": {}, "cronjobs": {}, "daemonsets": {}, "statefulsets": {}, "hpas": {}, "roles": {}, "rolebindings": {}, "networkpolicies": {} }
+    },
+    "currentNamespace": "default",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "DaemonSet 'log-agent' exists in default namespace", "check": { "type": "resourceExists", "namespace": "default", "resource": "daemonsets", "name": "log-agent" } }
+  ],
+  "hints": [
+    "kubectl apply -f daemonset.yaml"
+  ],
+  "maxCommands": 2,
+  "unlocks": ["advanced-04"],
+  "concepts": ["daemonsets", "one-pod-per-node", "kubectl apply -f"],
+  "manifests": {
+    "daemonset.yaml": "apiVersion: apps/v1\nkind: DaemonSet\nmetadata:\n  name: log-agent\n  labels:\n    app: log-agent\nspec:\n  selector:\n    matchLabels:\n      app: log-agent\n  template:\n    metadata:\n      labels:\n        app: log-agent\n    spec:\n      containers:\n      - name: log-agent\n        image: fluentd:latest\n"
+  }
+}

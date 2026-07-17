@@ -12,6 +12,7 @@
     config: 'var(--yellow)',
     debugging: 'var(--red)',
     challenges: 'var(--purple)',
+    advanced: 'var(--orange)',
   }
 
   function onSelectLevel(level: ReturnType<typeof getAllLevels>[number]) {

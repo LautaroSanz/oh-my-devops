@@ -1,0 +1,27 @@
+{
+  "id": "advanced-06",
+  "title": "Are You Ready",
+  "description": "Liveness and readiness probes let Kubernetes know if your app is alive and ready for traffic. Apply the provided manifest to deploy 'webapp' with both probes configured.",
+  "category": "advanced",
+  "difficulty": 2,
+  "initialState": {
+    "namespaces": {
+      "default": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {}, "jobs": {}, "cronjobs": {}, "daemonsets": {}, "statefulsets": {}, "hpas": {}, "roles": {}, "rolebindings": {}, "networkpolicies": {} },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {}, "jobs": {}, "cronjobs": {}, "daemonsets": {}, "statefulsets": {}, "hpas": {}, "roles": {}, "rolebindings": {}, "networkpolicies": {} }
+    },
+    "currentNamespace": "default",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "Deployment 'webapp' has liveness and readiness probes configured", "check": { "type": "deploymentProbesConfigured", "namespace": "default", "name": "webapp", "hasLiveness": true, "hasReadiness": true } }
+  ],
+  "hints": [
+    "kubectl apply -f webapp.yaml"
+  ],
+  "maxCommands": 2,
+  "unlocks": ["advanced-07"],
+  "concepts": ["liveness probes", "readiness probes", "kubectl apply -f"],
+  "manifests": {
+    "webapp.yaml": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: webapp\n  labels:\n    app: webapp\nspec:\n  replicas: 2\n  selector:\n    matchLabels:\n      app: webapp\n  template:\n    metadata:\n      labels:\n        app: webapp\n    spec:\n      containers:\n      - name: webapp\n        image: webapp:1.0\n        livenessProbe:\n          httpGet:\n            path: /healthz\n          initialDelaySeconds: 15\n        readinessProbe:\n          httpGet:\n            path: /ready\n          initialDelaySeconds: 5\n"
+  }
+}
