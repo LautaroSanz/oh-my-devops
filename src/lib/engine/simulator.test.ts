@@ -127,6 +127,79 @@ describe('applyCommand', () => {
     })
   })
 
+  describe('build', () => {
+    it('creates a new image from -t', () => {
+      const cmd = parseCommand('docker build -t miapp:1.0 .')!
+      const result = applyCommand(state, cmd)
+      expect(result.error).toBeUndefined()
+      expect(result.state.images['miapp:1.0']).toMatchObject({ name: 'miapp', tag: '1.0' })
+      expect(result.state.images['miapp:1.0'].id.length).toBeGreaterThan(0)
+    })
+
+    it('defaults to the "latest" tag when none is given', () => {
+      const cmd = parseCommand('docker build -t miapp .')!
+      const result = applyCommand(state, cmd)
+      expect(result.state.images['miapp:latest']).toBeDefined()
+    })
+
+    it('errors when -t/--tag is missing', () => {
+      const cmd = parseCommand('docker build .')!
+      const result = applyCommand(state, cmd)
+      expect(result.error).toBe(true)
+      expect(result.output).toContain('requires a tag')
+    })
+  })
+
+  describe('volume create', () => {
+    it('creates a new volume', () => {
+      const cmd = parseCommand('docker volume create db-data')!
+      const result = applyCommand(state, cmd)
+      expect(result.error).toBeUndefined()
+      expect(result.state.volumes['db-data']).toEqual({ name: 'db-data' })
+    })
+
+    it('is idempotent when the volume already exists', () => {
+      const cmd = parseCommand('docker volume create db-data')!
+      const first = applyCommand(state, cmd)
+      const second = applyCommand(first.state, cmd)
+      expect(second.error).toBeUndefined()
+      expect(Object.keys(second.state.volumes)).toEqual(['db-data'])
+    })
+
+    it('errors when no name is given', () => {
+      const cmd = parseCommand('docker volume create')!
+      const result = applyCommand(state, cmd)
+      expect(result.error).toBe(true)
+    })
+  })
+
+  describe('compose up', () => {
+    const services = [
+      { name: 'api', image: 'myapi:latest' },
+      { name: 'db', image: 'postgres:16' },
+    ]
+
+    it('starts every service defined for the level', () => {
+      const cmd = parseCommand('docker compose up')!
+      const result = applyCommand(state, cmd, services)
+      expect(result.error).toBeUndefined()
+      expect(result.state.containers['api'].status).toBe('running')
+      expect(result.state.containers['db'].status).toBe('running')
+    })
+
+    it('errors when no compose services are defined for the level', () => {
+      const cmd = parseCommand('docker compose up')!
+      const result = applyCommand(state, cmd)
+      expect(result.error).toBe(true)
+    })
+  })
+
+  describe('createDockerState', () => {
+    it('includes an empty volumes bucket', () => {
+      expect(createDockerState().volumes).toEqual({})
+    })
+  })
+
   it('never mutates the input state', () => {
     const before = JSON.parse(JSON.stringify(state))
     applyCommand(state, parseCommand('docker run --name web -d nginx')!)

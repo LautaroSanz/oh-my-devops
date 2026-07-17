@@ -1,14 +1,20 @@
-import type { DockerState, ParsedCommand, CommandResult, ContainerState } from './resources'
+import type { DockerState, ParsedCommand, CommandResult, ContainerState, ComposeService } from './resources'
 
 export function createDockerState(): DockerState {
-  return { images: {}, containers: {} }
+  return { images: {}, containers: {}, volumes: {} }
 }
 
-let suffixCounter = 0
+let containerCounter = 0
+let imageIdCounter = 0
 
 function nextContainerName(): string {
-  suffixCounter++
-  return `container-${suffixCounter.toString(36).padStart(5, '0').slice(-5)}`
+  containerCounter++
+  return `container-${containerCounter.toString(36).padStart(5, '0').slice(-5)}`
+}
+
+function nextImageId(): string {
+  imageIdCounter++
+  return imageIdCounter.toString(16).padStart(12, '0')
 }
 
 function imageKey(image: string): string {
@@ -106,7 +112,56 @@ function handleImages(state: DockerState): CommandResult {
   return { state, output: [header, ...rows].join('\n') }
 }
 
-export function applyCommand(state: DockerState, cmd: ParsedCommand): CommandResult {
+function handleBuild(state: DockerState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.image) {
+    return { state, output: '"docker build" requires a tag: use -t <name>:<tag>', error: true }
+  }
+
+  const key = imageKey(cmd.image)
+  const [name, tag] = key.split(':')
+  const id = nextImageId()
+
+  return {
+    state: { ...state, images: { ...state.images, [key]: { name, tag, id } } },
+    output: `Successfully built ${id}\nSuccessfully tagged ${key}`,
+  }
+}
+
+function handleVolumeCreate(state: DockerState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name) {
+    return { state, output: '"docker volume create" requires at least 1 argument.', error: true }
+  }
+
+  return {
+    state: { ...state, volumes: { ...state.volumes, [cmd.name]: { name: cmd.name } } },
+    output: cmd.name,
+  }
+}
+
+function handleComposeUp(state: DockerState, composeServices: ComposeService[]): CommandResult {
+  if (composeServices.length === 0) {
+    return { state, output: 'no configuration file provided: not found', error: true }
+  }
+
+  let containers = { ...state.containers }
+  const lines: string[] = []
+
+  for (const service of composeServices) {
+    containers = {
+      ...containers,
+      [service.name]: { name: service.name, image: service.image, status: 'running', logs: [] },
+    }
+    lines.push(`Creating ${service.name} ... done`)
+  }
+
+  return { state: { ...state, containers }, output: lines.join('\n') }
+}
+
+export function applyCommand(
+  state: DockerState,
+  cmd: ParsedCommand,
+  composeServices: ComposeService[] = [],
+): CommandResult {
   switch (cmd.verb) {
     case 'run': return handleRun(state, cmd)
     case 'ps': return handlePs(state, cmd)
@@ -114,5 +169,8 @@ export function applyCommand(state: DockerState, cmd: ParsedCommand): CommandRes
     case 'rm': return handleRm(state, cmd)
     case 'logs': return handleLogs(state, cmd)
     case 'images': return handleImages(state)
+    case 'build': return handleBuild(state, cmd)
+    case 'volumeCreate': return handleVolumeCreate(state, cmd)
+    case 'composeUp': return handleComposeUp(state, composeServices)
   }
 }
