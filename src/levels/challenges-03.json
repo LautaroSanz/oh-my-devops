@@ -1,0 +1,37 @@
+{
+  "id": "challenges-03",
+  "title": "El proceso impostor",
+  "description": "Hay dos procesos con nombre parecido corriendo en el servicio de facturación. El log del incidente aclara cuál de los dos hay que terminar — no vale matar el que no es. Navegá, arreglá permisos, leé el log, y configurá el límite de reintentos.",
+  "category": "challenges",
+  "maxCommands": 7,
+  "initialState": {
+    "filesystem": {
+      "/": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/srv": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/srv/apps": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/srv/apps/billing": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/srv/apps/billing/incident.log": { "type": "file", "permissions": "---r--r--", "content": "Matá payments-sync-worker (pid 8001). No toques payments-sync-backup (pid 8002), ese es el respaldo. Configurá RETRY_LIMIT=3." }
+    },
+    "cwd": "/srv",
+    "processes": {
+      "8001": { "name": "payments-sync-worker", "status": "running" },
+      "8002": { "name": "payments-sync-backup", "status": "running" }
+    },
+    "env": {}
+  },
+  "objectives": [
+    { "description": "Llegá a la carpeta de facturación", "check": { "type": "cwdEquals", "path": "/srv/apps/billing" } },
+    { "description": "Leé el log del incidente (vas a necesitar arreglar sus permisos primero)", "check": { "type": "commandRan", "verb": "cat" } },
+    { "description": "Terminá payments-sync-worker — no el de respaldo", "check": { "type": "processStatus", "pid": 8001, "status": "killed" } },
+    { "description": "Configurá RETRY_LIMIT con el valor correcto", "check": { "type": "envVar", "name": "RETRY_LIMIT", "value": "3" } }
+  ],
+  "hints": [
+    "cd apps",
+    "cd billing",
+    "chmod 644 incident.log",
+    "cat incident.log — hay dos procesos parecidos, leé bien cuál matar",
+    "ps",
+    "kill 8001",
+    "export RETRY_LIMIT=3"
+  ]
+}

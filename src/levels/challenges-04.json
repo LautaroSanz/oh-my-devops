@@ -1,0 +1,38 @@
+{
+  "id": "challenges-04",
+  "title": "La causa raíz",
+  "description": "El post-mortem del incidente de checkout está en una subcarpeta de logs. A diferencia de los incidentes anteriores, acá no se te dice de antemano qué variable de entorno hay que configurar — sólo lo vas a saber leyendo el archivo.",
+  "category": "challenges",
+  "maxCommands": 7,
+  "initialState": {
+    "filesystem": {
+      "/": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/srv": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/srv/apps": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/srv/apps/checkout": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/srv/apps/checkout/logs": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/srv/apps/checkout/logs/postmortem.txt": { "type": "file", "permissions": "---r--r--", "content": "Causa raíz: checkout-worker-9 (pid 9001) quedó zombie tras el deploy. Terminalo. La app necesita FEATURE_FLAG=rollback-enabled para volver a la versión estable." }
+    },
+    "cwd": "/srv/apps",
+    "processes": {
+      "9001": { "name": "checkout-worker-9", "status": "running" },
+      "9002": { "name": "checkout-worker-10", "status": "running" }
+    },
+    "env": {}
+  },
+  "objectives": [
+    { "description": "Llegá a la carpeta de logs de checkout", "check": { "type": "cwdEquals", "path": "/srv/apps/checkout/logs" } },
+    { "description": "Leé el post-mortem para descubrir la causa raíz", "check": { "type": "commandRan", "verb": "cat" } },
+    { "description": "Terminá checkout-worker-9 — es el que quedó zombie", "check": { "type": "processStatus", "pid": 9001, "status": "killed" } },
+    { "description": "Configurá FEATURE_FLAG con el valor que descubriste en el log", "check": { "type": "envVar", "name": "FEATURE_FLAG", "value": "rollback-enabled" } }
+  ],
+  "hints": [
+    "cd checkout",
+    "cd logs",
+    "chmod 644 postmortem.txt",
+    "cat postmortem.txt",
+    "ps",
+    "kill 9001",
+    "export FEATURE_FLAG=rollback-enabled"
+  ]
+}

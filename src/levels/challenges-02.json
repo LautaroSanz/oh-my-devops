@@ -1,0 +1,39 @@
+{
+  "id": "challenges-02",
+  "title": "El directorio equivocado",
+  "description": "Después de una migración quedaron dos carpetas de pagos con nombre parecido. Usá ls para distinguir cuál es la vigente, arreglá el runbook, terminá el proceso que quedó pegado y configurá el modo de caché que pide.",
+  "category": "challenges",
+  "maxCommands": 7,
+  "initialState": {
+    "filesystem": {
+      "/": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/var": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/var/incidents": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/var/incidents/payments-old": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/var/incidents/payments-old/runbook.txt": { "type": "file", "permissions": "---r--r--", "content": "Este runbook está desactualizado. Ignoralo." },
+      "/var/incidents/payments-live": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/var/incidents/payments-live/runbook.txt": { "type": "file", "permissions": "---r--r--", "content": "Matá el proceso stale-cache-sync (pid 7102) y configurá CACHE_MODE=bypass." }
+    },
+    "cwd": "/var/incidents",
+    "processes": {
+      "7101": { "name": "payments-worker", "status": "running" },
+      "7102": { "name": "stale-cache-sync", "status": "running" }
+    },
+    "env": {}
+  },
+  "objectives": [
+    { "description": "Llegá a la carpeta vigente (payments-live, no payments-old)", "check": { "type": "cwdEquals", "path": "/var/incidents/payments-live" } },
+    { "description": "Listá para distinguir las dos carpetas antes de elegir", "check": { "type": "commandRan", "verb": "ls" } },
+    { "description": "Terminá el proceso stale-cache-sync", "check": { "type": "processStatus", "pid": 7102, "status": "killed" } },
+    { "description": "Configurá CACHE_MODE con el valor correcto", "check": { "type": "envVar", "name": "CACHE_MODE", "value": "bypass" } }
+  ],
+  "hints": [
+    "ls — vas a ver dos carpetas parecidas",
+    "cd payments-live",
+    "chmod 644 runbook.txt",
+    "cat runbook.txt",
+    "ps",
+    "kill 7102",
+    "export CACHE_MODE=bypass"
+  ]
+}
