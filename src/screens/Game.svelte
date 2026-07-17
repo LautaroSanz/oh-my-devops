@@ -1,6 +1,24 @@
 <script lang="ts">
   import Terminal from '../components/Terminal.svelte'
-  import { gameState, isLevelComplete, setScreen } from '../lib/stores/game'
+  import { gameState, isLevelComplete, revealHint, completeLevel, setScreen } from '../lib/stores/game'
+
+  let revealedHints: string[] = $state([])
+  let result: { score: number; stars: number } | null = $state(null)
+
+  $effect(() => {
+    if ($isLevelComplete && !result) {
+      result = completeLevel()
+    }
+  })
+
+  function onRevealHint() {
+    const hint = revealHint()
+    if (hint) revealedHints = [...revealedHints, hint]
+  }
+
+  function stars(count: number): string {
+    return '★'.repeat(count) + '☆'.repeat(3 - count)
+  }
 </script>
 
 <div class="game-layout">
@@ -19,17 +37,26 @@
         </li>
       {/each}
     </ul>
-    {#if $isLevelComplete}
-      <p class="complete">¡Nivel completo!</p>
+
+    {#if result}
+      <div class="complete">
+        <p class="complete-title">¡Nivel completo! {stars(result.stars)}</p>
+        <p class="score">Puntaje: {result.score}</p>
+      </div>
     {/if}
-    <details class="hints">
-      <summary>Ver pistas</summary>
+
+    <div class="hints">
+      {#if $gameState.currentLevel && revealedHints.length < $gameState.currentLevel.hints.length}
+        <button class="hint-btn" onclick={onRevealHint}>
+          💡 Ver pista ({revealedHints.length}/{$gameState.currentLevel.hints.length})
+        </button>
+      {/if}
       <ul>
-        {#each $gameState.currentLevel?.hints ?? [] as hint}
+        {#each revealedHints as hint}
           <li>{hint}</li>
         {/each}
       </ul>
-    </details>
+    </div>
   </div>
 
   <div class="terminal-area">
@@ -85,9 +112,39 @@
 
   .check { font-family: monospace; }
 
-  .complete { color: var(--green); font-weight: bold; margin-top: 16px; }
+  .complete {
+    margin-top: 16px;
+    padding: 12px 16px;
+    border: 1px solid var(--green);
+    border-radius: 8px;
+  }
 
-  .hints { margin-top: 16px; color: var(--text-muted); }
+  .complete-title { color: var(--green); font-weight: bold; }
+
+  .score { color: var(--text-muted); font-size: 14px; margin-top: 4px; }
+
+  .hints { margin-top: 16px; }
+
+  .hint-btn {
+    padding: 8px 14px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg-overlay);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 13px;
+  }
+
+  .hint-btn:hover { border-color: var(--yellow); }
+
+  .hints ul {
+    list-style: none;
+    margin-top: 8px;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
 
   .terminal-area {
     height: 250px;
