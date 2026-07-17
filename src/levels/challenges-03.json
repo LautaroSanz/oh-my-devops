@@ -1,0 +1,23 @@
+{
+  "id": "challenges-03",
+  "title": "Falsos positivos",
+  "description": "memory_usage_pct viene creciendo sin que nadie la vigile. El resto del panel son alertas viejas ya resueltas o que nunca debieron dispararse — no las toques. Creá una alerta nueva con un umbral que realmente la deje disparada, y reconocela.",
+  "category": "challenges",
+  "initialState": {
+    "metrics": { "cpu_usage": 45, "memory_usage_pct": 96, "gc_pause_ms": 30 },
+    "alerts": {
+      "low_cpu_ok": { "name": "low_cpu_ok", "metric": "cpu_usage", "threshold": 80, "status": "ok" },
+      "gc_pressure": { "name": "gc_pressure", "metric": "gc_pause_ms", "threshold": 50, "status": "acked" }
+    },
+    "logs": []
+  },
+  "objectives": [
+    { "description": "Creá la alerta 'high_memory' sobre memory_usage_pct con un umbral que la deje disparada", "check": { "type": "commandRan", "verb": "alertCreate", "name": "high_memory" } },
+    { "description": "Reconocé la alerta 'high_memory'", "check": { "type": "alertStatus", "name": "high_memory", "status": "acked" } }
+  ],
+  "hints": [
+    "Probá mon alert create high_memory memory_usage_pct 90",
+    "Probá mon ack high_memory"
+  ],
+  "maxCommands": 4
+}

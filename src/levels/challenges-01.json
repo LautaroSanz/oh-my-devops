@@ -1,0 +1,28 @@
+{
+  "id": "challenges-01",
+  "title": "Guardia de la mañana",
+  "description": "Llegaste al inicio del turno y hay 3 alertas disparadas de la noche. Antes de reconocer cualquiera, confirmá los valores actuales de sus métricas — no todas necesitan acción inmediata.",
+  "category": "challenges",
+  "initialState": {
+    "metrics": { "cpu_usage": 91, "disk_usage_pct": 88, "requests_errors_pct": 1 },
+    "alerts": {
+      "high_cpu": { "name": "high_cpu", "metric": "cpu_usage", "threshold": 80, "status": "firing" },
+      "disk_pressure": { "name": "disk_pressure", "metric": "disk_usage_pct", "threshold": 85, "status": "firing" },
+      "noisy_check": { "name": "noisy_check", "metric": "requests_errors_pct", "threshold": 5, "status": "firing" }
+    },
+    "logs": []
+  },
+  "objectives": [
+    { "description": "Confirmá el valor actual de cpu_usage", "check": { "type": "commandRan", "verb": "metrics", "name": "cpu_usage" } },
+    { "description": "Confirmá el valor actual de disk_usage_pct", "check": { "type": "commandRan", "verb": "metrics", "name": "disk_usage_pct" } },
+    { "description": "Reconocé la alerta 'high_cpu'", "check": { "type": "alertStatus", "name": "high_cpu", "status": "acked" } },
+    { "description": "Reconocé la alerta 'disk_pressure'", "check": { "type": "alertStatus", "name": "disk_pressure", "status": "acked" } }
+  ],
+  "hints": [
+    "Probá mon metrics cpu_usage",
+    "Probá mon metrics disk_usage_pct",
+    "Probá mon ack high_cpu",
+    "Probá mon ack disk_pressure"
+  ],
+  "maxCommands": 6
+}

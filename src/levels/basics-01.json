@@ -2,6 +2,7 @@
   "id": "basics-01",
   "title": "Tu primera métrica",
   "description": "Un servicio nuevo ya está exponiendo métricas. Fijate cuánto está usando de CPU.",
+  "category": "basics",
   "initialState": {
     "metrics": { "cpu_usage": 87 },
     "alerts": {},

@@ -2,6 +2,7 @@
   "id": "basics-04",
   "title": "Encontrar el servicio",
   "description": "La alerta 'high_latency' está en 'firing'. El equipo sospecha que el servicio de checkout es el responsable — revisá sus logs.",
+  "category": "basics",
   "initialState": {
     "metrics": { "checkout_latency_ms": 1450 },
     "alerts": {

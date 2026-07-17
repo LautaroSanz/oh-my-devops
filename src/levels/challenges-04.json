@@ -1,0 +1,32 @@
+{
+  "id": "challenges-04",
+  "title": "Guardia nocturna",
+  "description": "Turno pesado: hay alertas de checkout disparadas, una alerta de caché mal calibrada que nunca dispara, y una de inventory ya resuelta. Revisá los logs de 'checkout', confirmá la causa, y reconocé solo las dos alertas de checkout.",
+  "category": "challenges",
+  "initialState": {
+    "metrics": { "checkout_latency_ms": 1600, "checkout_error_rate_pct": 7, "inventory_latency_ms": 150, "cache_hit_pct": 40 },
+    "alerts": {
+      "high_checkout_latency": { "name": "high_checkout_latency", "metric": "checkout_latency_ms", "threshold": 800, "status": "firing" },
+      "high_checkout_errors": { "name": "high_checkout_errors", "metric": "checkout_error_rate_pct", "threshold": 5, "status": "firing" },
+      "low_cache_hit": { "name": "low_cache_hit", "metric": "cache_hit_pct", "threshold": 80, "status": "ok" },
+      "inventory_latency_acked": { "name": "inventory_latency_acked", "metric": "inventory_latency_ms", "threshold": 500, "status": "acked" }
+    },
+    "logs": [
+      { "service": "checkout", "message": "ERROR checkout timeout calling payments-gateway after 1550ms" },
+      { "service": "checkout", "message": "WARN retrying payment 3 times" },
+      { "service": "inventory", "message": "INFO stock levels nominal" },
+      { "service": "cache", "message": "WARN eviction rate high" }
+    ]
+  },
+  "objectives": [
+    { "description": "Revisá los logs de 'checkout' para confirmar la causa de la latencia", "check": { "type": "commandRan", "verb": "logs", "name": "checkout" } },
+    { "description": "Reconocé la alerta 'high_checkout_latency'", "check": { "type": "alertStatus", "name": "high_checkout_latency", "status": "acked" } },
+    { "description": "Reconocé la alerta 'high_checkout_errors'", "check": { "type": "alertStatus", "name": "high_checkout_errors", "status": "acked" } }
+  ],
+  "hints": [
+    "Probá mon logs checkout",
+    "Probá mon ack high_checkout_latency",
+    "Probá mon ack high_checkout_errors"
+  ],
+  "maxCommands": 5
+}
