@@ -200,3 +200,174 @@ describe('applyCommand — auth can-i', () => {
     expect(result.error).toBe(true)
   })
 })
+
+describe('applyCommand — apply -f advanced kinds', () => {
+  function runApply(manifestFile: string, manifestText: string) {
+    const state = createClusterState()
+    const parsed = parseCommand(`kubectl apply -f ${manifestFile}`)
+    if (!parsed) throw new Error('failed to parse apply command')
+    return applyCommand(state, parsed, { [manifestFile]: manifestText })
+  }
+
+  it('applies a DaemonSet manifest', () => {
+    const result = runApply('daemonset.yaml', [
+      'apiVersion: apps/v1',
+      'kind: DaemonSet',
+      'metadata:',
+      '  name: log-agent',
+      '  labels:',
+      '    app: log-agent',
+      'spec:',
+      '  selector:',
+      '    matchLabels:',
+      '      app: log-agent',
+      '  template:',
+      '    metadata:',
+      '      labels:',
+      '        app: log-agent',
+      '    spec:',
+      '      containers:',
+      '      - name: log-agent',
+      '        image: fluentd:latest',
+      '',
+    ].join('\n'))
+    expect(result.error).toBeFalsy()
+    expect(result.state.namespaces['default'].daemonsets['log-agent'].image).toBe('fluentd:latest')
+  })
+
+  it('applies a StatefulSet manifest', () => {
+    const result = runApply('statefulset.yaml', [
+      'apiVersion: apps/v1',
+      'kind: StatefulSet',
+      'metadata:',
+      '  name: db',
+      'spec:',
+      '  serviceName: db',
+      '  replicas: 3',
+      '  selector:',
+      '    matchLabels:',
+      '      app: db',
+      '  template:',
+      '    metadata:',
+      '      labels:',
+      '        app: db',
+      '    spec:',
+      '      containers:',
+      '      - name: db',
+      '        image: postgres:16',
+      '',
+    ].join('\n'))
+    expect(result.error).toBeFalsy()
+    const sts = result.state.namespaces['default'].statefulsets['db']
+    expect(sts.replicas).toBe(3)
+    expect(sts.serviceName).toBe('db')
+  })
+
+  it('applies a default-deny NetworkPolicy (no ingress rules)', () => {
+    const result = runApply('deny.yaml', [
+      'apiVersion: networking.k8s.io/v1',
+      'kind: NetworkPolicy',
+      'metadata:',
+      '  name: default-deny',
+      'spec:',
+      '  podSelector: {}',
+      '  policyTypes:',
+      '  - Ingress',
+      '',
+    ].join('\n'))
+    expect(result.error).toBeFalsy()
+    const np = result.state.namespaces['default'].networkpolicies['default-deny']
+    expect(np.policyTypes).toEqual(['Ingress'])
+    expect(np.allowFrom).toBeUndefined()
+  })
+
+  it('applies a NetworkPolicy that allows a specific selector', () => {
+    const result = runApply('allow.yaml', [
+      'apiVersion: networking.k8s.io/v1',
+      'kind: NetworkPolicy',
+      'metadata:',
+      '  name: allow-frontend',
+      'spec:',
+      '  podSelector:',
+      '    matchLabels:',
+      '      app: backend',
+      '  policyTypes:',
+      '  - Ingress',
+      '  ingress:',
+      '  - from:',
+      '    - podSelector:',
+      '        matchLabels:',
+      '          app: frontend',
+      '',
+    ].join('\n'))
+    expect(result.error).toBeFalsy()
+    const np = result.state.namespaces['default'].networkpolicies['allow-frontend']
+    expect(np.allowFrom).toEqual([{ app: 'frontend' }])
+  })
+
+  it('applies a Role manifest', () => {
+    const result = runApply('role.yaml', [
+      'apiVersion: rbac.authorization.k8s.io/v1',
+      'kind: Role',
+      'metadata:',
+      '  name: pod-reader',
+      'rules:',
+      '- resources: ["pods"]',
+      '  verbs: ["get", "list"]',
+      '',
+    ].join('\n'))
+    expect(result.error).toBeFalsy()
+    expect(result.state.namespaces['default'].roles['pod-reader'].rules).toEqual([{ resources: ['pods'], verbs: ['get', 'list'] }])
+  })
+
+  it('applies a RoleBinding manifest', () => {
+    const result = runApply('rolebinding.yaml', [
+      'apiVersion: rbac.authorization.k8s.io/v1',
+      'kind: RoleBinding',
+      'metadata:',
+      '  name: read-pods-binding',
+      'subjects:',
+      '- kind: User',
+      '  name: jane',
+      'roleRef:',
+      '  kind: Role',
+      '  name: pod-reader',
+      '',
+    ].join('\n'))
+    expect(result.error).toBeFalsy()
+    expect(result.state.namespaces['default'].rolebindings['read-pods-binding']).toEqual({
+      name: 'read-pods-binding', namespace: 'default', roleName: 'pod-reader', subject: 'jane',
+    })
+  })
+
+  it('applies a Deployment manifest with liveness and readiness probes', () => {
+    const result = runApply('webapp.yaml', [
+      'apiVersion: apps/v1',
+      'kind: Deployment',
+      'metadata:',
+      '  name: webapp',
+      'spec:',
+      '  replicas: 2',
+      '  template:',
+      '    spec:',
+      '      containers:',
+      '      - name: webapp',
+      '        image: webapp:1.0',
+      '        livenessProbe:',
+      '          httpGet:',
+      '            path: /healthz',
+      '          initialDelaySeconds: 15',
+      '        readinessProbe:',
+      '          httpGet:',
+      '            path: /ready',
+      '          initialDelaySeconds: 5',
+      '',
+    ].join('\n'))
+    expect(result.error).toBeFalsy()
+    const deploy = result.state.namespaces['default'].deployments['webapp']
+    expect(deploy.probes).toEqual({
+      liveness: { path: '/healthz', initialDelaySeconds: 15 },
+      readiness: { path: '/ready', initialDelaySeconds: 5 },
+    })
+  })
+})

@@ -14,6 +14,7 @@ import type {
 } from './resources'
 import { load } from 'js-yaml'
 import { updateNamespace, reconcilePods } from './stateHelpers'
+import { applyDaemonSet, applyStatefulSet, applyNetworkPolicy, applyRole, applyRoleBinding } from './applyManifestsAdvanced'
 
 // ---------------------------------------------------------------------------
 // apply -f handler
@@ -25,6 +26,9 @@ export interface K8sManifest {
   spec?: Record<string, unknown>
   data?: Record<string, string>
   type?: string
+  rules?: Array<{ resources?: string[]; verbs?: string[] }>
+  subjects?: Array<{ kind?: string; name?: string }>
+  roleRef?: { kind?: string; name?: string }
 }
 
 export function applyPod(state: ClusterState, ns: string, manifest: K8sManifest, name: string): CommandResult {
@@ -53,8 +57,20 @@ export function applyPod(state: ClusterState, ns: string, manifest: K8sManifest,
 }
 
 export function applyDeployment(state: ClusterState, ns: string, manifest: K8sManifest, name: string): CommandResult {
-  const spec = manifest.spec as { replicas?: number; template?: { spec?: { containers?: Array<{ image?: string }> } } } | undefined
-  const image = spec?.template?.spec?.containers?.[0]?.image
+  const spec = manifest.spec as {
+    replicas?: number
+    template?: {
+      spec?: {
+        containers?: Array<{
+          image?: string
+          livenessProbe?: { httpGet?: { path?: string }; initialDelaySeconds?: number }
+          readinessProbe?: { httpGet?: { path?: string }; initialDelaySeconds?: number }
+        }>
+      }
+    }
+  } | undefined
+  const container = spec?.template?.spec?.containers?.[0]
+  const image = container?.image
   if (!image) {
     return { state, output: `error: deployment manifest for "${name}" is missing spec.template.spec.containers[0].image`, error: true }
   }
@@ -62,7 +78,17 @@ export function applyDeployment(state: ClusterState, ns: string, manifest: K8sMa
   const existing = state.namespaces[ns].deployments[name]
   const labels = manifest.metadata?.labels ?? { app: name }
 
-  const deployment: Deployment = { name, namespace: ns, image, replicas, selector: labels, labels, strategy: 'RollingUpdate' }
+  const probes = (container?.livenessProbe || container?.readinessProbe)
+    ? {
+        ...(container.livenessProbe ? { liveness: { path: container.livenessProbe.httpGet?.path, initialDelaySeconds: container.livenessProbe.initialDelaySeconds } } : {}),
+        ...(container.readinessProbe ? { readiness: { path: container.readinessProbe.httpGet?.path, initialDelaySeconds: container.readinessProbe.initialDelaySeconds } } : {}),
+      }
+    : undefined
+
+  const deployment: Deployment = {
+    name, namespace: ns, image, replicas, selector: labels, labels, strategy: 'RollingUpdate',
+    ...(probes ? { probes } : {}),
+  }
   const rs: ReplicaSet = { name, namespace: ns, replicas, selector: labels, template: { image, labels }, ownerDeployment: name }
 
   let newState = updateNamespace(state, ns, (nsState) => ({
@@ -185,6 +211,11 @@ export function handleApply(
     case 'ConfigMap': return applyConfigMap(state, ns, manifest, name)
     case 'Secret': return applySecret(state, ns, manifest, name)
     case 'Ingress': return applyIngress(state, ns, manifest, name)
+    case 'DaemonSet': return applyDaemonSet(state, ns, manifest, name)
+    case 'StatefulSet': return applyStatefulSet(state, ns, manifest, name)
+    case 'NetworkPolicy': return applyNetworkPolicy(state, ns, manifest, name)
+    case 'Role': return applyRole(state, ns, manifest, name)
+    case 'RoleBinding': return applyRoleBinding(state, ns, manifest, name)
     default: return { state, output: `error: unsupported kind "${kind}"`, error: true }
   }
 }
