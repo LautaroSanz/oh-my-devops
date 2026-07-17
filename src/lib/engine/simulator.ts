@@ -27,6 +27,7 @@ import { handleApply } from './applyManifests'
 import { handleGenericGet, handleGenericDelete } from './genericResource'
 import { handleCreateJob, handleCreateCronJob } from './jobs'
 import { handleAutoscale } from './autoscaling'
+import { handleAuthCanI } from './rbac'
 
 // ---------------------------------------------------------------------------
 // Namespace factory
@@ -980,6 +981,10 @@ export function applyCommand(
 
   // 'config' does not operate on a namespaced resource
   if (cmd.verb === 'config') return handleConfig(state, cmd)
+
+  // 'auth can-i' resolves its own namespace and isn't a real resource type
+  // ("can-i" would otherwise fail resource normalization)
+  if (cmd.verb === 'auth') return handleAuthCanI(state, cmd)
 
   const resource = normalizeResource(cmd.resource ?? '')
 

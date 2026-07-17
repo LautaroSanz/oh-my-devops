@@ -157,3 +157,46 @@ describe('applyCommand — set resources', () => {
     expect(result.error).toBe(true)
   })
 })
+
+describe('applyCommand — auth can-i', () => {
+  function withRoleAndBinding(roleName: string, subject: string, resources: string[], verbs: string[]) {
+    let state = createClusterState()
+    state = {
+      ...state,
+      namespaces: {
+        ...state.namespaces,
+        default: {
+          ...state.namespaces['default'],
+          roles: { [roleName]: { name: roleName, namespace: 'default', rules: [{ resources, verbs }] } },
+          rolebindings: { [`${roleName}-binding`]: { name: `${roleName}-binding`, namespace: 'default', roleName, subject } },
+        },
+      },
+    }
+    return state
+  }
+
+  it('says yes when the subject is bound to a role granting the verb+resource', () => {
+    const state = withRoleAndBinding('pod-reader', 'jane', ['pods'], ['get', 'list'])
+    const result = run(state, 'kubectl auth can-i get pods --as=jane')
+    expect(result.error).toBeFalsy()
+    expect(result.output).toBe('yes')
+  })
+
+  it('says no when the subject has no binding', () => {
+    const state = createClusterState()
+    const result = run(state, 'kubectl auth can-i get pods --as=jane')
+    expect(result.output).toBe('no')
+  })
+
+  it('says no when the verb is not granted', () => {
+    const state = withRoleAndBinding('pod-reader', 'jane', ['pods'], ['get', 'list'])
+    const result = run(state, 'kubectl auth can-i delete pods --as=jane')
+    expect(result.output).toBe('no')
+  })
+
+  it('errors when --as is missing', () => {
+    const state = createClusterState()
+    const result = run(state, 'kubectl auth can-i get pods')
+    expect(result.error).toBe(true)
+  })
+})
