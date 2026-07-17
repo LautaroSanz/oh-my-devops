@@ -9,6 +9,7 @@ function testLevel(): Level {
     id: 'test-level',
     title: 'Test',
     description: '',
+    category: 'basics',
     initialState: {
       releases: {},
       availableCharts: { nginx: ['1.0.0'] },

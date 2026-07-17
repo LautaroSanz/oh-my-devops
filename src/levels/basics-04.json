@@ -2,6 +2,7 @@
   "id": "basics-04",
   "title": "Desinstalar un release",
   "description": "El release 'web' ya no hace falta.",
+  "category": "basics",
   "initialState": {
     "releases": {
       "web": {
@@ -17,5 +18,6 @@
   "objectives": [
     { "description": "Desinstalá 'web'", "check": { "type": "releaseStatus", "name": "web", "status": "uninstalled" } }
   ],
-  "hints": ["helm uninstall web"]
+  "hints": ["helm uninstall web"],
+  "maxCommands": 2
 }

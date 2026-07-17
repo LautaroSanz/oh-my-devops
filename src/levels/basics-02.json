@@ -2,6 +2,7 @@
   "id": "basics-02",
   "title": "Actualizar un release",
   "description": "Salió una nueva versión de nginx. Actualizá el release 'web'.",
+  "category": "basics",
   "initialState": {
     "releases": {
       "web": {
@@ -17,5 +18,6 @@
   "objectives": [
     { "description": "Actualizá 'web' a la nueva versión", "check": { "type": "releaseRevision", "name": "web", "revision": 2 } }
   ],
-  "hints": ["Probá helm upgrade web nginx"]
+  "hints": ["Probá helm upgrade web nginx"],
+  "maxCommands": 2
 }

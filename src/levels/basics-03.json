@@ -2,6 +2,7 @@
   "id": "basics-03",
   "title": "Volver atrás",
   "description": "La última actualización de 'web' rompió todo. Volvé a la revisión anterior.",
+  "category": "basics",
   "initialState": {
     "releases": {
       "web": {
@@ -18,5 +19,6 @@
   "objectives": [
     { "description": "Volvé 'web' a la configuración de la revisión 1", "check": { "type": "releaseRevision", "name": "web", "revision": 3 } }
   ],
-  "hints": ["Probá helm rollback web 1"]
+  "hints": ["Probá helm rollback web 1"],
+  "maxCommands": 2
 }

@@ -59,7 +59,7 @@ describe('checkObjective', () => {
 describe('checkAllObjectives', () => {
   it('returns a boolean per objective in order', () => {
     const level: Level = {
-      id: 'test-level', title: 'Test', description: '',
+      id: 'test-level', title: 'Test', description: '', category: 'basics',
       initialState: { releases: {}, availableCharts: {} },
       objectives: [
         { description: 'a', check: { type: 'releaseStatus', name: 'web', status: 'deployed' } },
@@ -74,7 +74,7 @@ describe('checkAllObjectives', () => {
 
 describe('level registry', () => {
   it('registers and loads a level by id', () => {
-    const level: Level = { id: 'registry-test', title: 'RT', description: '', initialState: { releases: {}, availableCharts: {} }, objectives: [], hints: [] }
+    const level: Level = { id: 'registry-test', title: 'RT', description: '', category: 'basics', initialState: { releases: {}, availableCharts: {} }, objectives: [], hints: [] }
     registerLevel(level)
     expect(loadLevel('registry-test')).toEqual(level)
   })
@@ -84,7 +84,7 @@ describe('level registry', () => {
   })
 
   it('getAllLevels includes every registered level', () => {
-    const level: Level = { id: 'registry-test-2', title: 'RT2', description: '', initialState: { releases: {}, availableCharts: {} }, objectives: [], hints: [] }
+    const level: Level = { id: 'registry-test-2', title: 'RT2', description: '', category: 'basics', initialState: { releases: {}, availableCharts: {} }, objectives: [], hints: [] }
     registerLevel(level)
     expect(getAllLevels().some((l) => l.id === 'registry-test-2')).toBe(true)
   })
