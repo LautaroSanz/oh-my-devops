@@ -1,5 +1,5 @@
 import type { CloudState, ParsedCommand } from '../engine/cloud'
-import type { Level, ObjectiveCheck } from './objectives'
+import type { Level, LevelProgress, ObjectiveCheck } from './objectives'
 
 export function checkObjective(
   check: ObjectiveCheck,
@@ -42,4 +42,18 @@ export function loadLevel(id: string): Level | undefined {
 
 export function getAllLevels(): Level[] {
   return Object.values(LEVEL_REGISTRY)
+}
+
+export function areBasicsComplete(progress: Record<string, LevelProgress>, levels: Level[]): boolean {
+  const basics = levels.filter((l) => l.category === 'basics')
+  return basics.length > 0 && basics.every((l) => progress[l.id]?.completed === true)
+}
+
+export function isLevelUnlocked(
+  level: Level,
+  levels: Level[],
+  progress: Record<string, LevelProgress>,
+): boolean {
+  if (level.category === 'basics') return true
+  return areBasicsComplete(progress, levels)
 }

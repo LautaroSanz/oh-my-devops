@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest'
-import { checkObjective, checkAllObjectives, registerLevel, loadLevel, getAllLevels } from './levelManager'
+import {
+  checkObjective,
+  checkAllObjectives,
+  registerLevel,
+  loadLevel,
+  getAllLevels,
+  areBasicsComplete,
+  isLevelUnlocked,
+} from './levelManager'
 import type { CloudState, ParsedCommand, InstanceState } from '../engine/cloud'
 import type { Level } from './objectives'
 
@@ -83,5 +91,58 @@ describe('level registry', () => {
     const level: Level = { id: 'registry-test-2', title: 'RT2', description: '', category: 'basics', initialState: emptyState(), objectives: [], hints: [] }
     registerLevel(level)
     expect(getAllLevels().some((l) => l.id === 'registry-test-2')).toBe(true)
+  })
+})
+
+describe('areBasicsComplete', () => {
+  function level(id: string, category: 'basics' | 'challenges'): Level {
+    return { id, title: id, description: '', category, initialState: emptyState(), objectives: [], hints: [] }
+  }
+
+  it('is false when there are no basics levels at all', () => {
+    expect(areBasicsComplete({}, [level('challenges-01', 'challenges')])).toBe(false)
+  })
+
+  it('is false when some basics levels are not completed', () => {
+    const levels = [level('basics-01', 'basics'), level('basics-02', 'basics')]
+    const progress = { 'basics-01': { completed: true, stars: 1, hintsUsed: 0 } }
+    expect(areBasicsComplete(progress, levels)).toBe(false)
+  })
+
+  it('is true once every basics level is completed', () => {
+    const levels = [level('basics-01', 'basics'), level('basics-02', 'basics')]
+    const progress = {
+      'basics-01': { completed: true, stars: 1, hintsUsed: 0 },
+      'basics-02': { completed: true, stars: 2, hintsUsed: 0 },
+    }
+    expect(areBasicsComplete(progress, levels)).toBe(true)
+  })
+
+  it('ignores challenges levels when checking completion', () => {
+    const levels = [level('basics-01', 'basics'), level('challenges-01', 'challenges')]
+    const progress = { 'basics-01': { completed: true, stars: 1, hintsUsed: 0 } }
+    expect(areBasicsComplete(progress, levels)).toBe(true)
+  })
+})
+
+describe('isLevelUnlocked', () => {
+  function level(id: string, category: 'basics' | 'challenges'): Level {
+    return { id, title: id, description: '', category, initialState: emptyState(), objectives: [], hints: [] }
+  }
+
+  it('always unlocks basics levels', () => {
+    const levels = [level('basics-01', 'basics')]
+    expect(isLevelUnlocked(level('basics-01', 'basics'), levels, {})).toBe(true)
+  })
+
+  it('locks challenges levels until all basics are completed', () => {
+    const levels = [level('basics-01', 'basics'), level('challenges-01', 'challenges')]
+    expect(isLevelUnlocked(level('challenges-01', 'challenges'), levels, {})).toBe(false)
+  })
+
+  it('unlocks challenges levels once all basics are completed', () => {
+    const levels = [level('basics-01', 'basics'), level('challenges-01', 'challenges')]
+    const progress = { 'basics-01': { completed: true, stars: 1, hintsUsed: 0 } }
+    expect(isLevelUnlocked(level('challenges-01', 'challenges'), levels, progress)).toBe(true)
   })
 })
