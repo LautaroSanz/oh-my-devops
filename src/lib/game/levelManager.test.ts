@@ -51,7 +51,7 @@ describe('checkObjective', () => {
 describe('checkAllObjectives', () => {
   it('returns a boolean per objective in order', () => {
     const level: Level = {
-      id: 'test-level', title: 'Test', description: '',
+      id: 'test-level', title: 'Test', description: '', category: 'basics',
       initialState: { files: {}, commits: {}, branches: {}, currentBranch: 'main' },
       objectives: [
         { description: 'a', check: { type: 'currentBranch', name: 'main' } },
@@ -66,7 +66,7 @@ describe('checkAllObjectives', () => {
 
 describe('level registry', () => {
   it('registers and loads a level by id', () => {
-    const level: Level = { id: 'registry-test', title: 'RT', description: '', initialState: { files: {}, commits: {}, branches: {}, currentBranch: 'main' }, objectives: [], hints: [] }
+    const level: Level = { id: 'registry-test', title: 'RT', description: '', category: 'basics', initialState: { files: {}, commits: {}, branches: {}, currentBranch: 'main' }, objectives: [], hints: [] }
     registerLevel(level)
     expect(loadLevel('registry-test')).toEqual(level)
   })
@@ -76,7 +76,7 @@ describe('level registry', () => {
   })
 
   it('getAllLevels includes every registered level', () => {
-    const level: Level = { id: 'registry-test-2', title: 'RT2', description: '', initialState: { files: {}, commits: {}, branches: {}, currentBranch: 'main' }, objectives: [], hints: [] }
+    const level: Level = { id: 'registry-test-2', title: 'RT2', description: '', category: 'basics', initialState: { files: {}, commits: {}, branches: {}, currentBranch: 'main' }, objectives: [], hints: [] }
     registerLevel(level)
     expect(getAllLevels().some((l) => l.id === 'registry-test-2')).toBe(true)
   })

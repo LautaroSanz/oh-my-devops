@@ -2,6 +2,7 @@
   "id": "basics-01",
   "title": "Tu primer commit",
   "description": "Tenés un archivo nuevo sin trackear. Agregalo al staging area y commiteálo.",
+  "category": "basics",
   "initialState": {
     "files": { "README.md": "untracked" },
     "commits": {},

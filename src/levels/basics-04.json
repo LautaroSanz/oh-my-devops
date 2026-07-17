@@ -2,6 +2,7 @@
   "id": "basics-04",
   "title": "Revisar el historial",
   "description": "Sumá un segundo commit y revisá el historial completo con git log.",
+  "category": "basics",
   "initialState": {
     "files": { "README.md": "committed", "CHANGELOG.md": "untracked" },
     "commits": { "c1": { "id": "c1", "message": "Primer commit", "parent": null } },

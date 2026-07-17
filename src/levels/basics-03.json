@@ -2,6 +2,7 @@
   "id": "basics-03",
   "title": "Merge fast-forward",
   "description": "La rama 'feature' ya tiene un commit que main no tiene. Traelo a main con un merge.",
+  "category": "basics",
   "initialState": {
     "files": { "README.md": "committed", "feature.txt": "committed" },
     "commits": {

@@ -2,6 +2,7 @@
   "id": "basics-02",
   "title": "Crear una rama",
   "description": "Vas a probar una idea nueva sin tocar main. Creá la rama 'feature' y pasate a ella.",
+  "category": "basics",
   "initialState": {
     "files": { "README.md": "committed" },
     "commits": { "c1": { "id": "c1", "message": "Primer commit", "parent": null } },
