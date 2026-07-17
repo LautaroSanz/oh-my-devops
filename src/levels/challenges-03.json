@@ -1,0 +1,27 @@
+{
+  "id": "challenges-03",
+  "title": "Ida y vuelta",
+  "description": "Ya existen tres ramas (main, staging, hotfix) apuntando al mismo commit. Sin crear ninguna rama nueva, anda y volvé entre 'staging' y 'hotfix' para commitear un archivo en cada una, y terminá parado en 'staging'.",
+  "category": "challenges",
+  "initialState": {
+    "files": { "main.txt": "committed", "staging.txt": "untracked", "hotfix.txt": "untracked" },
+    "commits": { "c1": { "id": "c1", "message": "Primer commit", "parent": null } },
+    "branches": { "main": "c1", "staging": "c1", "hotfix": "c1" },
+    "currentBranch": "main"
+  },
+  "objectives": [
+    { "description": "'staging' tiene su propio commit", "check": { "type": "branchHead", "name": "staging", "commitId": "c2" } },
+    { "description": "'hotfix' tiene su propio commit", "check": { "type": "branchHead", "name": "hotfix", "commitId": "c3" } },
+    { "description": "Terminá parado en 'staging'", "check": { "type": "currentBranch", "name": "staging" } }
+  ],
+  "hints": [
+    "git checkout staging",
+    "git add staging.txt",
+    "git commit -m \"Cambio en staging\"",
+    "git checkout hotfix",
+    "git add hotfix.txt",
+    "git commit -m \"Cambio en hotfix\"",
+    "git checkout staging"
+  ],
+  "maxCommands": 7
+}

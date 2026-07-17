@@ -1,0 +1,32 @@
+{
+  "id": "challenges-04",
+  "title": "Lanzamiento completo",
+  "description": "Nivel final: sumá el módulo de 'auth' en su propia rama, mergealo a main, después sumá 'billing' en otra rama y mergealo también. Cerrá revisando todo el historial con git log.",
+  "category": "challenges",
+  "initialState": {
+    "files": { "core.py": "committed", "auth.txt": "untracked", "billing.txt": "untracked" },
+    "commits": { "c1": { "id": "c1", "message": "Primer commit", "parent": null } },
+    "branches": { "main": "c1" },
+    "currentBranch": "main"
+  },
+  "objectives": [
+    { "description": "Main integra auth y billing en cadena", "check": { "type": "branchHead", "name": "main", "commitId": "c3" } },
+    { "description": "Revisá el historial final con git log", "check": { "type": "commandRan", "verb": "log" } }
+  ],
+  "hints": [
+    "git branch auth",
+    "git checkout auth",
+    "git add auth.txt",
+    "git commit -m \"Modulo de auth\"",
+    "git checkout main",
+    "git merge auth",
+    "git branch billing",
+    "git checkout billing",
+    "git add billing.txt",
+    "git commit -m \"Modulo de billing\"",
+    "git checkout main",
+    "git merge billing",
+    "git log"
+  ],
+  "maxCommands": 13
+}

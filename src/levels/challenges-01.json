@@ -1,0 +1,31 @@
+{
+  "id": "challenges-01",
+  "title": "Cadena de ramas",
+  "description": "Encadená dos ramas de feature: creá 'feature-a' desde main, commiteá ahí, después creá 'feature-b' desde la punta de 'feature-a' y commiteá también. Al final, traé todo de vuelta a main con dos merges.",
+  "category": "challenges",
+  "initialState": {
+    "files": { "app.py": "committed", "feature-a.txt": "untracked", "feature-b.txt": "untracked" },
+    "commits": { "c1": { "id": "c1", "message": "Primer commit", "parent": null } },
+    "branches": { "main": "c1" },
+    "currentBranch": "main"
+  },
+  "objectives": [
+    { "description": "Creá 'feature-b' a partir de la punta de 'feature-a' (no de main)", "check": { "type": "branchExists", "name": "feature-b" } },
+    { "description": "Main termina con el historial de las dos ramas integrado", "check": { "type": "branchHead", "name": "main", "commitId": "c3" } },
+    { "description": "Terminá parado en main", "check": { "type": "currentBranch", "name": "main" } }
+  ],
+  "hints": [
+    "git branch feature-a",
+    "git checkout feature-a",
+    "git add feature-a.txt",
+    "git commit -m \"Trabajo en feature-a\"",
+    "git branch feature-b",
+    "git checkout feature-b",
+    "git add feature-b.txt",
+    "git commit -m \"Trabajo en feature-b\"",
+    "git checkout main",
+    "git merge feature-a",
+    "git merge feature-b"
+  ],
+  "maxCommands": 11
+}

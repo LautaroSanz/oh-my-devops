@@ -1,0 +1,38 @@
+{
+  "id": "challenges-02",
+  "title": "Cadena de hotfixes",
+  "description": "Tres incidentes seguidos: para cada uno, creá una rama de hotfix desde main, arreglalo con un commit, volvé a main y mergealo antes de arrancar el próximo.",
+  "category": "challenges",
+  "initialState": {
+    "files": { "service.py": "committed", "hotfix-1.txt": "untracked", "hotfix-2.txt": "untracked", "hotfix-3.txt": "untracked" },
+    "commits": { "c1": { "id": "c1", "message": "Primer commit", "parent": null } },
+    "branches": { "main": "c1" },
+    "currentBranch": "main"
+  },
+  "objectives": [
+    { "description": "Debe existir la rama 'hotfix-3'", "check": { "type": "branchExists", "name": "hotfix-3" } },
+    { "description": "Main absorbe los tres hotfixes, uno atrás del otro", "check": { "type": "branchHead", "name": "main", "commitId": "c4" } },
+    { "description": "Terminá parado en main", "check": { "type": "currentBranch", "name": "main" } }
+  ],
+  "hints": [
+    "git branch hotfix-1",
+    "git checkout hotfix-1",
+    "git add hotfix-1.txt",
+    "git commit -m \"Fix 1\"",
+    "git checkout main",
+    "git merge hotfix-1",
+    "git branch hotfix-2",
+    "git checkout hotfix-2",
+    "git add hotfix-2.txt",
+    "git commit -m \"Fix 2\"",
+    "git checkout main",
+    "git merge hotfix-2",
+    "git branch hotfix-3",
+    "git checkout hotfix-3",
+    "git add hotfix-3.txt",
+    "git commit -m \"Fix 3\"",
+    "git checkout main",
+    "git merge hotfix-3"
+  ],
+  "maxCommands": 18
+}
