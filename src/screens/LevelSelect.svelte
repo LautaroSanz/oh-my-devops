@@ -1,19 +1,60 @@
 <script lang="ts">
-  import { getAllLevels } from '../lib/game/levelManager'
+  import { getAllLevels, isLevelUnlocked } from '../lib/game/levelManager'
   import { startLevel } from '../lib/stores/game'
+  import { playerSave } from '../lib/stores/player'
+  import { checkAchievements, getAllAchievements } from '../lib/gamification/achievements'
 
   const levels = getAllLevels()
+  const allAchievements = getAllAchievements()
+
+  const earnedIds = $derived(checkAchievements($playerSave.levels, $playerSave.stats, levels.length))
+
+  function stars(levelId: string): string {
+    const count = $playerSave.levels[levelId]?.stars ?? 0
+    return '★'.repeat(count) + '☆'.repeat(3 - count)
+  }
+
+  function unlocked(level: (typeof levels)[number]): boolean {
+    return isLevelUnlocked(level, levels, $playerSave.levels)
+  }
 </script>
 
 <div class="select-screen">
   <h1>oh-my-cloud</h1>
   <p>Elegí un nivel para empezar</p>
-  <ul>
+
+  <div class="achievements-strip">
+    <span class="achievements-count">🏆 Logros: {earnedIds.length}/{allAchievements.length}</span>
+    <ul class="badges">
+      {#each allAchievements as achievement (achievement.id)}
+        <li
+          class:earned={earnedIds.includes(achievement.id)}
+          title="{achievement.title} — {achievement.description}"
+        >
+          🏅
+        </li>
+      {/each}
+    </ul>
+  </div>
+
+  <ul class="levels">
     {#each levels as level (level.id)}
+      {@const isUnlocked = unlocked(level)}
+      {@const completed = $playerSave.levels[level.id]?.completed ?? false}
       <li>
-        <button onclick={() => startLevel(level)}>
-          <span class="title">{level.title}</span>
+        <button
+          class:locked={!isUnlocked}
+          disabled={!isUnlocked}
+          onclick={() => startLevel(level)}
+        >
+          <span class="title">
+            {level.title}
+            {#if !isUnlocked}<span class="lock">🔒</span>{/if}
+          </span>
           <span class="desc">{level.description}</span>
+          {#if completed}
+            <span class="stars">{stars(level.id)}</span>
+          {/if}
         </button>
       </li>
     {/each}
@@ -33,9 +74,38 @@
 
   h1 { font-size: 28px; }
 
-  p { color: var(--text-muted); margin-bottom: 24px; }
+  p { color: var(--text-muted); margin-bottom: 8px; }
 
-  ul {
+  .achievements-strip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+
+  .achievements-count {
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .badges {
+    list-style: none;
+    display: flex;
+    gap: 4px;
+  }
+
+  .badges li {
+    opacity: 0.25;
+    font-size: 16px;
+    filter: grayscale(1);
+  }
+
+  .badges li.earned {
+    opacity: 1;
+    filter: none;
+  }
+
+  .levels {
     list-style: none;
     width: 100%;
     max-width: 480px;
@@ -58,9 +128,26 @@
     gap: 4px;
   }
 
-  button:hover { border-color: var(--blue); }
+  button:hover:not(.locked) { border-color: var(--blue); }
 
-  .title { font-weight: bold; }
+  button.locked {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .title {
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .lock { font-size: 12px; }
 
   .desc { font-size: 13px; color: var(--text-muted); }
+
+  .stars {
+    font-size: 14px;
+    color: var(--yellow);
+  }
 </style>
