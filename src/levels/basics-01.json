@@ -2,9 +2,12 @@
   "id": "basics-01",
   "title": "Tu primer contenedor",
   "description": "Corré un contenedor a partir de la imagen nginx que ya está disponible.",
+  "category": "basics",
+  "difficulty": 1,
   "initialState": {
     "images": { "nginx:latest": { "name": "nginx", "tag": "latest", "id": "a1b2c3d4e5f6" } },
-    "containers": {}
+    "containers": {},
+    "volumes": {}
   },
   "objectives": [
     { "description": "Corré un contenedor llamado 'web' con la imagen nginx", "check": { "type": "containerRunning", "name": "web" } }
@@ -13,5 +16,6 @@
     "Probá docker run",
     "Usá --name para ponerle nombre",
     "docker run --name web -d nginx"
-  ]
+  ],
+  "maxCommands": 2
 }

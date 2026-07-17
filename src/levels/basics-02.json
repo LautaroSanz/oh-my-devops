@@ -2,9 +2,12 @@
   "id": "basics-02",
   "title": "Listar contenedores",
   "description": "Ya tenés un contenedor de cache corriendo. Corré uno más y confirmá con docker ps que hay 2 corriendo.",
+  "category": "basics",
+  "difficulty": 1,
   "initialState": {
     "images": { "nginx:latest": { "name": "nginx", "tag": "latest", "id": "a1b2c3d4e5f6" } },
-    "containers": { "cache": { "name": "cache", "image": "redis:latest", "status": "running", "logs": [] } }
+    "containers": { "cache": { "name": "cache", "image": "redis:latest", "status": "running", "logs": [] } },
+    "volumes": {}
   },
   "objectives": [
     { "description": "Tené 2 contenedores corriendo", "check": { "type": "containerCount", "status": "running", "count": 2 } }
@@ -13,5 +16,6 @@
     "Ya hay un contenedor corriendo (cache) — confirmalo con docker ps",
     "docker run --name web -d nginx",
     "Confirmá con docker ps que ahora hay 2"
-  ]
+  ],
+  "maxCommands": 2
 }
