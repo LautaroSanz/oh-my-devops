@@ -97,3 +97,64 @@ describe('level registry', () => {
     expect(getAllLevels().some((l) => l.id === 'registry-test-2')).toBe(true)
   })
 })
+
+describe('registerLevel validation', () => {
+  it('registers a well-formed level', () => {
+    registerLevel({
+      id: 'valid-registration-test',
+      title: 'Valid',
+      description: '',
+      category: 'basics',
+      initialState: { stages: [] },
+      objectives: [],
+      hints: [],
+    })
+    expect(loadLevel('valid-registration-test')?.id).toBe('valid-registration-test')
+  })
+
+  it('throws when id is missing', () => {
+    const malformed: unknown = {
+      title: 'No id',
+      category: 'basics',
+      initialState: { stages: [] },
+      objectives: [],
+      hints: [],
+    }
+    expect(() => registerLevel(malformed)).toThrow(/id must be a non-empty string/)
+  })
+
+  it('throws when category is invalid, naming the source label', () => {
+    const malformed: unknown = {
+      id: 'bad-category',
+      title: 'Bad',
+      description: '',
+      category: 'nonsense',
+      initialState: { stages: [] },
+      objectives: [],
+      hints: [],
+    }
+    expect(() => registerLevel(malformed, 'bad-category.json')).toThrow(/bad-category\.json/)
+    expect(() => registerLevel(malformed, 'bad-category.json')).toThrow(/"bad-category"/)
+  })
+
+  it('throws when a stage has an invalid status', () => {
+    const malformed: unknown = {
+      id: 'bad-stage',
+      title: 'Bad',
+      description: '',
+      category: 'basics',
+      initialState: {
+        stages: [{ name: 'build', status: 'exploded', logs: [], requiresApproval: false, willFailOnce: false }],
+      },
+      objectives: [],
+      hints: [],
+    }
+    expect(() => registerLevel(malformed)).toThrow(/stages\[0\]\.status/)
+  })
+
+  it('does not register a malformed level', () => {
+    const malformed: unknown = { id: 'never-registered' }
+    expect(() => registerLevel(malformed)).toThrow()
+    expect(loadLevel('never-registered')).toBeUndefined()
+  })
+})

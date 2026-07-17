@@ -1,5 +1,6 @@
 import type { PipelineState, ParsedCommand } from '../engine/resources'
 import type { Level, ObjectiveCheck } from './objectives'
+import { assertValidLevel } from './levelValidation'
 
 export function checkObjective(
   check: ObjectiveCheck,
@@ -30,8 +31,9 @@ export function checkAllObjectives(
 
 const LEVEL_REGISTRY: Record<string, Level> = {}
 
-export function registerLevel(level: Level): void {
-  LEVEL_REGISTRY[level.id] = level
+export function registerLevel(level: unknown, sourceLabel = 'level'): void {
+  const validated = assertValidLevel(level, sourceLabel)
+  LEVEL_REGISTRY[validated.id] = validated
 }
 
 export function loadLevel(id: string): Level | undefined {
