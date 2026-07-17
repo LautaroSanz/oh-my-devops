@@ -1,0 +1,25 @@
+{
+  "id": "challenges-01",
+  "title": "Migración de flota",
+  "description": "El equipo migra la app 'api' a instancias nuevas. Quedó una instancia vieja 'api-legacy' corriendo de más: apagala. Después levantá 'api' en 'us-east1' y 'api-replica' en 'us-west1' para tener redundancia entre zonas.",
+  "category": "challenges",
+  "initialState": {
+    "instances": {
+      "api-legacy": { "name": "api-legacy", "zone": "us-east1", "size": "small", "status": "running" }
+    },
+    "buckets": {},
+    "iamGrants": [],
+    "autoscale": null
+  },
+  "objectives": [
+    { "description": "Apagá 'api-legacy'", "check": { "type": "instanceStatus", "name": "api-legacy", "status": "stopped" } },
+    { "description": "Creá 'api' en 'us-east1'", "check": { "type": "instanceStatus", "name": "api", "status": "running" } },
+    { "description": "Creá 'api-replica' en 'us-west1'", "check": { "type": "instanceStatus", "name": "api-replica", "status": "running" } }
+  ],
+  "hints": [
+    "Probá cloud instance stop api-legacy",
+    "Probá cloud instance create api us-east1",
+    "Probá cloud instance create api-replica us-west1"
+  ],
+  "maxCommands": 3
+}

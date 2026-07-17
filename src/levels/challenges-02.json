@@ -1,0 +1,23 @@
+{
+  "id": "challenges-02",
+  "title": "Acceso y elasticidad",
+  "description": "Se suma un nuevo SRE al equipo y hay un pico de tráfico previsto para el lanzamiento. Dale acceso de 'editor' a 'diego' y configurá el autoescalado entre 3 y 8 instancias para bancar la demanda.",
+  "category": "challenges",
+  "initialState": {
+    "instances": {
+      "web": { "name": "web", "zone": "us-east1", "size": "small", "status": "running" }
+    },
+    "buckets": {},
+    "iamGrants": [],
+    "autoscale": null
+  },
+  "objectives": [
+    { "description": "Otorgale el rol 'editor' a 'diego'", "check": { "type": "iamGrantExists", "principal": "diego", "role": "editor" } },
+    { "description": "Configurá el autoescalado entre 3 y 8 instancias", "check": { "type": "autoscaleConfig", "min": 3, "max": 8 } }
+  ],
+  "hints": [
+    "Probá cloud iam grant diego editor",
+    "Probá cloud autoscale set 3 8"
+  ],
+  "maxCommands": 2
+}
