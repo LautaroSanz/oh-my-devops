@@ -12,11 +12,29 @@ const SOLUTIONS: Record<string, string[]> = {
   'basics-02': ['net ping web', 'net fw allow 80', 'net ping web'],
   'basics-03': ['net fw deny 8080'],
   'basics-04': ['net fw allow 80', 'net fw deny 5432'],
+  'challenges-01': ['net fw allow 80', 'net fw allow 443', 'net fw deny 5432', 'net ping web', 'net ping api'],
+  'challenges-02': ['net fw allow 80', 'net fw deny 8080', 'net fw deny 21', 'net fw deny 23'],
+  'challenges-03': [
+    'net fw allow 80',
+    'net fw allow 443',
+    'net fw deny 6379',
+    'net fw deny 5432',
+    'net ping web',
+    'net ping api',
+  ],
+  'challenges-04': [
+    'net dig api',
+    'net fw allow 80',
+    'net fw allow 443',
+    'net fw deny 5432',
+    'net ping web',
+    'net ping api',
+  ],
 }
 
 describe('level content', () => {
-  it('registers exactly 4 levels', () => {
-    expect(getAllLevels().length).toBe(4)
+  it('registers exactly 8 levels', () => {
+    expect(getAllLevels().length).toBe(8)
   })
 
   it('every registered level has a scripted solution to verify against', () => {

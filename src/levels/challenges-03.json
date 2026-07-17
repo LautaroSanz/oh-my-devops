@@ -1,0 +1,26 @@
+{
+  "id": "challenges-03",
+  "title": "Confianza cero",
+  "description": "El firewall quedó invertido: los servicios públicos ('web' y 'api') están bloqueados, y los servicios internos ('cache' y 'db') están abiertos a cualquiera. Aplicá el principio de mínimo privilegio en los 4 puertos y confirmá el acceso a los servicios públicos.",
+  "initialState": {
+    "hosts": {
+      "web": { "name": "web", "ip": "10.0.3.5", "port": 80, "protocol": "HTTP" },
+      "api": { "name": "api", "ip": "10.0.3.6", "port": 443, "protocol": "HTTPS" },
+      "cache": { "name": "cache", "ip": "10.0.3.10", "port": 6379, "protocol": "TCP" },
+      "db": { "name": "db", "ip": "10.0.3.20", "port": 5432, "protocol": "TCP" }
+    },
+    "firewall": { "80": "deny", "443": "deny", "6379": "allow", "5432": "allow" }
+  },
+  "objectives": [
+    { "description": "'net fw list' debe mostrar exactamente: 80 allow, 443 allow, 6379 deny, 5432 deny", "check": { "type": "firewallExact", "rules": { "80": "allow", "443": "allow", "6379": "deny", "5432": "deny" } } },
+    { "description": "Confirmá que 'web' responde", "check": { "type": "commandRan", "verb": "ping", "host": "web" } },
+    { "description": "Confirmá que 'api' responde", "check": { "type": "commandRan", "verb": "ping", "host": "api" } }
+  ],
+  "hints": [
+    "Hay 4 puertos y están los 4 invertidos — arrancá con net fw list",
+    "Los servicios públicos van 'allow': net fw allow 80 y net fw allow 443",
+    "Los servicios internos van 'deny': net fw deny 6379 y net fw deny 5432",
+    "Confirmá con net ping web y net ping api"
+  ],
+  "maxCommands": 6
+}

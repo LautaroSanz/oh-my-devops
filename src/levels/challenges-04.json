@@ -1,0 +1,26 @@
+{
+  "id": "challenges-04",
+  "title": "Onboarding del nuevo servicio",
+  "description": "Se suma 'api' a la infraestructura pero todavía no tenés su IP a mano. Resolvela, abrí el acceso a 'web' y 'api', dejá 'db' explícitamente cerrada, y confirmá que ambos servicios públicos responden.",
+  "initialState": {
+    "hosts": {
+      "web": { "name": "web", "ip": "10.0.4.5", "port": 80, "protocol": "HTTP" },
+      "api": { "name": "api", "ip": "10.0.4.6", "port": 443, "protocol": "HTTPS" },
+      "db": { "name": "db", "ip": "10.0.4.20", "port": 5432, "protocol": "TCP" }
+    },
+    "firewall": {}
+  },
+  "objectives": [
+    { "description": "Resolvé 'api' con dig", "check": { "type": "commandRan", "verb": "dig", "host": "api" } },
+    { "description": "'net fw list' debe mostrar exactamente: 80 allow, 443 allow, 5432 deny", "check": { "type": "firewallExact", "rules": { "80": "allow", "443": "allow", "5432": "deny" } } },
+    { "description": "Confirmá que 'web' responde", "check": { "type": "commandRan", "verb": "ping", "host": "web" } },
+    { "description": "Confirmá que 'api' responde", "check": { "type": "commandRan", "verb": "ping", "host": "api" } }
+  ],
+  "hints": [
+    "Empezá resolviendo la IP nueva: net dig api",
+    "Abrí los dos servicios públicos: net fw allow 80 y net fw allow 443",
+    "Dejá 'db' explícitamente cerrada: net fw deny 5432",
+    "Confirmá con net ping web y net ping api"
+  ],
+  "maxCommands": 6
+}
