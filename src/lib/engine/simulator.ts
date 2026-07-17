@@ -19,10 +19,12 @@ import {
   formatDescribeConfigMap,
   formatDescribeSecret,
   formatDescribeIngress,
+  formatDescribeGeneric,
 } from './formatter'
 import { updateNamespace, reconcilePods, resolveNs } from './stateHelpers'
 import { handleCreateIngress, handleGetIngresses, handleDeleteIngress } from './ingress'
 import { handleApply } from './applyManifests'
+import { handleGenericGet, handleGenericDelete } from './genericResource'
 
 // ---------------------------------------------------------------------------
 // Namespace factory
@@ -90,7 +92,33 @@ const RESOURCE_ALIASES: Record<string, string> = {
   replicaset: 'replicasets',
   replicasets: 'replicasets',
   rs: 'replicasets',
+  job: 'jobs',
+  jobs: 'jobs',
+  cronjob: 'cronjobs',
+  cronjobs: 'cronjobs',
+  cj: 'cronjobs',
+  daemonset: 'daemonsets',
+  daemonsets: 'daemonsets',
+  ds: 'daemonsets',
+  statefulset: 'statefulsets',
+  statefulsets: 'statefulsets',
+  sts: 'statefulsets',
+  hpa: 'hpas',
+  hpas: 'hpas',
+  horizontalpodautoscaler: 'hpas',
+  horizontalpodautoscalers: 'hpas',
+  role: 'roles',
+  roles: 'roles',
+  rolebinding: 'rolebindings',
+  rolebindings: 'rolebindings',
+  networkpolicy: 'networkpolicies',
+  networkpolicies: 'networkpolicies',
+  netpol: 'networkpolicies',
 }
+
+const ADVANCED_GENERIC_RESOURCES = new Set([
+  'jobs', 'cronjobs', 'daemonsets', 'statefulsets', 'hpas', 'roles', 'rolebindings', 'networkpolicies',
+])
 
 function normalizeResource(resource: string): string | undefined {
   return RESOURCE_ALIASES[resource.toLowerCase()]
@@ -836,6 +864,12 @@ function handleDescribe(
       return { state, output: formatDescribeIngress(ing) }
     }
     default:
+      if (ADVANCED_GENERIC_RESOURCES.has(resource)) {
+        const collection = state.namespaces[ns][resource as keyof NamespaceState] as unknown as Record<string, Record<string, unknown>>
+        const item = collection[name]
+        if (!item) return { state, output: `Error from server (NotFound): ${resource} "${name}" not found`, error: true }
+        return { state, output: formatDescribeGeneric(resource, item) }
+      }
       return { state, output: `error: describe not supported for ${resource}`, error: true }
   }
 }
@@ -934,6 +968,7 @@ export function applyCommand(
       if (resource === 'configmaps') return handleGetConfigMaps(state, ns, cmd.name)
       if (resource === 'secrets') return handleGetSecrets(state, ns, cmd.name)
       if (resource === 'ingresses') return handleGetIngresses(state, ns, cmd.name)
+      if (ADVANCED_GENERIC_RESOURCES.has(resource)) return handleGenericGet(state, ns, resource as keyof NamespaceState, cmd.name)
       return { state, output: `No resources found in ${ns} namespace.` }
 
     case 'create':
@@ -954,6 +989,7 @@ export function applyCommand(
       if (resource === 'configmaps') return handleDeleteConfigMap(state, ns, cmd.name)
       if (resource === 'secrets') return handleDeleteSecret(state, ns, cmd.name)
       if (resource === 'ingresses') return handleDeleteIngress(state, ns, cmd.name)
+      if (ADVANCED_GENERIC_RESOURCES.has(resource)) return handleGenericDelete(state, ns, resource as keyof NamespaceState, cmd.name)
       return {
         state,
         output: `error: delete not supported for ${resource}`,
