@@ -232,8 +232,8 @@ describe('checkObjective', () => {
         ...state.namespaces,
         default: {
           ...state.namespaces['default'],
-          roles: { 'pod-reader': { name: 'pod-reader', namespace: 'default', rules: [{ resources: ['pods'], verbs: ['get'] }] } },
-          rolebindings: { 'binding-1': { name: 'binding-1', namespace: 'default', roleName: 'pod-reader', subject: 'jane' } },
+          roles: { 'pod-reader': { name: 'pod-reader', namespace: 'default', rules: [{ resources: ['pods'], verbs: ['get'] }], createdAt: 0 } },
+          rolebindings: { 'binding-1': { name: 'binding-1', namespace: 'default', roleName: 'pod-reader', subject: 'jane', createdAt: 0 } },
         },
       },
     }
@@ -252,7 +252,7 @@ describe('checkObjective', () => {
         ...state.namespaces,
         default: {
           ...state.namespaces['default'],
-          networkpolicies: { 'deny-all': { name: 'deny-all', namespace: 'default', podSelector: {}, policyTypes: ['Ingress'] } },
+          networkpolicies: { 'deny-all': { name: 'deny-all', namespace: 'default', podSelector: {}, policyTypes: ['Ingress'], createdAt: 0 } },
         },
       },
     }
@@ -272,7 +272,7 @@ describe('checkObjective', () => {
           networkpolicies: {
             'allow-frontend': {
               name: 'allow-frontend', namespace: 'default', podSelector: { app: 'backend' },
-              policyTypes: ['Ingress'], allowFrom: [{ app: 'frontend' }],
+              policyTypes: ['Ingress'], allowFrom: [{ app: 'frontend' }], createdAt: 0,
             },
           },
         },

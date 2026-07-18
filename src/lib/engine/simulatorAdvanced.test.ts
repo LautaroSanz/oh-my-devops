@@ -224,8 +224,8 @@ describe('applyCommand — auth can-i', () => {
         ...state.namespaces,
         default: {
           ...state.namespaces['default'],
-          roles: { [roleName]: { name: roleName, namespace: 'default', rules: [{ resources, verbs }] } },
-          rolebindings: { [`${roleName}-binding`]: { name: `${roleName}-binding`, namespace: 'default', roleName, subject } },
+          roles: { [roleName]: { name: roleName, namespace: 'default', rules: [{ resources, verbs }], createdAt: 0 } },
+          rolebindings: { [`${roleName}-binding`]: { name: `${roleName}-binding`, namespace: 'default', roleName, subject, createdAt: 0 } },
         },
       },
     }
@@ -292,6 +292,14 @@ describe('applyCommand — apply -f advanced kinds', () => {
     expect(result.state.namespaces['default'].daemonsets['log-agent'].image).toBe('fluentd:latest')
   })
 
+  it('stamps createdAt on an applied daemonset', () => {
+    const result = runApply('daemonset.yaml', [
+      'apiVersion: apps/v1', 'kind: DaemonSet', 'metadata:', '  name: log-agent',
+      'spec:', '  template:', '    spec:', '      containers:', '      - name: log-agent', '        image: fluentd:latest', '',
+    ].join('\n'))
+    expect(result.state.namespaces['default'].daemonsets['log-agent'].createdAt).toBe(30)
+  })
+
   it('applies a StatefulSet manifest', () => {
     const result = runApply('statefulset.yaml', [
       'apiVersion: apps/v1',
@@ -318,6 +326,31 @@ describe('applyCommand — apply -f advanced kinds', () => {
     const sts = result.state.namespaces['default'].statefulsets['db']
     expect(sts.replicas).toBe(3)
     expect(sts.serviceName).toBe('db')
+  })
+
+  it('stamps createdAt on an applied statefulset', () => {
+    const result = runApply('statefulset.yaml', [
+      'apiVersion: apps/v1',
+      'kind: StatefulSet',
+      'metadata:',
+      '  name: db',
+      'spec:',
+      '  serviceName: db',
+      '  replicas: 3',
+      '  selector:',
+      '    matchLabels:',
+      '      app: db',
+      '  template:',
+      '    metadata:',
+      '      labels:',
+      '        app: db',
+      '    spec:',
+      '      containers:',
+      '      - name: db',
+      '        image: postgres:16',
+      '',
+    ].join('\n'))
+    expect(result.state.namespaces['default'].statefulsets['db'].createdAt).toBe(30)
   })
 
   it('applies a default-deny NetworkPolicy (no ingress rules)', () => {
@@ -362,6 +395,21 @@ describe('applyCommand — apply -f advanced kinds', () => {
     expect(np.allowFrom).toEqual([{ app: 'frontend' }])
   })
 
+  it('stamps createdAt on an applied networkpolicy', () => {
+    const result = runApply('deny.yaml', [
+      'apiVersion: networking.k8s.io/v1',
+      'kind: NetworkPolicy',
+      'metadata:',
+      '  name: default-deny',
+      'spec:',
+      '  podSelector: {}',
+      '  policyTypes:',
+      '  - Ingress',
+      '',
+    ].join('\n'))
+    expect(result.state.namespaces['default'].networkpolicies['default-deny'].createdAt).toBe(30)
+  })
+
   it('applies a Role manifest', () => {
     const result = runApply('role.yaml', [
       'apiVersion: rbac.authorization.k8s.io/v1',
@@ -375,6 +423,20 @@ describe('applyCommand — apply -f advanced kinds', () => {
     ].join('\n'))
     expect(result.error).toBeFalsy()
     expect(result.state.namespaces['default'].roles['pod-reader'].rules).toEqual([{ resources: ['pods'], verbs: ['get', 'list'] }])
+  })
+
+  it('stamps createdAt on an applied role', () => {
+    const result = runApply('role.yaml', [
+      'apiVersion: rbac.authorization.k8s.io/v1',
+      'kind: Role',
+      'metadata:',
+      '  name: pod-reader',
+      'rules:',
+      '- resources: ["pods"]',
+      '  verbs: ["get", "list"]',
+      '',
+    ].join('\n'))
+    expect(result.state.namespaces['default'].roles['pod-reader'].createdAt).toBe(30)
   })
 
   it('applies a RoleBinding manifest', () => {
@@ -393,8 +455,25 @@ describe('applyCommand — apply -f advanced kinds', () => {
     ].join('\n'))
     expect(result.error).toBeFalsy()
     expect(result.state.namespaces['default'].rolebindings['read-pods-binding']).toEqual({
-      name: 'read-pods-binding', namespace: 'default', roleName: 'pod-reader', subject: 'jane',
+      name: 'read-pods-binding', namespace: 'default', roleName: 'pod-reader', subject: 'jane', createdAt: 30,
     })
+  })
+
+  it('stamps createdAt on an applied rolebinding', () => {
+    const result = runApply('rolebinding.yaml', [
+      'apiVersion: rbac.authorization.k8s.io/v1',
+      'kind: RoleBinding',
+      'metadata:',
+      '  name: read-pods-binding',
+      'subjects:',
+      '- kind: User',
+      '  name: jane',
+      'roleRef:',
+      '  kind: Role',
+      '  name: pod-reader',
+      '',
+    ].join('\n'))
+    expect(result.state.namespaces['default'].rolebindings['read-pods-binding'].createdAt).toBe(30)
   })
 
   it('applies a Deployment manifest with liveness and readiness probes', () => {

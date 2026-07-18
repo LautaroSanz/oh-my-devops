@@ -22,7 +22,7 @@ export function applyDaemonSet(state: ClusterState, ns: string, manifest: K8sMan
   const labels = manifest.metadata?.labels ?? {}
   const selector = spec?.selector?.matchLabels ?? labels
 
-  const daemonset: DaemonSet = { name, namespace: ns, image, selector, labels }
+  const daemonset: DaemonSet = { name, namespace: ns, image, selector, labels, createdAt: existing?.createdAt ?? state.time }
 
   const newState = updateNamespace(state, ns, (nsState) => ({
     ...nsState,
@@ -49,7 +49,7 @@ export function applyStatefulSet(state: ClusterState, ns: string, manifest: K8sM
   const selector = spec?.selector?.matchLabels ?? labels
   const replicas = spec?.replicas ?? 1
 
-  const statefulset: StatefulSet = { name, namespace: ns, image, replicas, selector, labels, serviceName }
+  const statefulset: StatefulSet = { name, namespace: ns, image, replicas, selector, labels, serviceName, createdAt: existing?.createdAt ?? state.time }
 
   const newState = updateNamespace(state, ns, (nsState) => ({
     ...nsState,
@@ -74,7 +74,7 @@ export function applyNetworkPolicy(state: ClusterState, ns: string, manifest: K8
   )
 
   const existing = state.namespaces[ns].networkpolicies[name]
-  const networkPolicy: NetworkPolicy = { name, namespace: ns, podSelector, policyTypes, allowFrom }
+  const networkPolicy: NetworkPolicy = { name, namespace: ns, podSelector, policyTypes, allowFrom, createdAt: existing?.createdAt ?? state.time }
 
   const newState = updateNamespace(state, ns, (nsState) => ({
     ...nsState,
@@ -92,7 +92,7 @@ export function applyRole(state: ClusterState, ns: string, manifest: K8sManifest
   if (rules.length === 0) return { state, output: `error: role manifest for "${name}" has no rules`, error: true }
 
   const existing = state.namespaces[ns].roles[name]
-  const role: Role = { name, namespace: ns, rules }
+  const role: Role = { name, namespace: ns, rules, createdAt: existing?.createdAt ?? state.time }
 
   const newState = updateNamespace(state, ns, (nsState) => ({
     ...nsState,
@@ -110,7 +110,7 @@ export function applyRoleBinding(state: ClusterState, ns: string, manifest: K8sM
   }
 
   const existing = state.namespaces[ns].rolebindings[name]
-  const roleBinding: RoleBinding = { name, namespace: ns, roleName, subject }
+  const roleBinding: RoleBinding = { name, namespace: ns, roleName, subject, createdAt: existing?.createdAt ?? state.time }
 
   const newState = updateNamespace(state, ns, (nsState) => ({
     ...nsState,
