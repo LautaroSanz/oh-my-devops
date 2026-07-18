@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { get } from 'svelte/store'
 import {
   playerSave,
@@ -215,16 +215,12 @@ describe('mergeWithDefaults — malformed / corrupted save data', () => {
 
 describe('loadFromFile — legacy save migration', () => {
   afterEach(() => {
-    localStorage.removeItem('oh-my-kube-save')
+    // Restores Storage.prototype.getItem to its real implementation so the stub
+    // below can never leak into other tests/files.
+    vi.restoreAllMocks()
   })
 
   it('fills in fields missing from a save written before they existed', async () => {
-    // Earlier tests trigger fire-and-forget saveToFile() calls (via setLearningMode
-    // etc.) that write to localStorage asynchronously. Yield once so any write still
-    // in flight from a prior test settles before this test seeds its own fixture —
-    // otherwise that stale write can land after ours and clobber it.
-    await new Promise((resolve) => setTimeout(resolve, 0))
-
     const legacy = {
       levels: {},
       achievements: [],
@@ -232,7 +228,19 @@ describe('loadFromFile — legacy save migration', () => {
       stats: { totalPodsCreated: 5 },
       settings: { theme: 'light', fontSize: 16, locale: 'en' },
     }
-    localStorage.setItem('oh-my-kube-save', JSON.stringify(legacy))
+
+    // Earlier tests trigger fire-and-forget saveToFile() calls (via setLearningMode
+    // etc.) whose dynamic import() of '@tauri-apps/plugin-fs' can still be pending,
+    // meaning their fallback `localStorage.setItem('oh-my-kube-save', ...)` write can
+    // land at an arbitrary, unpredictable point — including during or after this
+    // test. Rather than trying to out-wait that race, sidestep it: stub the exact
+    // read loadFromFile()'s catch-path performs so it deterministically sees this
+    // test's fixture no matter what a dangling write does to the real localStorage
+    // concurrently. Falling through to `null` for any other key is fine here since
+    // loadFromFile() only ever reads the 'oh-my-kube-save' key.
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation((key) =>
+      key === 'oh-my-kube-save' ? JSON.stringify(legacy) : null,
+    )
 
     await loadFromFile()
 
