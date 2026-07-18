@@ -215,7 +215,7 @@ describe('formatDescribeService', () => {
   it('shows type and ports', () => {
     const s: Service = {
       name: 'api', namespace: 'default', type: 'ClusterIP', port: 80, targetPort: 8080,
-      selector: { app: 'api' }, labels: { app: 'api' },
+      selector: { app: 'api' }, labels: { app: 'api' }, createdAt: 0,
     }
     expect(formatDescribeService(s)).toContain('ClusterIP')
   })
@@ -223,14 +223,14 @@ describe('formatDescribeService', () => {
 
 describe('formatDescribeConfigMap', () => {
   it('lists data keys', () => {
-    const cm: ConfigMap = { name: 'app-config', namespace: 'default', data: { ENV: 'production' } }
+    const cm: ConfigMap = { name: 'app-config', namespace: 'default', data: { ENV: 'production' }, createdAt: 0 }
     expect(formatDescribeConfigMap(cm)).toContain('ENV')
   })
 })
 
 describe('formatDescribeSecret', () => {
   it('shows byte length, never the raw value', () => {
-    const s: Secret = { name: 'db-creds', namespace: 'default', type: 'Opaque', data: { password: 's3cr3t' } }
+    const s: Secret = { name: 'db-creds', namespace: 'default', type: 'Opaque', data: { password: 's3cr3t' }, createdAt: 0 }
     const output = formatDescribeSecret(s)
     expect(output).toContain('password')
     expect(output).not.toContain('s3cr3t')
@@ -242,6 +242,7 @@ describe('formatDescribeIngress', () => {
     const ing: Ingress = {
       name: 'shop-ingress', namespace: 'default',
       rules: [{ host: 'shop.local', paths: [{ path: '/', serviceName: 'shop', servicePort: 80 }] }],
+      createdAt: 0,
     }
     const output = formatDescribeIngress(ing)
     expect(output).toContain('shop.local')

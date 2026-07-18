@@ -471,4 +471,11 @@ describe('applyCommand — expose already-exists guard', () => {
     expect(result.error).toBe(true)
     expect(result.output).toContain('AlreadyExists')
   })
+
+  it('stamps createdAt on an exposed service', () => {
+    let state = createClusterState()
+    state = run(state, 'kubectl create deployment web --image=nginx:latest').state
+    state = run(state, 'kubectl expose deployment web --port=80').state
+    expect(state.namespaces['default'].services['web'].createdAt).toBe(60)
+  })
 })

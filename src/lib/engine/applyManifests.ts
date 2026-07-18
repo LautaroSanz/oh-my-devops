@@ -119,6 +119,7 @@ export function applyService(state: ClusterState, ns: string, manifest: K8sManif
     targetPort: spec?.ports?.[0]?.targetPort ?? port,
     selector: spec?.selector ?? {},
     labels: manifest.metadata?.labels ?? { app: name },
+    createdAt: existing?.createdAt ?? state.time,
   }
 
   const newState = updateNamespace(state, ns, (nsState) => ({
@@ -131,7 +132,7 @@ export function applyService(state: ClusterState, ns: string, manifest: K8sManif
 
 export function applyConfigMap(state: ClusterState, ns: string, manifest: K8sManifest, name: string): CommandResult {
   const existing = state.namespaces[ns].configmaps[name]
-  const cm: ConfigMap = { name, namespace: ns, data: manifest.data ?? {} }
+  const cm: ConfigMap = { name, namespace: ns, data: manifest.data ?? {}, createdAt: existing?.createdAt ?? state.time }
 
   const newState = updateNamespace(state, ns, (nsState) => ({
     ...nsState,
@@ -143,7 +144,7 @@ export function applyConfigMap(state: ClusterState, ns: string, manifest: K8sMan
 
 export function applySecret(state: ClusterState, ns: string, manifest: K8sManifest, name: string): CommandResult {
   const existing = state.namespaces[ns].secrets[name]
-  const secret: Secret = { name, namespace: ns, type: manifest.type ?? 'Opaque', data: manifest.data ?? {} }
+  const secret: Secret = { name, namespace: ns, type: manifest.type ?? 'Opaque', data: manifest.data ?? {}, createdAt: existing?.createdAt ?? state.time }
 
   const newState = updateNamespace(state, ns, (nsState) => ({
     ...nsState,
@@ -168,7 +169,7 @@ export function applyIngress(state: ClusterState, ns: string, manifest: K8sManif
   if (rules.length === 0) return { state, output: `error: ingress manifest for "${name}" has no rules`, error: true }
 
   const existing = state.namespaces[ns].ingresses[name]
-  const ingress: Ingress = { name, namespace: ns, rules }
+  const ingress: Ingress = { name, namespace: ns, rules, createdAt: existing?.createdAt ?? state.time }
 
   const newState = updateNamespace(state, ns, (nsState) => ({
     ...nsState,

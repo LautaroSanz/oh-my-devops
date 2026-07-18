@@ -50,7 +50,7 @@ export function handleCreateIngress(state: ClusterState, ns: string, cmd: Parsed
   const rule = parseIngressRule(ruleFlag)
   if (!rule) return { state, output: `error: invalid --rule format "${ruleFlag}"`, error: true }
 
-  const ingress: Ingress = { name, namespace: ns, rules: [rule] }
+  const ingress: Ingress = { name, namespace: ns, rules: [rule], createdAt: state.time }
   const newState = updateNamespace(state, ns, (nsState) => ({
     ...nsState,
     ingresses: { ...nsState.ingresses, [name]: ingress },

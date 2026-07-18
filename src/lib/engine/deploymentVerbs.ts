@@ -115,6 +115,7 @@ export function handleExpose(
     targetPort,
     selector: { ...deploy.selector },
     labels: { app: name },
+    createdAt: state.time,
   }
 
   const newState = updateNamespace(state, ns, (nsState) => ({

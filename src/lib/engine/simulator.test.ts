@@ -859,6 +859,18 @@ describe('applyCommand — configmaps and secrets', () => {
     expect(result.error).toBe(true)
     expect(result.output).toContain('not found')
   })
+
+  it('stamps createdAt on a created configmap', () => {
+    let state = createClusterState()
+    state = applyCommand(state, { verb: 'create', resource: 'configmap', name: 'cfg', flags: {}, args: [] }).state
+    expect(state.namespaces['default'].configmaps['cfg'].createdAt).toBe(30)
+  })
+
+  it('stamps createdAt on a created secret', () => {
+    let state = createClusterState()
+    state = applyCommand(state, { verb: 'create', resource: 'secret', name: 'sec', flags: {}, args: [] }).state
+    expect(state.namespaces['default'].secrets['sec'].createdAt).toBe(30)
+  })
 })
 
 describe('applyCommand — error cases', () => {
@@ -972,6 +984,15 @@ describe('applyCommand — ingress', () => {
 
     const deleteResult = applyCommand(state, { verb: 'delete', resource: 'ingress', name: 'shop-ingress', flags: {}, args: [] })
     expect(deleteResult.state.namespaces['default'].ingresses['shop-ingress']).toBeUndefined()
+  })
+
+  it('stamps createdAt on a created ingress', () => {
+    let state = createClusterState()
+    state = applyCommand(state, {
+      verb: 'create', resource: 'ingress', name: 'web-ing',
+      flags: { rule: 'example.com/=web:80' }, args: [],
+    }).state
+    expect(state.namespaces['default'].ingresses['web-ing'].createdAt).toBe(30)
   })
 })
 

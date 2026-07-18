@@ -542,7 +542,7 @@ function handleCreateConfigMap(
     }
   }
 
-  const cm: ConfigMap = { name, namespace: ns, data }
+  const cm: ConfigMap = { name, namespace: ns, data, createdAt: state.time }
   const newState = updateNamespace(state, ns, (nsState) => ({
     ...nsState,
     configmaps: { ...nsState.configmaps, [name]: cm },
@@ -638,6 +638,7 @@ function handleCreateSecret(
     namespace: ns,
     type: cmd.flags['type'] ?? 'Opaque',
     data,
+    createdAt: state.time,
   }
 
   const newState = updateNamespace(state, ns, (nsState) => ({
