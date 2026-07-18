@@ -291,4 +291,53 @@ describe('applyCommand', () => {
     applyCommand(state, parseCommand('docker run --name web -d nginx')!)
     expect(state).toEqual(before)
   })
+
+  it('exec requires the container to be running', () => {
+    let state = createDockerState()
+    state = { ...state, images: { 'nginx:latest': { name: 'nginx', tag: 'latest', id: 'abc' } } }
+    state = applyCommand(state, { verb: 'run', name: 'web', image: 'nginx', flags: {}, repeatedFlags: {}, args: ['nginx'] }).state
+    state = applyCommand(state, { verb: 'stop', name: 'web', flags: {}, repeatedFlags: {}, args: [] }).state
+    const result = applyCommand(state, { verb: 'exec', name: 'web', flags: {}, repeatedFlags: {}, args: ['ls'] })
+    expect(result.error).toBe(true)
+  })
+
+  it('exec succeeds against a running container', () => {
+    let state = createDockerState()
+    state = { ...state, images: { 'nginx:latest': { name: 'nginx', tag: 'latest', id: 'abc' } } }
+    state = applyCommand(state, { verb: 'run', name: 'web', image: 'nginx', flags: {}, repeatedFlags: {}, args: ['nginx'] }).state
+    const result = applyCommand(state, { verb: 'exec', name: 'web', flags: {}, repeatedFlags: {}, args: ['ls'] })
+    expect(result.error).toBeFalsy()
+  })
+
+  it('rmi removes an image with no referencing containers', () => {
+    let state = createDockerState()
+    state = { ...state, images: { 'nginx:latest': { name: 'nginx', tag: 'latest', id: 'abc' } } }
+    const result = applyCommand(state, { verb: 'rmi', name: 'nginx:latest', flags: {}, repeatedFlags: {}, args: [] })
+    expect(result.error).toBeFalsy()
+    expect(result.state.images['nginx:latest']).toBeUndefined()
+  })
+
+  it('rmi rejects removing an image a container still references', () => {
+    let state = createDockerState()
+    state = { ...state, images: { 'nginx:latest': { name: 'nginx', tag: 'latest', id: 'abc' } } }
+    state = applyCommand(state, { verb: 'run', name: 'web', image: 'nginx', flags: {}, repeatedFlags: {}, args: ['nginx'] }).state
+    const result = applyCommand(state, { verb: 'rmi', name: 'nginx:latest', flags: {}, repeatedFlags: {}, args: [] })
+    expect(result.error).toBe(true)
+  })
+
+  it('pull adds an image to state', () => {
+    const state = createDockerState()
+    const result = applyCommand(state, { verb: 'pull', name: 'redis:7', flags: {}, repeatedFlags: {}, args: [] })
+    expect(result.error).toBeFalsy()
+    expect(result.state.images['redis:7']).toBeDefined()
+  })
+
+  it('inspect shows real container fields, not a raw dump', () => {
+    let state = createDockerState()
+    state = { ...state, images: { 'nginx:latest': { name: 'nginx', tag: 'latest', id: 'abc' } } }
+    state = applyCommand(state, { verb: 'run', name: 'web', image: 'nginx', flags: {}, repeatedFlags: {}, args: ['nginx'] }).state
+    const result = applyCommand(state, { verb: 'inspect', name: 'web', flags: {}, repeatedFlags: {}, args: [] })
+    expect(result.output).toContain('Name:')
+    expect(result.output).toContain('web')
+  })
 })

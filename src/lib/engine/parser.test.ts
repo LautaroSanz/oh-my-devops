@@ -13,7 +13,7 @@ describe('parseCommand', () => {
   })
 
   it('rejects unknown docker verbs', () => {
-    expect(parseCommand('docker exec web sh')).toBeNull()
+    expect(parseCommand('docker attach web')).toBeNull()
   })
 
   it('parses docker run with --name and -d and an image', () => {
@@ -167,5 +167,30 @@ describe('parseCommand', () => {
       expect(cmd?.verb).toBe('networkConnect')
       expect(cmd?.args).toEqual(['appnet', 'web'])
     })
+  })
+
+  it('parses docker exec with a container name and command', () => {
+    const cmd = parseCommand('docker exec web ls /var/data')
+    expect(cmd?.verb).toBe('exec')
+    expect(cmd?.name).toBe('web')
+    expect(cmd?.args).toEqual(['ls', '/var/data'])
+  })
+
+  it('parses docker rmi', () => {
+    const cmd = parseCommand('docker rmi nginx:latest')
+    expect(cmd?.verb).toBe('rmi')
+    expect(cmd?.name).toBe('nginx:latest')
+  })
+
+  it('parses docker pull', () => {
+    const cmd = parseCommand('docker pull redis:7')
+    expect(cmd?.verb).toBe('pull')
+    expect(cmd?.name).toBe('redis:7')
+  })
+
+  it('parses docker inspect', () => {
+    const cmd = parseCommand('docker inspect web')
+    expect(cmd?.verb).toBe('inspect')
+    expect(cmd?.name).toBe('web')
   })
 })

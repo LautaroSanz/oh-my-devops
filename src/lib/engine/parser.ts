@@ -8,6 +8,10 @@ const SINGLE_WORD_VERBS: ReadonlySet<string> = new Set([
   'logs',
   'images',
   'build',
+  'exec',
+  'rmi',
+  'pull',
+  'inspect',
 ])
 
 // Short flags that take a value (e.g. "-t myapp:1.0"), as opposed to boolean
@@ -133,6 +137,9 @@ export function parseCommand(input: string): ParsedCommand | null {
     cmd.name = positional[0]
   } else if (verb === 'networkCreate') {
     cmd.name = positional[0]
+  } else if (verb === 'exec' || verb === 'rmi' || verb === 'pull' || verb === 'inspect') {
+    cmd.name = positional[0]
+    if (verb === 'exec') cmd.args = positional.slice(1)
   }
 
   return cmd

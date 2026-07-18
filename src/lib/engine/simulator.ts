@@ -237,6 +237,61 @@ function handleNetworkConnect(state: DockerState, cmd: ParsedCommand): CommandRe
   }
 }
 
+function handleExec(state: DockerState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name) return { state, output: '"docker exec" requires at least 1 argument.', error: true }
+  const container = state.containers[cmd.name]
+  if (!container) return { state, output: `Error: No such container: ${cmd.name}`, error: true }
+  if (container.status !== 'running') {
+    return { state, output: `Error response from daemon: Container ${cmd.name} is not running`, error: true }
+  }
+  return { state, output: cmd.args.join(' ') }
+}
+
+function handleRmi(state: DockerState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name) return { state, output: '"docker rmi" requires at least 1 argument.', error: true }
+  const key = imageKey(cmd.name)
+  if (!state.images[key]) return { state, output: `Error: No such image: ${cmd.name}`, error: true }
+  const referencing = Object.values(state.containers).some((c) => c.image === key)
+  if (referencing) {
+    return { state, output: `Error response from daemon: conflict: unable to remove repository reference "${cmd.name}" (must force) - container is using its referenced image`, error: true }
+  }
+  const { [key]: _removed, ...rest } = state.images
+  return { state: { ...state, images: rest }, output: key }
+}
+
+function handlePull(state: DockerState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name) return { state, output: '"docker pull" requires at least 1 argument.', error: true }
+  const key = imageKey(cmd.name)
+  const [name, tag] = key.split(':')
+  const id = nextImageId()
+  return {
+    state: { ...state, images: { ...state.images, [key]: { name, tag, id } } },
+    output: `${tag}: Pulling from library/${name}\nStatus: Downloaded newer image for ${key}`,
+  }
+}
+
+function handleInspect(state: DockerState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name) return { state, output: '"docker inspect" requires at least 1 argument.', error: true }
+  const container = state.containers[cmd.name]
+  if (container) {
+    return {
+      state,
+      output: [
+        `Name:      ${container.name}`,
+        `Image:     ${container.image}`,
+        `Status:    ${container.status}`,
+        `Networks:  ${container.networks.join(', ') || '<none>'}`,
+      ].join('\n'),
+    }
+  }
+  const key = imageKey(cmd.name)
+  const image = state.images[key]
+  if (image) {
+    return { state, output: [`Repository: ${image.name}`, `Tag:        ${image.tag}`, `Id:         ${image.id}`].join('\n') }
+  }
+  return { state, output: `Error: No such object: ${cmd.name}`, error: true }
+}
+
 export function applyCommand(
   state: DockerState,
   cmd: ParsedCommand,
@@ -254,13 +309,14 @@ export function applyCommand(
     case 'composeUp': return handleComposeUp(state, composeServices)
     case 'networkCreate': return handleNetworkCreate(state, cmd)
     case 'networkConnect': return handleNetworkConnect(state, cmd)
-    // Stubs — parser.ts can now produce these verbs (or will by a later task),
-    // but their real handlers aren't implemented yet. Satisfies the exhaustive
-    // switch until each task wires up its own handler.
+    case 'exec': return handleExec(state, cmd)
+    case 'rmi': return handleRmi(state, cmd)
+    case 'pull': return handlePull(state, cmd)
+    case 'inspect': return handleInspect(state, cmd)
+    // Stub — parser.ts can now produce this verb (composeDown parsing was wired
+    // in Task 2 so the exhaustive verb switch compiles), but its real handler
+    // isn't implemented yet. Satisfies the exhaustive switch until Task 5 wires
+    // up its own handler.
     case 'composeDown': return { state, output: 'not yet implemented', error: true }
-    case 'exec': return { state, output: 'not yet implemented', error: true }
-    case 'rmi': return { state, output: 'not yet implemented', error: true }
-    case 'pull': return { state, output: 'not yet implemented', error: true }
-    case 'inspect': return { state, output: 'not yet implemented', error: true }
   }
 }
