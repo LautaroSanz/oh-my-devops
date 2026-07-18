@@ -230,6 +230,39 @@ describe('applyCommand', () => {
       const result = applyCommand(state, cmd)
       expect(result.error).toBe(true)
     })
+
+    it('starts a dependent service after its dependency', () => {
+      const dependentServices = [
+        { name: 'web', image: 'nginx:latest', dependsOn: ['db'] },
+        { name: 'db', image: 'postgres:16' },
+      ]
+      const result = applyCommand(state, { verb: 'composeUp', flags: {}, repeatedFlags: {}, args: [] }, dependentServices)
+      const dbIndex = result.output.indexOf('db')
+      const webIndex = result.output.indexOf('web')
+      expect(dbIndex).toBeLessThan(webIndex)
+    })
+
+    it('honors per-service ports and env', () => {
+      const portedServices = [{ name: 'web', image: 'nginx:latest', ports: [{ host: 8080, container: 80 }], env: { MODE: 'prod' } }]
+      const result = applyCommand(state, { verb: 'composeUp', flags: {}, repeatedFlags: {}, args: [] }, portedServices)
+      expect(result.state.containers['web'].ports).toEqual([{ host: 8080, container: 80 }])
+      expect(result.state.containers['web'].env).toEqual({ MODE: 'prod' })
+    })
+  })
+
+  describe('compose down', () => {
+    it('removes every container the compose services would have created', () => {
+      const services = [
+        { name: 'web', image: 'nginx:latest' },
+        { name: 'db', image: 'postgres:16' },
+      ]
+      let downState = createDockerState()
+      downState = applyCommand(downState, { verb: 'composeUp', flags: {}, repeatedFlags: {}, args: [] }, services).state
+      const result = applyCommand(downState, { verb: 'composeDown', flags: {}, repeatedFlags: {}, args: [] }, services)
+      expect(result.error).toBeFalsy()
+      expect(result.state.containers['web']).toBeUndefined()
+      expect(result.state.containers['db']).toBeUndefined()
+    })
   })
 
   describe('createDockerState', () => {

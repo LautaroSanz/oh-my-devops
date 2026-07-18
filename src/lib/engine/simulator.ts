@@ -178,6 +178,25 @@ function handleVolumeCreate(state: DockerState, cmd: ParsedCommand): CommandResu
   }
 }
 
+function orderByDependencies(services: ComposeService[]): ComposeService[] {
+  const byName = new Map(services.map((s) => [s.name, s]))
+  const ordered: ComposeService[] = []
+  const visited = new Set<string>()
+
+  function visit(service: ComposeService): void {
+    if (visited.has(service.name)) return
+    visited.add(service.name)
+    for (const depName of service.dependsOn ?? []) {
+      const dep = byName.get(depName)
+      if (dep) visit(dep)
+    }
+    ordered.push(service)
+  }
+
+  for (const service of services) visit(service)
+  return ordered
+}
+
 function handleComposeUp(state: DockerState, composeServices: ComposeService[]): CommandResult {
   if (composeServices.length === 0) {
     return { state, output: 'no configuration file provided: not found', error: true }
@@ -186,12 +205,30 @@ function handleComposeUp(state: DockerState, composeServices: ComposeService[]):
   let containers = { ...state.containers }
   const lines: string[] = []
 
-  for (const service of composeServices) {
+  for (const service of orderByDependencies(composeServices)) {
     containers = {
       ...containers,
       [service.name]: { name: service.name, image: service.image, status: 'running', logs: [], networks: [], env: service.env ?? {}, ports: service.ports ?? [], mounts: [] },
     }
     lines.push(`Creating ${service.name} ... done`)
+  }
+
+  return { state: { ...state, containers }, output: lines.join('\n') }
+}
+
+function handleComposeDown(state: DockerState, composeServices: ComposeService[]): CommandResult {
+  if (composeServices.length === 0) {
+    return { state, output: 'no configuration file provided: not found', error: true }
+  }
+
+  let containers = { ...state.containers }
+  const lines: string[] = []
+  for (const service of composeServices) {
+    if (containers[service.name]) {
+      const { [service.name]: _removed, ...rest } = containers
+      containers = rest
+      lines.push(`Removing ${service.name} ... done`)
+    }
   }
 
   return { state: { ...state, containers }, output: lines.join('\n') }
@@ -313,10 +350,6 @@ export function applyCommand(
     case 'rmi': return handleRmi(state, cmd)
     case 'pull': return handlePull(state, cmd)
     case 'inspect': return handleInspect(state, cmd)
-    // Stub — parser.ts can now produce this verb (composeDown parsing was wired
-    // in Task 2 so the exhaustive verb switch compiles), but its real handler
-    // isn't implemented yet. Satisfies the exhaustive switch until Task 5 wires
-    // up its own handler.
-    case 'composeDown': return { state, output: 'not yet implemented', error: true }
+    case 'composeDown': return handleComposeDown(state, composeServices)
   }
 }
