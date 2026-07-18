@@ -1007,3 +1007,44 @@ describe('applyCommand — apply -f', () => {
     expect(result.error).toBe(true)
   })
 })
+
+describe('applyCommand — simulated time advances on mutating verbs only', () => {
+  it('advances time by 30s on create', () => {
+    const state = createClusterState()
+    const result = applyCommand(state, {
+      verb: 'create', resource: 'namespace', name: 'prod',
+      flags: {}, args: [],
+    })
+    expect(result.state.time).toBe(30)
+  })
+
+  it('does not advance time on get', () => {
+    const state = createClusterState()
+    const result = applyCommand(state, { verb: 'get', resource: 'pods', name: undefined, flags: {}, args: [] })
+    expect(result.state.time).toBe(0)
+  })
+
+  it('does not advance time on describe', () => {
+    let state = createClusterState()
+    state = applyCommand(state, {
+      verb: 'run', resource: 'pod', name: 'nginx',
+      flags: { image: 'nginx:latest' }, args: [],
+    }).state
+    const timeAfterCreate = state.time
+    const result = applyCommand(state, { verb: 'describe', resource: 'pod', name: 'nginx', flags: {}, args: [] })
+    expect(result.state.time).toBe(timeAfterCreate)
+  })
+
+  it('accumulates across multiple mutating commands', () => {
+    let state = createClusterState()
+    state = applyCommand(state, {
+      verb: 'create', resource: 'deployment', name: 'web',
+      flags: { image: 'nginx:latest' }, args: [],
+    }).state
+    state = applyCommand(state, {
+      verb: 'scale', resource: 'deployment', name: 'web',
+      flags: { replicas: '3' }, args: [],
+    }).state
+    expect(state.time).toBe(60)
+  })
+})

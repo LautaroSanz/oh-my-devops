@@ -43,6 +43,7 @@ export interface ReplicaSet {
   selector: Record<string, string>
   template: { image: string; labels: Record<string, string> }
   ownerDeployment: string
+  createdAt: number
 }
 
 export interface Deployment {
@@ -55,6 +56,7 @@ export interface Deployment {
   strategy: 'RollingUpdate' | 'Recreate'
   resources?: ResourceRequirements
   probes?: { liveness?: ProbeSpec; readiness?: ProbeSpec }
+  createdAt: number
 }
 
 export interface Service {
@@ -65,12 +67,14 @@ export interface Service {
   targetPort: number
   selector: Record<string, string>
   labels: Record<string, string>
+  createdAt: number
 }
 
 export interface ConfigMap {
   name: string
   namespace: string
   data: Record<string, string>
+  createdAt: number
 }
 
 export interface Secret {
@@ -78,6 +82,7 @@ export interface Secret {
   namespace: string
   type: string
   data: Record<string, string>
+  createdAt: number
 }
 
 export interface IngressRule {
@@ -89,6 +94,7 @@ export interface Ingress {
   name: string
   namespace: string
   rules: IngressRule[]
+  createdAt: number
 }
 
 export interface Job {
@@ -99,6 +105,7 @@ export interface Job {
   status: 'Running' | 'Complete' | 'Failed'
   completions: number
   labels: Record<string, string>
+  createdAt: number
 }
 
 export interface CronJob {
@@ -108,6 +115,7 @@ export interface CronJob {
   schedule: string
   command?: string[]
   labels: Record<string, string>
+  createdAt: number
 }
 
 export interface DaemonSet {
@@ -116,6 +124,7 @@ export interface DaemonSet {
   image: string
   selector: Record<string, string>
   labels: Record<string, string>
+  createdAt: number
 }
 
 export interface StatefulSet {
@@ -126,6 +135,7 @@ export interface StatefulSet {
   selector: Record<string, string>
   labels: Record<string, string>
   serviceName: string
+  createdAt: number
 }
 
 export interface HorizontalPodAutoscaler {
@@ -135,12 +145,14 @@ export interface HorizontalPodAutoscaler {
   minReplicas: number
   maxReplicas: number
   targetCPUPercent: number
+  createdAt: number
 }
 
 export interface Role {
   name: string
   namespace: string
   rules: { resources: string[]; verbs: string[] }[]
+  createdAt: number
 }
 
 export interface RoleBinding {
@@ -148,6 +160,7 @@ export interface RoleBinding {
   namespace: string
   roleName: string
   subject: string
+  createdAt: number
 }
 
 export interface NetworkPolicy {
@@ -156,6 +169,7 @@ export interface NetworkPolicy {
   podSelector: Record<string, string>
   policyTypes: ('Ingress' | 'Egress')[]
   allowFrom?: Record<string, string>[]
+  createdAt: number
 }
 
 export interface NamespaceState {

@@ -30,6 +30,9 @@ import { handleAutoscale } from './autoscaling'
 import { handleAuthCanI } from './rbac'
 import { handleScale, handleExpose, handleSetResources } from './deploymentVerbs'
 
+const MUTATING_VERBS = new Set(['run', 'apply', 'create', 'delete', 'scale', 'expose', 'autoscale', 'set'])
+const TICK_SECONDS = 30
+
 // ---------------------------------------------------------------------------
 // Namespace factory
 // ---------------------------------------------------------------------------
@@ -792,6 +795,10 @@ export function applyCommand(
   cmd: ParsedCommand,
   manifests: Record<string, string> = {},
 ): CommandResult {
+  if (MUTATING_VERBS.has(cmd.verb)) {
+    state = { ...state, time: state.time + TICK_SECONDS }
+  }
+
   // 'run' is handled before namespace resolution (it resolves ns internally)
   if (cmd.verb === 'run') return handleRun(state, cmd)
 
