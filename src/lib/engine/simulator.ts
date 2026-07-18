@@ -18,6 +18,8 @@ import {
   formatDescribeSecret,
   formatDescribeIngress,
   formatDescribeGeneric,
+  formatPodAsYaml,
+  formatPodAsJson,
 } from './formatter'
 import { updateNamespace, reconcilePods, resolveNs, normalizeResource } from './stateHelpers'
 import { handleCreateIngress, handleGetIngresses, handleDeleteIngress } from './ingress'
@@ -146,7 +148,8 @@ function handleRun(state: ClusterState, cmd: ParsedCommand): CommandResult {
 function handleGetPods(
   state: ClusterState,
   ns: string,
-  name?: string,
+  name: string | undefined,
+  outputFormat?: string,
 ): CommandResult {
   const pods = state.namespaces[ns].pods
 
@@ -159,6 +162,8 @@ function handleGetPods(
         error: true,
       }
     }
+    if (outputFormat === 'yaml') return { state, output: formatPodAsYaml(pod) }
+    if (outputFormat === 'json') return { state, output: formatPodAsJson(pod) }
     const header = 'NAME                 READY   STATUS                 RESTARTS   AGE'
     return { state, output: `${header}\n${formatPodRow(pod)}` }
   }
@@ -840,7 +845,7 @@ export function applyCommand(
 
   switch (cmd.verb) {
     case 'get':
-      if (resource === 'pods') return handleGetPods(state, ns, cmd.name)
+      if (resource === 'pods') return handleGetPods(state, ns, cmd.name, cmd.flags['o'])
       if (resource === 'deployments') return handleGetDeployments(state, ns, cmd.name)
       if (resource === 'services') return handleGetServices(state, ns, cmd.name)
       if (resource === 'configmaps') return handleGetConfigMaps(state, ns, cmd.name)

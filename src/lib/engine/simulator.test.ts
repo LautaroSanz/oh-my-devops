@@ -222,6 +222,46 @@ describe('applyCommand — pods', () => {
     expect(result.error).toBe(true)
     expect(result.output).toContain('not found')
   })
+
+  it('supports -o yaml on a named pod', () => {
+    let state = createClusterState()
+    state = applyCommand(state, {
+      verb: 'run', resource: 'pod', name: 'nginx',
+      flags: { image: 'nginx:latest' }, args: [],
+    }).state
+    const result = applyCommand(state, {
+      verb: 'get', resource: 'pod', name: 'nginx',
+      flags: { o: 'yaml' }, args: [],
+    })
+    expect(result.error).toBeFalsy()
+    expect(result.output).toContain('kind: Pod')
+    expect(result.output).toContain('image: nginx:latest')
+  })
+
+  it('supports -o json on a named pod', () => {
+    let state = createClusterState()
+    state = applyCommand(state, {
+      verb: 'run', resource: 'pod', name: 'nginx',
+      flags: { image: 'nginx:latest' }, args: [],
+    }).state
+    const result = applyCommand(state, {
+      verb: 'get', resource: 'pod', name: 'nginx',
+      flags: { o: 'json' }, args: [],
+    })
+    expect(result.error).toBeFalsy()
+    const parsed = JSON.parse(result.output)
+    expect(parsed.kind).toBe('Pod')
+    expect(parsed.spec.containers[0].image).toBe('nginx:latest')
+  })
+
+  it('-o yaml on a missing pod still returns NotFound, not YAML of nothing', () => {
+    const result = applyCommand(createClusterState(), {
+      verb: 'get', resource: 'pod', name: 'ghost',
+      flags: { o: 'yaml' }, args: [],
+    })
+    expect(result.error).toBe(true)
+    expect(result.output).toContain('NotFound')
+  })
 })
 
 describe('applyCommand — namespaces', () => {
