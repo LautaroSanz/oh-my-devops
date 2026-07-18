@@ -325,6 +325,7 @@ function handleCreateDeployment(
     selector: labels,
     labels,
     strategy: 'RollingUpdate',
+    createdAt: state.time,
   }
 
   const rs: ReplicaSet = {
@@ -334,6 +335,7 @@ function handleCreateDeployment(
     selector: labels,
     template: { image, labels },
     ownerDeployment: name,
+    createdAt: state.time,
   }
 
   let newState = updateNamespace(state, ns, (nsState) => ({

@@ -583,6 +583,30 @@ describe('applyCommand — deployments', () => {
     })
     expect(result.error).toBe(true)
   })
+
+  it('stamps createdAt on a newly created deployment and its replicaset', () => {
+    let state = createClusterState()
+    state = applyCommand(state, {
+      verb: 'create', resource: 'deployment', name: 'web',
+      flags: { image: 'nginx:latest' }, args: [],
+    }).state
+    expect(state.namespaces['default'].deployments['web'].createdAt).toBe(30)
+    expect(state.namespaces['default'].replicasets['web'].createdAt).toBe(30)
+  })
+
+  it('preserves createdAt across a scale', () => {
+    let state = createClusterState()
+    state = applyCommand(state, {
+      verb: 'create', resource: 'deployment', name: 'web',
+      flags: { image: 'nginx:latest' }, args: [],
+    }).state
+    const createdAt = state.namespaces['default'].deployments['web'].createdAt
+    state = applyCommand(state, {
+      verb: 'scale', resource: 'deployment', name: 'web',
+      flags: { replicas: '3' }, args: [],
+    }).state
+    expect(state.namespaces['default'].deployments['web'].createdAt).toBe(createdAt)
+  })
 })
 
 describe('applyCommand — services', () => {

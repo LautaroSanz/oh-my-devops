@@ -202,6 +202,7 @@ describe('formatDescribeDeployment', () => {
     const d: Deployment = {
       name: 'api', namespace: 'default', image: 'node:18', replicas: 3,
       selector: { app: 'api' }, labels: { app: 'api' }, strategy: 'RollingUpdate',
+      createdAt: 0,
     }
     const output = formatDescribeDeployment(d, [])
     expect(output).toContain('api')

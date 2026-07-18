@@ -87,9 +87,13 @@ export function applyDeployment(state: ClusterState, ns: string, manifest: K8sMa
 
   const deployment: Deployment = {
     name, namespace: ns, image, replicas, selector: labels, labels, strategy: 'RollingUpdate',
+    createdAt: existing?.createdAt ?? state.time,
     ...(probes ? { probes } : {}),
   }
-  const rs: ReplicaSet = { name, namespace: ns, replicas, selector: labels, template: { image, labels }, ownerDeployment: name }
+  const rs: ReplicaSet = {
+    name, namespace: ns, replicas, selector: labels, template: { image, labels }, ownerDeployment: name,
+    createdAt: existing?.createdAt ?? state.time,
+  }
 
   let newState = updateNamespace(state, ns, (nsState) => ({
     ...nsState,
