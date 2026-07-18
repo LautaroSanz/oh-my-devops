@@ -294,6 +294,14 @@ function handleCreateDeployment(
   }
 
   const replicas = parseInt(cmd.flags['replicas'] ?? '1', 10)
+  if (isNaN(replicas) || replicas < 0) {
+    return {
+      state,
+      output: 'error: --replicas must be a non-negative integer',
+      error: true,
+    }
+  }
+
   const labels = { app: name }
 
   const deployment: Deployment = {

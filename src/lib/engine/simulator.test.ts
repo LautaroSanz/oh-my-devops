@@ -509,6 +509,25 @@ describe('applyCommand — deployments', () => {
     const pods = Object.values(ns.pods).filter((p) => p.labels['app'] === 'nginx')
     expect(pods).toHaveLength(1)
   })
+
+  it('rejects a non-numeric --replicas on create', () => {
+    const state = createClusterState()
+    const result = applyCommand(state, {
+      verb: 'create', resource: 'deployment', name: 'web',
+      flags: { image: 'nginx:latest', replicas: 'abc' }, args: [],
+    })
+    expect(result.error).toBe(true)
+    expect(result.state.namespaces['default'].deployments['web']).toBeUndefined()
+  })
+
+  it('rejects a negative --replicas on create', () => {
+    const state = createClusterState()
+    const result = applyCommand(state, {
+      verb: 'create', resource: 'deployment', name: 'web',
+      flags: { image: 'nginx:latest', replicas: '-1' }, args: [],
+    })
+    expect(result.error).toBe(true)
+  })
 })
 
 describe('applyCommand — services', () => {
