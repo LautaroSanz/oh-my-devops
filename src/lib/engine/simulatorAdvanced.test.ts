@@ -36,6 +36,25 @@ describe('applyCommand — generic dispatch for advanced resource kinds', () => 
     expect(result.error).toBe(true)
     expect(result.output).toContain("doesn't have a resource type")
   })
+
+  it('describes a job after creating it', () => {
+    let state = createClusterState()
+    state = run(state, 'kubectl create job cleanup-job --image=busybox').state
+    const result = run(state, 'kubectl describe job cleanup-job')
+    expect(result.error).toBeFalsy()
+    expect(result.output).toContain('Name:         cleanup-job')
+    expect(result.output).toContain('Namespace:    default')
+    expect(result.output).toContain('image:  busybox')
+    expect(result.output).toContain('status:  Complete')
+    expect(result.output).toContain('completions:  1')
+  })
+
+  it('returns NotFound for describe on a missing job', () => {
+    const state = createClusterState()
+    const result = run(state, 'kubectl describe job missing-job')
+    expect(result.error).toBe(true)
+    expect(result.output).toContain('NotFound')
+  })
 })
 
 describe('applyCommand — jobs and cronjobs', () => {
