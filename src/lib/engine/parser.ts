@@ -35,6 +35,9 @@ function matchVerb(tokens: string[]): VerbMatch | null {
 
   if (first === 'volume' && tokens[2] === 'create') return { verb: 'volumeCreate', nextIndex: 3 }
   if (first === 'compose' && tokens[2] === 'up') return { verb: 'composeUp', nextIndex: 3 }
+  if (first === 'compose' && tokens[2] === 'down') return { verb: 'composeDown', nextIndex: 3 }
+  if (first === 'network' && tokens[2] === 'create') return { verb: 'networkCreate', nextIndex: 3 }
+  if (first === 'network' && tokens[2] === 'connect') return { verb: 'networkConnect', nextIndex: 3 }
   if (SINGLE_WORD_VERBS.has(first)) return { verb: first as DockerVerb, nextIndex: 2 }
 
   return null
@@ -127,6 +130,8 @@ export function parseCommand(input: string): ParsedCommand | null {
     const tag = flags['t'] ?? flags['tag']
     if (typeof tag === 'string') cmd.image = tag
   } else if (verb === 'volumeCreate') {
+    cmd.name = positional[0]
+  } else if (verb === 'networkCreate') {
     cmd.name = positional[0]
   }
 

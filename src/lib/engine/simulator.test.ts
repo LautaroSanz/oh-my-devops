@@ -21,6 +21,7 @@ describe('applyCommand', () => {
       expect(result.error).toBeUndefined()
       expect(result.state.containers['web']).toEqual({
         name: 'web', image: 'nginx:latest', status: 'running', logs: [],
+        networks: [], env: {}, ports: [], mounts: [],
       })
     })
 
@@ -197,6 +198,54 @@ describe('applyCommand', () => {
   describe('createDockerState', () => {
     it('includes an empty volumes bucket', () => {
       expect(createDockerState().volumes).toEqual({})
+    })
+  })
+
+  describe('network create', () => {
+    it('creates a network', () => {
+      const dockerState = createDockerState()
+      const result = applyCommand(dockerState, { verb: 'networkCreate', name: 'appnet', flags: {}, repeatedFlags: {}, args: [] })
+      expect(result.error).toBeFalsy()
+      expect(dockerState.networks['appnet']).toBeUndefined()
+      expect(result.state.networks['appnet']).toEqual({ name: 'appnet' })
+    })
+
+    it('rejects creating a network that already exists', () => {
+      let dockerState = createDockerState()
+      dockerState = applyCommand(dockerState, { verb: 'networkCreate', name: 'appnet', flags: {}, repeatedFlags: {}, args: [] }).state
+      const result = applyCommand(dockerState, { verb: 'networkCreate', name: 'appnet', flags: {}, repeatedFlags: {}, args: [] })
+      expect(result.error).toBe(true)
+    })
+  })
+
+  describe('network connect', () => {
+    it('connects a container to a network', () => {
+      let dockerState = createDockerState()
+      dockerState = { ...dockerState, images: { 'nginx:latest': { name: 'nginx', tag: 'latest', id: 'abc' } } }
+      dockerState = applyCommand(dockerState, { verb: 'networkCreate', name: 'appnet', flags: {}, repeatedFlags: {}, args: [] }).state
+      dockerState = applyCommand(dockerState, { verb: 'run', name: 'web', image: 'nginx', flags: {}, repeatedFlags: {}, args: ['nginx'] }).state
+      const result = applyCommand(dockerState, { verb: 'networkConnect', flags: {}, repeatedFlags: {}, args: ['appnet', 'web'] })
+      expect(result.error).toBeFalsy()
+      expect(result.state.containers['web'].networks).toEqual(['appnet'])
+    })
+
+    it('connecting to the same network twice is idempotent, not an error', () => {
+      let dockerState = createDockerState()
+      dockerState = { ...dockerState, images: { 'nginx:latest': { name: 'nginx', tag: 'latest', id: 'abc' } } }
+      dockerState = applyCommand(dockerState, { verb: 'networkCreate', name: 'appnet', flags: {}, repeatedFlags: {}, args: [] }).state
+      dockerState = applyCommand(dockerState, { verb: 'run', name: 'web', image: 'nginx', flags: {}, repeatedFlags: {}, args: ['nginx'] }).state
+      dockerState = applyCommand(dockerState, { verb: 'networkConnect', flags: {}, repeatedFlags: {}, args: ['appnet', 'web'] }).state
+      const result = applyCommand(dockerState, { verb: 'networkConnect', flags: {}, repeatedFlags: {}, args: ['appnet', 'web'] })
+      expect(result.error).toBeFalsy()
+      expect(result.state.containers['web'].networks).toEqual(['appnet'])
+    })
+
+    it('rejects connecting a container to a network that does not exist', () => {
+      let dockerState = createDockerState()
+      dockerState = { ...dockerState, images: { 'nginx:latest': { name: 'nginx', tag: 'latest', id: 'abc' } } }
+      dockerState = applyCommand(dockerState, { verb: 'run', name: 'web', image: 'nginx', flags: {}, repeatedFlags: {}, args: ['nginx'] }).state
+      const result = applyCommand(dockerState, { verb: 'networkConnect', flags: {}, repeatedFlags: {}, args: ['ghost', 'web'] })
+      expect(result.error).toBe(true)
     })
   })
 

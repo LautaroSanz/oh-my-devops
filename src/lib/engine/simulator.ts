@@ -40,7 +40,7 @@ function handleRun(state: DockerState, cmd: ParsedCommand): CommandResult {
     }
   }
 
-  const container: ContainerState = { name, image: key, status: 'running', logs: [] }
+  const container: ContainerState = { name, image: key, status: 'running', logs: [], networks: [], env: {}, ports: [], mounts: [] }
 
   return {
     state: { ...state, containers: { ...state.containers, [name]: container } },
@@ -149,12 +149,52 @@ function handleComposeUp(state: DockerState, composeServices: ComposeService[]):
   for (const service of composeServices) {
     containers = {
       ...containers,
-      [service.name]: { name: service.name, image: service.image, status: 'running', logs: [] },
+      [service.name]: { name: service.name, image: service.image, status: 'running', logs: [], networks: [], env: service.env ?? {}, ports: service.ports ?? [], mounts: [] },
     }
     lines.push(`Creating ${service.name} ... done`)
   }
 
   return { state: { ...state, containers }, output: lines.join('\n') }
+}
+
+function handleNetworkCreate(state: DockerState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name) {
+    return { state, output: '"docker network create" requires at least 1 argument.', error: true }
+  }
+  if (state.networks[cmd.name]) {
+    return { state, output: `Error response from daemon: network with name ${cmd.name} already exists`, error: true }
+  }
+  return {
+    state: { ...state, networks: { ...state.networks, [cmd.name]: { name: cmd.name } } },
+    output: cmd.name,
+  }
+}
+
+function handleNetworkConnect(state: DockerState, cmd: ParsedCommand): CommandResult {
+  const [networkName, containerName] = cmd.args
+  if (!networkName || !containerName) {
+    return { state, output: '"docker network connect" requires 2 arguments.', error: true }
+  }
+  if (!state.networks[networkName]) {
+    return { state, output: `Error: No such network: ${networkName}`, error: true }
+  }
+  const container = state.containers[containerName]
+  if (!container) {
+    return { state, output: `Error: No such container: ${containerName}`, error: true }
+  }
+  if (container.networks.includes(networkName)) {
+    return { state, output: '' }
+  }
+  return {
+    state: {
+      ...state,
+      containers: {
+        ...state.containers,
+        [containerName]: { ...container, networks: [...container.networks, networkName] },
+      },
+    },
+    output: '',
+  }
 }
 
 export function applyCommand(
@@ -172,10 +212,15 @@ export function applyCommand(
     case 'build': return handleBuild(state, cmd)
     case 'volumeCreate': return handleVolumeCreate(state, cmd)
     case 'composeUp': return handleComposeUp(state, composeServices)
-    // Not yet implemented — parser.ts cannot produce these verbs yet, so this
-    // branch is unreachable today. Later tasks add a real `handleX` case for
-    // each verb as they wire up networks/exec/rmi/pull/inspect/compose down.
-    default:
-      return { state, output: `docker: '${cmd.verb}' is not yet implemented`, error: true }
+    case 'networkCreate': return handleNetworkCreate(state, cmd)
+    case 'networkConnect': return handleNetworkConnect(state, cmd)
+    // Stubs — parser.ts can now produce these verbs (or will by a later task),
+    // but their real handlers aren't implemented yet. Satisfies the exhaustive
+    // switch until each task wires up its own handler.
+    case 'composeDown': return { state, output: 'not yet implemented', error: true }
+    case 'exec': return { state, output: 'not yet implemented', error: true }
+    case 'rmi': return { state, output: 'not yet implemented', error: true }
+    case 'pull': return { state, output: 'not yet implemented', error: true }
+    case 'inspect': return { state, output: 'not yet implemented', error: true }
   }
 }

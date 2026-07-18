@@ -148,7 +148,24 @@ describe('parseCommand', () => {
     })
 
     it('rejects unknown compose subcommands', () => {
-      expect(parseCommand('docker compose down')).toBeNull()
+      // 'down' is now matched (Task 2 wires composeDown parsing so the exhaustive
+      // verb switch compiles; Task 5 adds its real handler) — use a subcommand
+      // that's still genuinely unrecognized.
+      expect(parseCommand('docker compose ls')).toBeNull()
+    })
+  })
+
+  describe('docker network', () => {
+    it('parses docker network create', () => {
+      const cmd = parseCommand('docker network create appnet')
+      expect(cmd?.verb).toBe('networkCreate')
+      expect(cmd?.name).toBe('appnet')
+    })
+
+    it('parses docker network connect', () => {
+      const cmd = parseCommand('docker network connect appnet web')
+      expect(cmd?.verb).toBe('networkConnect')
+      expect(cmd?.args).toEqual(['appnet', 'web'])
     })
   })
 })
