@@ -86,6 +86,14 @@ export function handleExpose(
     }
   }
 
+  if (state.namespaces[ns].services[name]) {
+    return {
+      state,
+      output: `Error from server (AlreadyExists): services "${name}" already exists`,
+      error: true,
+    }
+  }
+
   const port = parseInt(cmd.flags['port'] ?? '', 10)
   if (isNaN(port)) {
     return { state, output: 'error: --port is required', error: true }

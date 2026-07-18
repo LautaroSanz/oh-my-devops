@@ -147,6 +147,15 @@ describe('applyCommand — autoscale', () => {
     expect(result.error).toBe(true)
     expect(result.output).toContain('autoscale is not supported for')
   })
+
+  it('rejects autoscaling a deployment that already has an HPA', () => {
+    let state = createClusterState()
+    state = run(state, 'kubectl create deployment api --image=api:1.0').state
+    state = run(state, 'kubectl autoscale deployment api --min=1 --max=3 --cpu-percent=50').state
+    const result = run(state, 'kubectl autoscale deployment api --min=2 --max=6 --cpu-percent=75')
+    expect(result.error).toBe(true)
+    expect(result.output).toContain('AlreadyExists')
+  })
 })
 
 describe('applyCommand — set resources', () => {
@@ -450,5 +459,16 @@ describe('applyCommand — API-group-suffixed NotFound messages for generic-disp
   it('get replicaset NotFound includes the .apps suffix', () => {
     const result = run(createClusterState(), 'kubectl get replicaset ghost')
     expect(result.output).toContain('replicasets.apps "ghost" not found')
+  })
+})
+
+describe('applyCommand — expose already-exists guard', () => {
+  it('rejects exposing a deployment that already has a service of the same name', () => {
+    let state = createClusterState()
+    state = run(state, 'kubectl create deployment web --image=nginx:latest').state
+    state = run(state, 'kubectl expose deployment web --port=80').state
+    const result = run(state, 'kubectl expose deployment web --port=8080')
+    expect(result.error).toBe(true)
+    expect(result.output).toContain('AlreadyExists')
   })
 })

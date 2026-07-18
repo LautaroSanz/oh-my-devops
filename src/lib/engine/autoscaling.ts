@@ -19,6 +19,10 @@ export function handleAutoscale(state: ClusterState, ns: string, cmd: ParsedComm
     return { state, output: `Error from server (NotFound): deployments.apps "${name}" not found`, error: true }
   }
 
+  if (state.namespaces[ns].hpas[name]) {
+    return { state, output: `Error from server (AlreadyExists): horizontalpodautoscalers.autoscaling "${name}" already exists`, error: true }
+  }
+
   const minReplicas = parseInt(cmd.flags['min'] ?? '', 10)
   const maxReplicas = parseInt(cmd.flags['max'] ?? '', 10)
   const targetCPUPercent = parseInt(cmd.flags['cpu-percent'] ?? '', 10)

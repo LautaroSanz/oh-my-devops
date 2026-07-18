@@ -701,6 +701,34 @@ describe('applyCommand — configmaps and secrets', () => {
     expect(result.error).toBe(true)
   })
 
+  it('rejects creating a configmap that already exists', () => {
+    let state = createClusterState()
+    state = applyCommand(state, {
+      verb: 'create', resource: 'configmap', name: 'cfg',
+      flags: {}, args: [],
+    }).state
+    const result = applyCommand(state, {
+      verb: 'create', resource: 'configmap', name: 'cfg',
+      flags: {}, args: [],
+    })
+    expect(result.error).toBe(true)
+    expect(result.output).toContain('AlreadyExists')
+  })
+
+  it('rejects creating a secret that already exists', () => {
+    let state = createClusterState()
+    state = applyCommand(state, {
+      verb: 'create', resource: 'secret', name: 'sec',
+      flags: {}, args: [],
+    }).state
+    const result = applyCommand(state, {
+      verb: 'create', resource: 'secret', name: 'sec',
+      flags: {}, args: [],
+    })
+    expect(result.error).toBe(true)
+    expect(result.output).toContain('AlreadyExists')
+  })
+
   it('deletes a configmap', () => {
     let state = createClusterState()
     state = applyCommand(state, {

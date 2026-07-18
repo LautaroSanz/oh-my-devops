@@ -516,6 +516,14 @@ function handleCreateConfigMap(
   const name = cmd.name
   if (!name) return { state, output: 'error: NAME is required', error: true }
 
+  if (state.namespaces[ns].configmaps[name]) {
+    return {
+      state,
+      output: `Error from server (AlreadyExists): configmaps "${name}" already exists`,
+      error: true,
+    }
+  }
+
   const data: Record<string, string> = {}
   for (const [k, v] of Object.entries(cmd.flags)) {
     if (k === 'from-literal') {
@@ -598,6 +606,14 @@ function handleCreateSecret(
 ): CommandResult {
   const name = cmd.name
   if (!name) return { state, output: 'error: NAME is required', error: true }
+
+  if (state.namespaces[ns].secrets[name]) {
+    return {
+      state,
+      output: `Error from server (AlreadyExists): secrets "${name}" already exists`,
+      error: true,
+    }
+  }
 
   const data: Record<string, string> = {}
   for (const [k, v] of Object.entries(cmd.flags)) {
