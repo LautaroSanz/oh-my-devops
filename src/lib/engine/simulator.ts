@@ -89,6 +89,18 @@ const GENERIC_DISPATCH_RESOURCES = new Set([
 ])
 
 // ---------------------------------------------------------------------------
+// Generic delete resource kinds — a FIXED, complete list of all 9 kinds that
+// route delete through genericResource.ts's handleGenericDelete, regardless
+// of how many of them have graduated get/describe to bespoke handlers above.
+// delete's correctness must not depend on GENERIC_DISPATCH_RESOURCES shrinking
+// as more kinds graduate — see Wave2b-iii regression writeup for why.
+// ---------------------------------------------------------------------------
+
+const GENERIC_DELETE_RESOURCES = new Set([
+  'jobs', 'cronjobs', 'daemonsets', 'statefulsets', 'hpas', 'roles', 'rolebindings', 'networkpolicies', 'replicasets',
+])
+
+// ---------------------------------------------------------------------------
 // Formatting helpers
 // ---------------------------------------------------------------------------
 
@@ -910,7 +922,7 @@ export function applyCommand(
       if (resource === 'configmaps') return handleDeleteConfigMap(state, ns, cmd.name)
       if (resource === 'secrets') return handleDeleteSecret(state, ns, cmd.name)
       if (resource === 'ingresses') return handleDeleteIngress(state, ns, cmd.name)
-      if (GENERIC_DISPATCH_RESOURCES.has(resource)) return handleGenericDelete(state, ns, resource as keyof NamespaceState, cmd.name)
+      if (GENERIC_DELETE_RESOURCES.has(resource)) return handleGenericDelete(state, ns, resource as keyof NamespaceState, cmd.name)
       return {
         state,
         output: `error: delete not supported for ${resource}`,

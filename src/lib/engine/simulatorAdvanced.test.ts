@@ -132,6 +132,32 @@ describe('applyCommand — jobs and cronjobs', () => {
   })
 })
 
+describe('applyCommand — delete stays wired for jobs/cronjobs after get/describe graduation', () => {
+  it('deletes a job and removes it from state', () => {
+    let state = createClusterState()
+    state = run(state, 'kubectl create job cleanup-job --image=busybox').state
+    expect(state.namespaces['default'].jobs['cleanup-job']).toBeDefined()
+
+    const result = run(state, 'kubectl delete job cleanup-job')
+
+    expect(result.error).toBeFalsy()
+    expect(result.output).toBe('jobs "cleanup-job" deleted')
+    expect(result.state.namespaces['default'].jobs['cleanup-job']).toBeUndefined()
+  })
+
+  it('deletes a cronjob and removes it from state', () => {
+    let state = createClusterState()
+    state = run(state, 'kubectl create cronjob nightly-backup --image=backup-agent:latest --schedule="0 2 * * *"').state
+    expect(state.namespaces['default'].cronjobs['nightly-backup']).toBeDefined()
+
+    const result = run(state, 'kubectl delete cronjob nightly-backup')
+
+    expect(result.error).toBeFalsy()
+    expect(result.output).toBe('cronjobs "nightly-backup" deleted')
+    expect(result.state.namespaces['default'].cronjobs['nightly-backup']).toBeUndefined()
+  })
+})
+
 describe('applyCommand — autoscale', () => {
   function withDeployment(name: string) {
     let state = createClusterState()
