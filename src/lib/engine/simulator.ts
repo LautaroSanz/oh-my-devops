@@ -20,6 +20,8 @@ import {
   formatDescribeGeneric,
   formatDescribeJob,
   formatDescribeCronJob,
+  formatDescribeDaemonSet,
+  formatDescribeStatefulSet,
   formatPodAsYaml,
   formatPodAsJson,
   formatAge,
@@ -30,6 +32,7 @@ import { handleApply } from './applyManifests'
 import { handleGenericGet, handleGenericDelete, apiGroupSuffix } from './genericResource'
 import { handleCreateJob, handleCreateCronJob } from './jobs'
 import { formatJobRow, formatCronJobRow } from './jobsFormat'
+import { formatDaemonSetRow, formatStatefulSetRow } from './workloadsFormat'
 import { handleAutoscale } from './autoscaling'
 import { handleAuthCanI } from './rbac'
 import { handleScale, handleExpose, handleSetResources } from './deploymentVerbs'
@@ -85,7 +88,7 @@ export function createClusterState(): ClusterState {
 // ---------------------------------------------------------------------------
 
 const GENERIC_DISPATCH_RESOURCES = new Set([
-  'daemonsets', 'statefulsets', 'hpas', 'roles', 'rolebindings', 'networkpolicies', 'replicasets',
+  'hpas', 'roles', 'rolebindings', 'networkpolicies', 'replicasets',
 ])
 
 // ---------------------------------------------------------------------------
@@ -766,6 +769,16 @@ function handleDescribe(
       if (!cj) return { state, output: `Error from server (NotFound): cronjobs.batch "${name}" not found`, error: true }
       return { state, output: formatDescribeCronJob(cj) }
     }
+    case 'daemonsets': {
+      const ds = state.namespaces[ns].daemonsets[name]
+      if (!ds) return { state, output: `Error from server (NotFound): daemonsets.apps "${name}" not found`, error: true }
+      return { state, output: formatDescribeDaemonSet(ds) }
+    }
+    case 'statefulsets': {
+      const sts = state.namespaces[ns].statefulsets[name]
+      if (!sts) return { state, output: `Error from server (NotFound): statefulsets.apps "${name}" not found`, error: true }
+      return { state, output: formatDescribeStatefulSet(sts) }
+    }
     default:
       if (GENERIC_DISPATCH_RESOURCES.has(resource)) {
         const collection = state.namespaces[ns][resource as keyof NamespaceState] as unknown as Record<string, Record<string, unknown>>
@@ -898,6 +911,28 @@ export function applyCommand(
         }
         if (list.length === 0) return { state, output: `No resources found in ${ns} namespace.` }
         return { state, output: formatGetTable(list.map((cj) => formatCronJobRow(cj, state.time)), ['NAME', 'SCHEDULE', 'SUSPEND', 'ACTIVE', 'LAST SCHEDULE', 'AGE']) }
+      }
+      if (resource === 'daemonsets') {
+        const list = Object.values(state.namespaces[ns].daemonsets)
+        const columns = ['NAME', 'DESIRED', 'CURRENT', 'READY', 'UP-TO-DATE', 'AVAILABLE', 'NODE SELECTOR', 'AGE']
+        if (cmd.name) {
+          const ds = state.namespaces[ns].daemonsets[cmd.name]
+          if (!ds) return { state, output: `Error from server (NotFound): daemonsets.apps "${cmd.name}" not found`, error: true }
+          return { state, output: formatGetTable([formatDaemonSetRow(ds, state.time)], columns) }
+        }
+        if (list.length === 0) return { state, output: `No resources found in ${ns} namespace.` }
+        return { state, output: formatGetTable(list.map((ds) => formatDaemonSetRow(ds, state.time)), columns) }
+      }
+      if (resource === 'statefulsets') {
+        const list = Object.values(state.namespaces[ns].statefulsets)
+        const columns = ['NAME', 'READY', 'AGE']
+        if (cmd.name) {
+          const sts = state.namespaces[ns].statefulsets[cmd.name]
+          if (!sts) return { state, output: `Error from server (NotFound): statefulsets.apps "${cmd.name}" not found`, error: true }
+          return { state, output: formatGetTable([formatStatefulSetRow(sts, state.time)], columns) }
+        }
+        if (list.length === 0) return { state, output: `No resources found in ${ns} namespace.` }
+        return { state, output: formatGetTable(list.map((sts) => formatStatefulSetRow(sts, state.time)), columns) }
       }
       if (GENERIC_DISPATCH_RESOURCES.has(resource)) return handleGenericGet(state, ns, resource as keyof NamespaceState, cmd.name)
       return { state, output: `No resources found in ${ns} namespace.` }

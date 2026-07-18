@@ -1,4 +1,4 @@
-import type { Pod, Deployment, Service, ConfigMap, Secret, Ingress, Job, CronJob } from './resources'
+import type { Pod, Deployment, Service, ConfigMap, Secret, Ingress, Job, CronJob, DaemonSet, StatefulSet } from './resources'
 
 /**
  * Formats a list of resource records into a kubectl-style aligned table.
@@ -201,6 +201,33 @@ export function formatDescribeCronJob(cronjob: CronJob): string {
     `Schedule:     ${cronjob.schedule}`,
     `Suspend:      False`,
     `Active Jobs:  <none>`,
+  ].join('\n')
+}
+
+export function formatDescribeDaemonSet(ds: DaemonSet): string {
+  const labels = Object.entries(ds.labels).map(([k, v]) => `${k}=${v}`).join(',')
+  const selector = Object.entries(ds.selector).map(([k, v]) => `${k}=${v}`).join(',')
+  return [
+    `Name:           ${ds.name}`,
+    `Namespace:      ${ds.namespace}`,
+    `Labels:         ${labels}`,
+    `Selector:       ${selector}`,
+    `Image:          ${ds.image}`,
+    `Node-Selector:  <none>`,
+  ].join('\n')
+}
+
+export function formatDescribeStatefulSet(sts: StatefulSet): string {
+  const labels = Object.entries(sts.labels).map(([k, v]) => `${k}=${v}`).join(',')
+  const selector = Object.entries(sts.selector).map(([k, v]) => `${k}=${v}`).join(',')
+  return [
+    `Name:          ${sts.name}`,
+    `Namespace:     ${sts.namespace}`,
+    `Labels:        ${labels}`,
+    `Selector:      ${selector}`,
+    `Service Name:  ${sts.serviceName}`,
+    `Replicas:      ${sts.replicas} desired | ${sts.replicas} total`,
+    `Image:         ${sts.image}`,
   ].join('\n')
 }
 

@@ -652,3 +652,97 @@ describe('applyCommand — real Job/CronJob get and describe output', () => {
     expect(result.output).toContain('0 2 * * *')
   })
 })
+
+describe('applyCommand — real DaemonSet/StatefulSet get and describe output', () => {
+  function applyDaemonSetFixture(state: ReturnType<typeof createClusterState>) {
+    return run(state, 'kubectl apply -f daemonset.yaml').state
+  }
+
+  it('get daemonsets shows DESIRED/CURRENT/READY/NODE SELECTOR columns', () => {
+    const parsed = parseCommand('kubectl apply -f daemonset.yaml')
+    if (!parsed) throw new Error('failed to parse apply command')
+    const result = applyCommand(createClusterState(), parsed, {
+      'daemonset.yaml': [
+        'apiVersion: apps/v1', 'kind: DaemonSet', 'metadata:', '  name: log-agent',
+        'spec:', '  template:', '    spec:', '      containers:', '      - name: log-agent', '        image: fluentd:latest', '',
+      ].join('\n'),
+    })
+    const getResult = applyCommand(result.state, { verb: 'get', resource: 'daemonsets', name: undefined, flags: {}, args: [] })
+    expect(getResult.output).toContain('DESIRED')
+    expect(getResult.output).toContain('NODE SELECTOR')
+    expect(getResult.output).toContain('<none>')
+  })
+
+  it('describe daemonset shows real field names', () => {
+    const parsed = parseCommand('kubectl apply -f daemonset.yaml')
+    if (!parsed) throw new Error('failed to parse apply command')
+    const result = applyCommand(createClusterState(), parsed, {
+      'daemonset.yaml': [
+        'apiVersion: apps/v1', 'kind: DaemonSet', 'metadata:', '  name: log-agent',
+        'spec:', '  template:', '    spec:', '      containers:', '      - name: log-agent', '        image: fluentd:latest', '',
+      ].join('\n'),
+    })
+    const describeResult = applyCommand(result.state, { verb: 'describe', resource: 'daemonset', name: 'log-agent', flags: {}, args: [] })
+    expect(describeResult.output).toContain('Image:')
+    expect(describeResult.output).not.toContain('"selector":')
+  })
+
+  it('get statefulsets shows READY column', () => {
+    const parsed = parseCommand('kubectl apply -f sts.yaml')
+    if (!parsed) throw new Error('failed to parse apply command')
+    const result = applyCommand(createClusterState(), parsed, {
+      'sts.yaml': [
+        'apiVersion: apps/v1', 'kind: StatefulSet', 'metadata:', '  name: db',
+        'spec:', '  serviceName: db', '  replicas: 3',
+        '  template:', '    spec:', '      containers:', '      - name: db', '        image: postgres:16', '',
+      ].join('\n'),
+    })
+    const getResult = applyCommand(result.state, { verb: 'get', resource: 'statefulsets', name: undefined, flags: {}, args: [] })
+    expect(getResult.output).toContain('READY')
+    expect(getResult.output).toContain('3/3')
+  })
+})
+
+describe('applyCommand — delete stays wired for daemonsets/statefulsets after get/describe graduation', () => {
+  it('deletes a daemonset and removes it from state', () => {
+    let state = createClusterState()
+    state = run(state, 'kubectl create namespace unrelated').state
+    const parsed = parseCommand('kubectl apply -f daemonset.yaml')
+    if (!parsed) throw new Error('failed to parse apply command')
+    const applyResult = applyCommand(state, parsed, {
+      'daemonset.yaml': [
+        'apiVersion: apps/v1', 'kind: DaemonSet', 'metadata:', '  name: log-agent',
+        'spec:', '  template:', '    spec:', '      containers:', '      - name: log-agent', '        image: fluentd:latest', '',
+      ].join('\n'),
+    })
+    state = applyResult.state
+    expect(state.namespaces['default'].daemonsets['log-agent']).toBeDefined()
+
+    const result = run(state, 'kubectl delete daemonset log-agent')
+
+    expect(result.error).toBeFalsy()
+    expect(result.output).toBe('daemonsets "log-agent" deleted')
+    expect(result.state.namespaces['default'].daemonsets['log-agent']).toBeUndefined()
+  })
+
+  it('deletes a statefulset and removes it from state', () => {
+    let state = createClusterState()
+    const parsed = parseCommand('kubectl apply -f sts.yaml')
+    if (!parsed) throw new Error('failed to parse apply command')
+    const applyResult = applyCommand(state, parsed, {
+      'sts.yaml': [
+        'apiVersion: apps/v1', 'kind: StatefulSet', 'metadata:', '  name: db',
+        'spec:', '  serviceName: db', '  replicas: 3',
+        '  template:', '    spec:', '      containers:', '      - name: db', '        image: postgres:16', '',
+      ].join('\n'),
+    })
+    state = applyResult.state
+    expect(state.namespaces['default'].statefulsets['db']).toBeDefined()
+
+    const result = run(state, 'kubectl delete statefulset db')
+
+    expect(result.error).toBeFalsy()
+    expect(result.output).toBe('statefulsets "db" deleted')
+    expect(result.state.namespaces['default'].statefulsets['db']).toBeUndefined()
+  })
+})
