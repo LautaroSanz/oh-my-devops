@@ -4,6 +4,22 @@ import { formatGetTable } from './formatter'
 
 type NamedItem = { name: string }
 
+const API_GROUP_SUFFIX: Record<string, string> = {
+  jobs: 'jobs.batch',
+  cronjobs: 'cronjobs.batch',
+  daemonsets: 'daemonsets.apps',
+  statefulsets: 'statefulsets.apps',
+  hpas: 'horizontalpodautoscalers.autoscaling',
+  roles: 'roles.rbac.authorization.k8s.io',
+  rolebindings: 'rolebindings.rbac.authorization.k8s.io',
+  networkpolicies: 'networkpolicies.networking.k8s.io',
+  replicasets: 'replicasets.apps',
+}
+
+export function apiGroupSuffix(kind: string): string {
+  return API_GROUP_SUFFIX[kind] ?? kind
+}
+
 // ---------------------------------------------------------------------------
 // Generic get/delete for resource kinds without bespoke handlers.
 // Wave 2a scope: correctness of state, not kubectl output fidelity — see
@@ -21,7 +37,7 @@ export function handleGenericGet(
   if (name) {
     const item = collection[name]
     if (!item) {
-      return { state, output: `Error from server (NotFound): ${collectionKey} "${name}" not found`, error: true }
+      return { state, output: `Error from server (NotFound): ${apiGroupSuffix(collectionKey)} "${name}" not found`, error: true }
     }
     return { state, output: formatGetTable([{ NAME: item.name, AGE: '0s' }], ['NAME', 'AGE']) }
   }
@@ -45,7 +61,7 @@ export function handleGenericDelete(
 
   const collection = state.namespaces[ns][collectionKey] as unknown as Record<string, NamedItem>
   if (!collection[name]) {
-    return { state, output: `Error from server (NotFound): ${collectionKey} "${name}" not found`, error: true }
+    return { state, output: `Error from server (NotFound): ${apiGroupSuffix(collectionKey)} "${name}" not found`, error: true }
   }
 
   const newState = updateNamespace(state, ns, (nsState) => {

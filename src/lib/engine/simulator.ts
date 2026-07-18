@@ -22,7 +22,7 @@ import {
 import { updateNamespace, reconcilePods, resolveNs, normalizeResource } from './stateHelpers'
 import { handleCreateIngress, handleGetIngresses, handleDeleteIngress } from './ingress'
 import { handleApply } from './applyManifests'
-import { handleGenericGet, handleGenericDelete } from './genericResource'
+import { handleGenericGet, handleGenericDelete, apiGroupSuffix } from './genericResource'
 import { handleCreateJob, handleCreateCronJob } from './jobs'
 import { handleAutoscale } from './autoscaling'
 import { handleAuthCanI } from './rbac'
@@ -725,7 +725,7 @@ function handleDescribe(
       if (GENERIC_DISPATCH_RESOURCES.has(resource)) {
         const collection = state.namespaces[ns][resource as keyof NamespaceState] as unknown as Record<string, Record<string, unknown>>
         const item = collection[name]
-        if (!item) return { state, output: `Error from server (NotFound): ${resource} "${name}" not found`, error: true }
+        if (!item) return { state, output: `Error from server (NotFound): ${apiGroupSuffix(resource)} "${name}" not found`, error: true }
         return { state, output: formatDescribeGeneric(resource, item) }
       }
       return { state, output: `error: describe not supported for ${resource}`, error: true }

@@ -430,3 +430,25 @@ describe('applyCommand — replicasets (joins generic dispatch)', () => {
     expect(result.output).toContain('NotFound')
   })
 })
+
+describe('applyCommand — API-group-suffixed NotFound messages for generic-dispatch kinds', () => {
+  it('get job NotFound includes the .batch suffix', () => {
+    const result = run(createClusterState(), 'kubectl get job ghost')
+    expect(result.output).toContain('jobs.batch "ghost" not found')
+  })
+
+  it('delete hpa NotFound includes the real plural + .autoscaling suffix', () => {
+    const result = run(createClusterState(), 'kubectl delete hpa ghost')
+    expect(result.output).toContain('horizontalpodautoscalers.autoscaling "ghost" not found')
+  })
+
+  it('describe role NotFound includes the .rbac.authorization.k8s.io suffix', () => {
+    const result = run(createClusterState(), 'kubectl describe role ghost')
+    expect(result.output).toContain('roles.rbac.authorization.k8s.io "ghost" not found')
+  })
+
+  it('get replicaset NotFound includes the .apps suffix', () => {
+    const result = run(createClusterState(), 'kubectl get replicaset ghost')
+    expect(result.output).toContain('replicasets.apps "ghost" not found')
+  })
+})
