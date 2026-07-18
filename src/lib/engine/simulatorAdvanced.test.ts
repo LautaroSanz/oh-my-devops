@@ -37,31 +37,11 @@ describe('applyCommand — generic dispatch for advanced resource kinds', () => 
     expect(result.output).toContain("doesn't have a resource type")
   })
 
-  it('describes a job after creating it', () => {
-    let state = createClusterState()
-    state = run(state, 'kubectl create job cleanup-job --image=busybox').state
-    const result = run(state, 'kubectl describe job cleanup-job')
-    expect(result.error).toBeFalsy()
-    expect(result.output).toContain('Name:         cleanup-job')
-    expect(result.output).toContain('Namespace:    default')
-    expect(result.output).toContain('Image:        busybox')
-    expect(result.output).toContain('Status:       Complete')
-    expect(result.output).toContain('Completions:  1')
-  })
-
   it('returns NotFound for describe on a missing job', () => {
     const state = createClusterState()
     const result = run(state, 'kubectl describe job missing-job')
     expect(result.error).toBe(true)
     expect(result.output).toContain('NotFound')
-  })
-
-  it('shows real AGE for a generic-dispatch kind', () => {
-    let state = createClusterState()
-    state = run(state, 'kubectl create job cleanup --image=busybox').state
-    state = run(state, 'kubectl create namespace unrelated').state
-    const result = run(state, 'kubectl get jobs')
-    expect(result.output).toContain('30s')
   })
 })
 
@@ -141,7 +121,7 @@ describe('applyCommand — delete stays wired for jobs/cronjobs after get/descri
     const result = run(state, 'kubectl delete job cleanup-job')
 
     expect(result.error).toBeFalsy()
-    expect(result.output).toBe('jobs "cleanup-job" deleted')
+    expect(result.output).toBe('job.batch "cleanup-job" deleted')
     expect(result.state.namespaces['default'].jobs['cleanup-job']).toBeUndefined()
   })
 
@@ -153,8 +133,15 @@ describe('applyCommand — delete stays wired for jobs/cronjobs after get/descri
     const result = run(state, 'kubectl delete cronjob nightly-backup')
 
     expect(result.error).toBeFalsy()
-    expect(result.output).toBe('cronjobs "nightly-backup" deleted')
+    expect(result.output).toBe('cronjob.batch "nightly-backup" deleted')
     expect(result.state.namespaces['default'].cronjobs['nightly-backup']).toBeUndefined()
+  })
+
+  it('delete job success message uses the singular kind name, matching every other bespoke-handled kind', () => {
+    let state = createClusterState()
+    state = run(state, 'kubectl create job cleanup --image=busybox').state
+    const result = run(state, 'kubectl delete job cleanup')
+    expect(result.output).toBe('job.batch "cleanup" deleted')
   })
 })
 
@@ -601,7 +588,7 @@ describe('applyCommand — delete stays wired for replicasets after get/describe
     const result = run(state, 'kubectl delete replicaset web')
 
     expect(result.error).toBeFalsy()
-    expect(result.output).toBe('replicasets "web" deleted')
+    expect(result.output).toBe('replicaset.apps "web" deleted')
     expect(result.state.namespaces['default'].replicasets['web']).toBeUndefined()
   })
 })
@@ -752,7 +739,7 @@ describe('applyCommand — delete stays wired for daemonsets/statefulsets after 
     const result = run(state, 'kubectl delete daemonset log-agent')
 
     expect(result.error).toBeFalsy()
-    expect(result.output).toBe('daemonsets "log-agent" deleted')
+    expect(result.output).toBe('daemonset.apps "log-agent" deleted')
     expect(result.state.namespaces['default'].daemonsets['log-agent']).toBeUndefined()
   })
 
@@ -773,7 +760,7 @@ describe('applyCommand — delete stays wired for daemonsets/statefulsets after 
     const result = run(state, 'kubectl delete statefulset db')
 
     expect(result.error).toBeFalsy()
-    expect(result.output).toBe('statefulsets "db" deleted')
+    expect(result.output).toBe('statefulset.apps "db" deleted')
     expect(result.state.namespaces['default'].statefulsets['db']).toBeUndefined()
   })
 })
@@ -809,7 +796,7 @@ describe('applyCommand — delete stays wired for hpas after get/describe gradua
     const result = run(state, 'kubectl delete hpa api')
 
     expect(result.error).toBeFalsy()
-    expect(result.output).toBe('hpas "api" deleted')
+    expect(result.output).toBe('horizontalpodautoscaler.autoscaling "api" deleted')
     expect(result.state.namespaces['default'].hpas['api']).toBeUndefined()
   })
 })
@@ -864,7 +851,7 @@ describe('applyCommand — delete stays wired for roles/rolebindings/networkpoli
     const result = run(state, 'kubectl delete role pod-reader')
 
     expect(result.error).toBeFalsy()
-    expect(result.output).toBe('roles "pod-reader" deleted')
+    expect(result.output).toBe('role.rbac.authorization.k8s.io "pod-reader" deleted')
     expect(result.state.namespaces['default'].roles['pod-reader']).toBeUndefined()
   })
 
@@ -881,7 +868,7 @@ describe('applyCommand — delete stays wired for roles/rolebindings/networkpoli
     const result = run(state, 'kubectl delete rolebinding read-pods-binding')
 
     expect(result.error).toBeFalsy()
-    expect(result.output).toBe('rolebindings "read-pods-binding" deleted')
+    expect(result.output).toBe('rolebinding.rbac.authorization.k8s.io "read-pods-binding" deleted')
     expect(result.state.namespaces['default'].rolebindings['read-pods-binding']).toBeUndefined()
   })
 
@@ -898,7 +885,7 @@ describe('applyCommand — delete stays wired for roles/rolebindings/networkpoli
     const result = run(state, 'kubectl delete networkpolicy deny-all')
 
     expect(result.error).toBeFalsy()
-    expect(result.output).toBe('networkpolicies "deny-all" deleted')
+    expect(result.output).toBe('networkpolicy.networking.k8s.io "deny-all" deleted')
     expect(result.state.namespaces['default'].networkpolicies['deny-all']).toBeUndefined()
   })
 })

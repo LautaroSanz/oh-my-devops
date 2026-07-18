@@ -1,6 +1,5 @@
 import type { ClusterState, NamespaceState, CommandResult } from './resources'
 import { updateNamespace } from './stateHelpers'
-import { formatGetTable, formatAge } from './formatter'
 
 type NamedItem = { name: string; createdAt: number }
 
@@ -20,36 +19,27 @@ export function apiGroupSuffix(kind: string): string {
   return API_GROUP_SUFFIX[kind] ?? kind
 }
 
+const SINGULAR_API_GROUP_SUFFIX: Record<string, string> = {
+  jobs: 'job.batch',
+  cronjobs: 'cronjob.batch',
+  daemonsets: 'daemonset.apps',
+  statefulsets: 'statefulset.apps',
+  hpas: 'horizontalpodautoscaler.autoscaling',
+  roles: 'role.rbac.authorization.k8s.io',
+  rolebindings: 'rolebinding.rbac.authorization.k8s.io',
+  networkpolicies: 'networkpolicy.networking.k8s.io',
+  replicasets: 'replicaset.apps',
+}
+
+function singularApiGroupSuffix(kind: string): string {
+  return SINGULAR_API_GROUP_SUFFIX[kind] ?? kind
+}
+
 // ---------------------------------------------------------------------------
-// Generic get/delete for resource kinds without bespoke handlers.
+// Generic delete for resource kinds without bespoke handlers.
 // Wave 2a scope: correctness of state, not kubectl output fidelity — see
 // spec's "explicitly out of scope" section. Wave 2b owns per-kind formatting.
 // ---------------------------------------------------------------------------
-
-export function handleGenericGet(
-  state: ClusterState,
-  ns: string,
-  collectionKey: keyof NamespaceState,
-  name?: string,
-): CommandResult {
-  const collection = state.namespaces[ns][collectionKey] as unknown as Record<string, NamedItem>
-
-  if (name) {
-    const item = collection[name]
-    if (!item) {
-      return { state, output: `Error from server (NotFound): ${apiGroupSuffix(collectionKey)} "${name}" not found`, error: true }
-    }
-    return { state, output: formatGetTable([{ NAME: item.name, AGE: formatAge(state.time - item.createdAt) }], ['NAME', 'AGE']) }
-  }
-
-  const list = Object.values(collection)
-  if (list.length === 0) return { state, output: `No resources found in ${ns} namespace.` }
-
-  return {
-    state,
-    output: formatGetTable(list.map((item) => ({ NAME: item.name, AGE: formatAge(state.time - item.createdAt) })), ['NAME', 'AGE']),
-  }
-}
 
 export function handleGenericDelete(
   state: ClusterState,
@@ -70,5 +60,5 @@ export function handleGenericDelete(
     return { ...nsState, [collectionKey]: rest }
   })
 
-  return { state: newState, output: `${collectionKey} "${name}" deleted` }
+  return { state: newState, output: `${singularApiGroupSuffix(collectionKey)} "${name}" deleted` }
 }

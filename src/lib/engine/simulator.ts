@@ -18,7 +18,6 @@ import {
   formatDescribeConfigMap,
   formatDescribeSecret,
   formatDescribeIngress,
-  formatDescribeGeneric,
   formatDescribeJob,
   formatDescribeCronJob,
   formatDescribeDaemonSet,
@@ -35,7 +34,7 @@ import {
 import { updateNamespace, reconcilePods, resolveNs, normalizeResource } from './stateHelpers'
 import { handleCreateIngress, handleGetIngresses, handleDeleteIngress } from './ingress'
 import { handleApply } from './applyManifests'
-import { handleGenericGet, handleGenericDelete, apiGroupSuffix } from './genericResource'
+import { handleGenericDelete } from './genericResource'
 import { handleCreateJob, handleCreateCronJob } from './jobs'
 import { formatJobRow, formatCronJobRow } from './jobsFormat'
 import { formatDaemonSetRow, formatStatefulSetRow } from './workloadsFormat'
@@ -88,23 +87,10 @@ export function createClusterState(): ClusterState {
 }
 
 // ---------------------------------------------------------------------------
-// Generic dispatch resource kinds — resource kinds whose get/describe still
-// route through genericResource.ts's shared handlers instead of bespoke
-// per-kind ones. Empty as of Wave 2b-iii: every kind that once dispatched
-// here (jobs, cronjobs, daemonsets, statefulsets, hpas, roles, rolebindings,
-// networkpolicies, replicasets) has graduated to a bespoke get/describe
-// handler above. Kept (rather than deleted) as the documented extension
-// point for any future resource kind that hasn't graduated yet.
-// ---------------------------------------------------------------------------
-
-const GENERIC_DISPATCH_RESOURCES = new Set<string>([])
-
-// ---------------------------------------------------------------------------
 // Generic delete resource kinds — a FIXED, complete list of all 9 kinds that
-// route delete through genericResource.ts's handleGenericDelete, regardless
-// of how many of them have graduated get/describe to bespoke handlers above.
-// delete's correctness must not depend on GENERIC_DISPATCH_RESOURCES shrinking
-// as more kinds graduate — see Wave2b-iii regression writeup for why.
+// route delete through genericResource.ts's handleGenericDelete. get/describe
+// have graduated to bespoke per-kind handlers above for all 9; delete remains
+// the sole generic consumer for this codebase's advanced resource kinds.
 // ---------------------------------------------------------------------------
 
 const GENERIC_DELETE_RESOURCES = new Set([
@@ -826,12 +812,6 @@ function handleDescribe(
       return { state, output: formatDescribeReplicaSet(rs, readyCount) }
     }
     default:
-      if (GENERIC_DISPATCH_RESOURCES.has(resource)) {
-        const collection = state.namespaces[ns][resource as keyof NamespaceState] as unknown as Record<string, Record<string, unknown>>
-        const item = collection[name]
-        if (!item) return { state, output: `Error from server (NotFound): ${apiGroupSuffix(resource)} "${name}" not found`, error: true }
-        return { state, output: formatDescribeGeneric(resource, item) }
-      }
       return { state, output: `error: describe not supported for ${resource}`, error: true }
   }
 }
@@ -1034,7 +1014,6 @@ export function applyCommand(
         if (list.length === 0) return { state, output: `No resources found in ${ns} namespace.` }
         return { state, output: formatGetTable(list.map((rs) => formatReplicaSetRow(state, ns, rs)), ['NAME', 'DESIRED', 'CURRENT', 'READY', 'AGE']) }
       }
-      if (GENERIC_DISPATCH_RESOURCES.has(resource)) return handleGenericGet(state, ns, resource as keyof NamespaceState, cmd.name)
       return { state, output: `No resources found in ${ns} namespace.` }
 
     case 'create':

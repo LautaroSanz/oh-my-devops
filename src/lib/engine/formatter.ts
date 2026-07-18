@@ -288,19 +288,6 @@ export function formatDescribeNetworkPolicy(np: NetworkPolicy): string {
 }
 
 /**
- * Generic kubectl describe-style dump for resource kinds that don't yet
- * have bespoke formatting (Wave 2a scope: correctness of state, not output
- * fidelity — see spec's "explicitly out of scope" section).
- */
-export function formatDescribeGeneric(kind: string, item: Record<string, unknown>): string {
-  const lines = Object.entries(item)
-    .filter(([key]) => key !== 'name' && key !== 'namespace')
-    .map(([key, value]) => `${key}:  ${typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value)}`)
-
-  return [`Name:         ${String(item.name)}`, `Namespace:    ${String(item.namespace)}`, ...lines].join('\n')
-}
-
-/**
  * Serialises a Pod to a kubectl-style YAML string.
  */
 export function formatPodAsYaml(pod: Pod): string {
