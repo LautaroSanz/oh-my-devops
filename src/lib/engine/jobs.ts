@@ -20,6 +20,7 @@ export function handleCreateJob(state: ClusterState, ns: string, cmd: ParsedComm
     status: 'Complete',
     completions: 1,
     labels: { job: name },
+    createdAt: state.time,
   }
 
   const newState = updateNamespace(state, ns, (nsState) => ({
@@ -51,6 +52,7 @@ export function handleCreateCronJob(state: ClusterState, ns: string, cmd: Parsed
     schedule,
     command: cmd.args.length > 0 ? cmd.args : undefined,
     labels: { 'cron-job': name },
+    createdAt: state.time,
   }
 
   const newState = updateNamespace(state, ns, (nsState) => ({

@@ -38,6 +38,7 @@ export function handleAutoscale(state: ClusterState, ns: string, cmd: ParsedComm
     minReplicas,
     maxReplicas,
     targetCPUPercent,
+    createdAt: state.time,
   }
 
   const newState = updateNamespace(state, ns, (nsState) => ({

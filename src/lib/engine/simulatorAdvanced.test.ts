@@ -67,6 +67,7 @@ describe('applyCommand — jobs and cronjobs', () => {
     expect(job).toEqual({
       name: 'cleanup-job', namespace: 'default', image: 'busybox',
       command: undefined, status: 'Complete', completions: 1, labels: { job: 'cleanup-job' },
+      createdAt: 30,
     })
   })
 
@@ -93,6 +94,7 @@ describe('applyCommand — jobs and cronjobs', () => {
     expect(cronjob).toEqual({
       name: 'nightly-backup', namespace: 'default', image: 'backup-agent:latest',
       schedule: '0 2 * * *', command: undefined, labels: { 'cron-job': 'nightly-backup' },
+      createdAt: 30,
     })
   })
 
@@ -107,6 +109,18 @@ describe('applyCommand — jobs and cronjobs', () => {
     state = run(state, 'kubectl create job cleanup-job --image=busybox').state
     const result = run(state, 'kubectl get jobs')
     expect(result.output).toContain('cleanup-job')
+  })
+
+  it('stamps createdAt on a created job', () => {
+    let state = createClusterState()
+    state = run(state, 'kubectl create job cleanup --image=busybox').state
+    expect(state.namespaces['default'].jobs['cleanup'].createdAt).toBe(30)
+  })
+
+  it('stamps createdAt on a created cronjob', () => {
+    let state = createClusterState()
+    state = run(state, 'kubectl create cronjob nightly --image=backup:latest --schedule="0 2 * * *"').state
+    expect(state.namespaces['default'].cronjobs['nightly'].createdAt).toBe(30)
   })
 })
 
@@ -125,6 +139,7 @@ describe('applyCommand — autoscale', () => {
     expect(hpa).toEqual({
       name: 'api', namespace: 'default', targetName: 'api',
       minReplicas: 2, maxReplicas: 6, targetCPUPercent: 75,
+      createdAt: 60,
     })
   })
 
@@ -155,6 +170,13 @@ describe('applyCommand — autoscale', () => {
     const result = run(state, 'kubectl autoscale deployment api --min=2 --max=6 --cpu-percent=75')
     expect(result.error).toBe(true)
     expect(result.output).toContain('AlreadyExists')
+  })
+
+  it('stamps createdAt on a created hpa', () => {
+    let state = createClusterState()
+    state = run(state, 'kubectl create deployment api --image=api:1.0').state
+    state = run(state, 'kubectl autoscale deployment api --min=1 --max=3 --cpu-percent=50').state
+    expect(state.namespaces['default'].hpas['api'].createdAt).toBe(60)
   })
 })
 
