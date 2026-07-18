@@ -9,6 +9,12 @@ export type ObjectiveCheck =
   | { type: 'imageExists'; name: string }
   | { type: 'commandRan'; verb: DockerVerb; name?: string }
   | { type: 'volumeExists'; name: string }
+  | { type: 'containersConnected'; network: string; containerA: string; containerB: string }
+  | { type: 'containerHasEnv'; name: string; key: string; value: string }
+  | { type: 'containerHasMount'; name: string; volume: string; path: string }
+  | { type: 'containerHasPort'; name: string; host: number; container: number }
+  | { type: 'imageNotExists'; name: string }
+  | { type: 'networkExists'; name: string }
 
 export interface Objective {
   description: string

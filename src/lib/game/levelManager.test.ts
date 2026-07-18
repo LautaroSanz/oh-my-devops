@@ -7,8 +7,9 @@ import {
   getAllLevels,
   validateLevel,
 } from './levelManager'
+import { applyCommand, createDockerState } from '../engine/simulator'
 import type { DockerState, ParsedCommand } from '../engine/resources'
-import type { Level } from './objectives'
+import type { Level, ObjectiveCheck } from './objectives'
 
 const emptyState: DockerState = { images: {}, containers: {}, volumes: {}, networks: {} }
 
@@ -111,6 +112,65 @@ describe('checkObjective', () => {
 
   it('volumeExists is false when the volume does not exist', () => {
     expect(checkObjective({ type: 'volumeExists', name: 'db-data' }, emptyState, [])).toBe(false)
+  })
+
+  it('checks containersConnected objective', () => {
+    let state = createDockerState()
+    state = { ...state, images: { 'nginx:latest': { name: 'nginx', tag: 'latest', id: 'abc' } } }
+    state = applyCommand(state, { verb: 'networkCreate', name: 'appnet', flags: {}, repeatedFlags: {}, args: [] }).state
+    state = applyCommand(state, { verb: 'run', name: 'a', image: 'nginx', flags: {}, repeatedFlags: {}, args: ['nginx'] }).state
+    state = applyCommand(state, { verb: 'run', name: 'b', image: 'nginx', flags: {}, repeatedFlags: {}, args: ['nginx'] }).state
+    state = applyCommand(state, { verb: 'networkConnect', flags: {}, repeatedFlags: {}, args: ['appnet', 'a'] }).state
+    state = applyCommand(state, { verb: 'networkConnect', flags: {}, repeatedFlags: {}, args: ['appnet', 'b'] }).state
+
+    const check: ObjectiveCheck = { type: 'containersConnected', network: 'appnet', containerA: 'a', containerB: 'b' }
+    expect(checkObjective(check, state, [])).toBe(true)
+  })
+
+  it('checks containerHasEnv objective', () => {
+    let state = createDockerState()
+    state = { ...state, images: { 'nginx:latest': { name: 'nginx', tag: 'latest', id: 'abc' } } }
+    state = applyCommand(state, {
+      verb: 'run', name: 'web', image: 'nginx', flags: {}, repeatedFlags: { env: ['MODE=prod'] }, args: ['nginx'],
+    }).state
+
+    const check: ObjectiveCheck = { type: 'containerHasEnv', name: 'web', key: 'MODE', value: 'prod' }
+    expect(checkObjective(check, state, [])).toBe(true)
+  })
+
+  it('checks containerHasMount objective', () => {
+    let state = createDockerState()
+    state = { ...state, images: { 'nginx:latest': { name: 'nginx', tag: 'latest', id: 'abc' } }, volumes: { data: { name: 'data' } } }
+    state = applyCommand(state, {
+      verb: 'run', name: 'web', image: 'nginx', flags: {}, repeatedFlags: { volume: ['data:/var/data'] }, args: ['nginx'],
+    }).state
+
+    const check: ObjectiveCheck = { type: 'containerHasMount', name: 'web', volume: 'data', path: '/var/data' }
+    expect(checkObjective(check, state, [])).toBe(true)
+  })
+
+  it('checks containerHasPort objective', () => {
+    let state = createDockerState()
+    state = { ...state, images: { 'nginx:latest': { name: 'nginx', tag: 'latest', id: 'abc' } } }
+    state = applyCommand(state, {
+      verb: 'run', name: 'web', image: 'nginx', flags: {}, repeatedFlags: { publish: ['8080:80'] }, args: ['nginx'],
+    }).state
+
+    const check: ObjectiveCheck = { type: 'containerHasPort', name: 'web', host: 8080, container: 80 }
+    expect(checkObjective(check, state, [])).toBe(true)
+  })
+
+  it('checks imageNotExists objective', () => {
+    const state = createDockerState()
+    const check: ObjectiveCheck = { type: 'imageNotExists', name: 'nginx' }
+    expect(checkObjective(check, state, [])).toBe(true)
+  })
+
+  it('checks networkExists objective', () => {
+    let state = createDockerState()
+    state = applyCommand(state, { verb: 'networkCreate', name: 'appnet', flags: {}, repeatedFlags: {}, args: [] }).state
+    const check: ObjectiveCheck = { type: 'networkExists', name: 'appnet' }
+    expect(checkObjective(check, state, [])).toBe(true)
   })
 })
 

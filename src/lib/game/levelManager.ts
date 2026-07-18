@@ -25,6 +25,21 @@ export function checkObjective(
       )
     case 'volumeExists':
       return check.name in state.volumes
+    case 'containersConnected': {
+      const a = state.containers[check.containerA]
+      const b = state.containers[check.containerB]
+      return !!a && !!b && a.networks.includes(check.network) && b.networks.includes(check.network)
+    }
+    case 'containerHasEnv':
+      return state.containers[check.name]?.env[check.key] === check.value
+    case 'containerHasMount':
+      return !!state.containers[check.name]?.mounts.some((m) => m.volume === check.volume && m.path === check.path)
+    case 'containerHasPort':
+      return !!state.containers[check.name]?.ports.some((p) => p.host === check.host && p.container === check.container)
+    case 'imageNotExists':
+      return !Object.values(state.images).some((img) => img.name === check.name)
+    case 'networkExists':
+      return check.name in state.networks
   }
 }
 
@@ -69,6 +84,12 @@ const VALID_CHECK_TYPES: ReadonlySet<string> = new Set([
   'imageExists',
   'commandRan',
   'volumeExists',
+  'containersConnected',
+  'containerHasEnv',
+  'containerHasMount',
+  'containerHasPort',
+  'imageNotExists',
+  'networkExists',
 ])
 
 function collectLevelErrors(data: unknown): string[] {
