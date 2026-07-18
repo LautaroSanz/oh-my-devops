@@ -397,3 +397,36 @@ describe('applyCommand — apply -f advanced kinds', () => {
     })
   })
 })
+
+describe('applyCommand — replicasets (joins generic dispatch)', () => {
+  it('lists a replicaset created as a side effect of a deployment', () => {
+    let state = createClusterState()
+    state = run(state, 'kubectl create deployment web --image=nginx:latest --replicas=2').state
+    const result = run(state, 'kubectl get replicasets')
+    expect(result.error).toBeFalsy()
+    expect(result.output).toContain('web')
+  })
+
+  it('describes a replicaset', () => {
+    let state = createClusterState()
+    state = run(state, 'kubectl create deployment web --image=nginx:latest').state
+    const result = run(state, 'kubectl describe replicaset web')
+    expect(result.error).toBeFalsy()
+    expect(result.output).toContain('web')
+  })
+
+  it('deletes a replicaset directly', () => {
+    let state = createClusterState()
+    state = run(state, 'kubectl create deployment web --image=nginx:latest').state
+    const result = run(state, 'kubectl delete rs web')
+    expect(result.error).toBeFalsy()
+    expect(result.state.namespaces['default'].replicasets['web']).toBeUndefined()
+  })
+
+  it('returns NotFound for a missing replicaset', () => {
+    const state = createClusterState()
+    const result = run(state, 'kubectl get replicaset ghost')
+    expect(result.error).toBe(true)
+    expect(result.output).toContain('NotFound')
+  })
+})

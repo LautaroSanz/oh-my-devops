@@ -68,11 +68,16 @@ export function createClusterState(): ClusterState {
 }
 
 // ---------------------------------------------------------------------------
-// Advanced generic resource kinds
+// Generic dispatch resource kinds — resource kinds whose get/delete/describe
+// route through genericResource.ts's shared handlers instead of bespoke
+// per-kind ones. Not just the Wave 2a "advanced" kinds any more — replicasets
+// (an original Wave 1 resource that was never wired to get/describe/delete)
+// joined via Wave 2b-i.
 // ---------------------------------------------------------------------------
 
-const ADVANCED_GENERIC_RESOURCES = new Set([
+const GENERIC_DISPATCH_RESOURCES = new Set([
   'jobs', 'cronjobs', 'daemonsets', 'statefulsets', 'hpas', 'roles', 'rolebindings', 'networkpolicies',
+  'replicasets',
 ])
 
 // ---------------------------------------------------------------------------
@@ -717,7 +722,7 @@ function handleDescribe(
       return { state, output: formatDescribeIngress(ing) }
     }
     default:
-      if (ADVANCED_GENERIC_RESOURCES.has(resource)) {
+      if (GENERIC_DISPATCH_RESOURCES.has(resource)) {
         const collection = state.namespaces[ns][resource as keyof NamespaceState] as unknown as Record<string, Record<string, unknown>>
         const item = collection[name]
         if (!item) return { state, output: `Error from server (NotFound): ${resource} "${name}" not found`, error: true }
@@ -825,7 +830,7 @@ export function applyCommand(
       if (resource === 'configmaps') return handleGetConfigMaps(state, ns, cmd.name)
       if (resource === 'secrets') return handleGetSecrets(state, ns, cmd.name)
       if (resource === 'ingresses') return handleGetIngresses(state, ns, cmd.name)
-      if (ADVANCED_GENERIC_RESOURCES.has(resource)) return handleGenericGet(state, ns, resource as keyof NamespaceState, cmd.name)
+      if (GENERIC_DISPATCH_RESOURCES.has(resource)) return handleGenericGet(state, ns, resource as keyof NamespaceState, cmd.name)
       return { state, output: `No resources found in ${ns} namespace.` }
 
     case 'create':
@@ -848,7 +853,7 @@ export function applyCommand(
       if (resource === 'configmaps') return handleDeleteConfigMap(state, ns, cmd.name)
       if (resource === 'secrets') return handleDeleteSecret(state, ns, cmd.name)
       if (resource === 'ingresses') return handleDeleteIngress(state, ns, cmd.name)
-      if (ADVANCED_GENERIC_RESOURCES.has(resource)) return handleGenericDelete(state, ns, resource as keyof NamespaceState, cmd.name)
+      if (GENERIC_DISPATCH_RESOURCES.has(resource)) return handleGenericDelete(state, ns, resource as keyof NamespaceState, cmd.name)
       return {
         state,
         output: `error: delete not supported for ${resource}`,
