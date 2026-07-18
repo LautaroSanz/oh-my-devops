@@ -24,6 +24,9 @@ import {
   formatDescribeDaemonSet,
   formatDescribeStatefulSet,
   formatDescribeHpa,
+  formatDescribeRole,
+  formatDescribeRoleBinding,
+  formatDescribeNetworkPolicy,
   formatPodAsYaml,
   formatPodAsJson,
   formatAge,
@@ -36,6 +39,7 @@ import { handleCreateJob, handleCreateCronJob } from './jobs'
 import { formatJobRow, formatCronJobRow } from './jobsFormat'
 import { formatDaemonSetRow, formatStatefulSetRow } from './workloadsFormat'
 import { formatHpaRow } from './autoscalingFormat'
+import { formatRoleRow, formatRoleBindingRow, formatNetworkPolicyRow } from './rbacFormat'
 import { handleAutoscale } from './autoscaling'
 import { handleAuthCanI } from './rbac'
 import { handleScale, handleExpose, handleSetResources } from './deploymentVerbs'
@@ -91,7 +95,7 @@ export function createClusterState(): ClusterState {
 // ---------------------------------------------------------------------------
 
 const GENERIC_DISPATCH_RESOURCES = new Set([
-  'roles', 'rolebindings', 'networkpolicies', 'replicasets',
+  'replicasets',
 ])
 
 // ---------------------------------------------------------------------------
@@ -787,6 +791,21 @@ function handleDescribe(
       if (!hpa) return { state, output: `Error from server (NotFound): horizontalpodautoscalers.autoscaling "${name}" not found`, error: true }
       return { state, output: formatDescribeHpa(hpa) }
     }
+    case 'roles': {
+      const role = state.namespaces[ns].roles[name]
+      if (!role) return { state, output: `Error from server (NotFound): roles.rbac.authorization.k8s.io "${name}" not found`, error: true }
+      return { state, output: formatDescribeRole(role) }
+    }
+    case 'rolebindings': {
+      const rb = state.namespaces[ns].rolebindings[name]
+      if (!rb) return { state, output: `Error from server (NotFound): rolebindings.rbac.authorization.k8s.io "${name}" not found`, error: true }
+      return { state, output: formatDescribeRoleBinding(rb) }
+    }
+    case 'networkpolicies': {
+      const np = state.namespaces[ns].networkpolicies[name]
+      if (!np) return { state, output: `Error from server (NotFound): networkpolicies.networking.k8s.io "${name}" not found`, error: true }
+      return { state, output: formatDescribeNetworkPolicy(np) }
+    }
     default:
       if (GENERIC_DISPATCH_RESOURCES.has(resource)) {
         const collection = state.namespaces[ns][resource as keyof NamespaceState] as unknown as Record<string, Record<string, unknown>>
@@ -952,6 +971,39 @@ export function applyCommand(
         }
         if (list.length === 0) return { state, output: `No resources found in ${ns} namespace.` }
         return { state, output: formatGetTable(list.map(rowFor), ['NAME', 'REFERENCE', 'TARGETS', 'MINPODS', 'MAXPODS', 'REPLICAS', 'AGE']) }
+      }
+      if (resource === 'roles') {
+        const list = Object.values(state.namespaces[ns].roles)
+        const columns = ['NAME', 'CREATED AT']
+        if (cmd.name) {
+          const role = state.namespaces[ns].roles[cmd.name]
+          if (!role) return { state, output: `Error from server (NotFound): roles.rbac.authorization.k8s.io "${cmd.name}" not found`, error: true }
+          return { state, output: formatGetTable([formatRoleRow(role, state.time)], columns) }
+        }
+        if (list.length === 0) return { state, output: `No resources found in ${ns} namespace.` }
+        return { state, output: formatGetTable(list.map((role) => formatRoleRow(role, state.time)), columns) }
+      }
+      if (resource === 'rolebindings') {
+        const list = Object.values(state.namespaces[ns].rolebindings)
+        const columns = ['NAME', 'ROLE', 'CREATED AT']
+        if (cmd.name) {
+          const rb = state.namespaces[ns].rolebindings[cmd.name]
+          if (!rb) return { state, output: `Error from server (NotFound): rolebindings.rbac.authorization.k8s.io "${cmd.name}" not found`, error: true }
+          return { state, output: formatGetTable([formatRoleBindingRow(rb, state.time)], columns) }
+        }
+        if (list.length === 0) return { state, output: `No resources found in ${ns} namespace.` }
+        return { state, output: formatGetTable(list.map((rb) => formatRoleBindingRow(rb, state.time)), columns) }
+      }
+      if (resource === 'networkpolicies') {
+        const list = Object.values(state.namespaces[ns].networkpolicies)
+        const columns = ['NAME', 'POD-SELECTOR', 'AGE']
+        if (cmd.name) {
+          const np = state.namespaces[ns].networkpolicies[cmd.name]
+          if (!np) return { state, output: `Error from server (NotFound): networkpolicies.networking.k8s.io "${cmd.name}" not found`, error: true }
+          return { state, output: formatGetTable([formatNetworkPolicyRow(np, state.time)], columns) }
+        }
+        if (list.length === 0) return { state, output: `No resources found in ${ns} namespace.` }
+        return { state, output: formatGetTable(list.map((np) => formatNetworkPolicyRow(np, state.time)), columns) }
       }
       if (GENERIC_DISPATCH_RESOURCES.has(resource)) return handleGenericGet(state, ns, resource as keyof NamespaceState, cmd.name)
       return { state, output: `No resources found in ${ns} namespace.` }

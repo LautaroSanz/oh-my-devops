@@ -782,3 +782,92 @@ describe('applyCommand — delete stays wired for hpas after get/describe gradua
     expect(result.state.namespaces['default'].hpas['api']).toBeUndefined()
   })
 })
+
+describe('applyCommand — real Role/RoleBinding/NetworkPolicy get and describe output', () => {
+  function applyRoleFixture(state: ReturnType<typeof createClusterState>) {
+    const parsed = parseCommand('kubectl apply -f role.yaml')
+    if (!parsed) throw new Error('failed to parse apply command')
+    return applyCommand(state, parsed, {
+      'role.yaml': 'apiVersion: rbac.authorization.k8s.io/v1\nkind: Role\nmetadata:\n  name: pod-reader\nrules:\n- resources: ["pods"]\n  verbs: ["get", "list"]\n',
+    })
+  }
+
+  it('get roles shows CREATED AT instead of AGE', () => {
+    const result = applyRoleFixture(createClusterState())
+    const getResult = applyCommand(result.state, { verb: 'get', resource: 'roles', name: undefined, flags: {}, args: [] })
+    expect(getResult.output).toContain('CREATED AT')
+    expect(getResult.output).not.toContain('AGE')
+  })
+
+  it('describe role shows real rule fields, not raw JSON', () => {
+    const result = applyRoleFixture(createClusterState())
+    const describeResult = applyCommand(result.state, { verb: 'describe', resource: 'role', name: 'pod-reader', flags: {}, args: [] })
+    expect(describeResult.output).toContain('Resources')
+    expect(describeResult.output).toContain('Verbs')
+    expect(describeResult.output).not.toContain('"resources":')
+  })
+
+  it('get networkpolicies shows POD-SELECTOR column', () => {
+    const parsed = parseCommand('kubectl apply -f np.yaml')
+    if (!parsed) throw new Error('failed to parse apply command')
+    const result = applyCommand(createClusterState(), parsed, {
+      'np.yaml': 'apiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: deny-all\nspec:\n  podSelector: {}\n  policyTypes:\n  - Ingress\n',
+    })
+    const getResult = applyCommand(result.state, { verb: 'get', resource: 'networkpolicies', name: undefined, flags: {}, args: [] })
+    expect(getResult.output).toContain('POD-SELECTOR')
+    expect(getResult.output).toContain('<none>')
+  })
+})
+
+describe('applyCommand — delete stays wired for roles/rolebindings/networkpolicies after get/describe graduation', () => {
+  it('deletes a role and removes it from state', () => {
+    let state = createClusterState()
+    const parsed = parseCommand('kubectl apply -f role.yaml')
+    if (!parsed) throw new Error('failed to parse apply command')
+    const applyResult = applyCommand(state, parsed, {
+      'role.yaml': 'apiVersion: rbac.authorization.k8s.io/v1\nkind: Role\nmetadata:\n  name: pod-reader\nrules:\n- resources: ["pods"]\n  verbs: ["get", "list"]\n',
+    })
+    state = applyResult.state
+    expect(state.namespaces['default'].roles['pod-reader']).toBeDefined()
+
+    const result = run(state, 'kubectl delete role pod-reader')
+
+    expect(result.error).toBeFalsy()
+    expect(result.output).toBe('roles "pod-reader" deleted')
+    expect(result.state.namespaces['default'].roles['pod-reader']).toBeUndefined()
+  })
+
+  it('deletes a rolebinding and removes it from state', () => {
+    let state = createClusterState()
+    const parsed = parseCommand('kubectl apply -f rolebinding.yaml')
+    if (!parsed) throw new Error('failed to parse apply command')
+    const applyResult = applyCommand(state, parsed, {
+      'rolebinding.yaml': 'apiVersion: rbac.authorization.k8s.io/v1\nkind: RoleBinding\nmetadata:\n  name: read-pods-binding\nsubjects:\n- kind: User\n  name: jane\nroleRef:\n  kind: Role\n  name: pod-reader\n',
+    })
+    state = applyResult.state
+    expect(state.namespaces['default'].rolebindings['read-pods-binding']).toBeDefined()
+
+    const result = run(state, 'kubectl delete rolebinding read-pods-binding')
+
+    expect(result.error).toBeFalsy()
+    expect(result.output).toBe('rolebindings "read-pods-binding" deleted')
+    expect(result.state.namespaces['default'].rolebindings['read-pods-binding']).toBeUndefined()
+  })
+
+  it('deletes a networkpolicy and removes it from state', () => {
+    let state = createClusterState()
+    const parsed = parseCommand('kubectl apply -f np.yaml')
+    if (!parsed) throw new Error('failed to parse apply command')
+    const applyResult = applyCommand(state, parsed, {
+      'np.yaml': 'apiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: deny-all\nspec:\n  podSelector: {}\n  policyTypes:\n  - Ingress\n',
+    })
+    state = applyResult.state
+    expect(state.namespaces['default'].networkpolicies['deny-all']).toBeDefined()
+
+    const result = run(state, 'kubectl delete networkpolicy deny-all')
+
+    expect(result.error).toBeFalsy()
+    expect(result.output).toBe('networkpolicies "deny-all" deleted')
+    expect(result.state.namespaces['default'].networkpolicies['deny-all']).toBeUndefined()
+  })
+})

@@ -1,4 +1,4 @@
-import type { Pod, Deployment, Service, ConfigMap, Secret, Ingress, Job, CronJob, DaemonSet, StatefulSet, HorizontalPodAutoscaler } from './resources'
+import type { Pod, Deployment, Service, ConfigMap, Secret, Ingress, Job, CronJob, DaemonSet, StatefulSet, HorizontalPodAutoscaler, Role, RoleBinding, NetworkPolicy } from './resources'
 
 /**
  * Formats a list of resource records into a kubectl-style aligned table.
@@ -239,6 +239,35 @@ export function formatDescribeHpa(hpa: HorizontalPodAutoscaler): string {
     `Min replicas:              ${hpa.minReplicas}`,
     `Max replicas:              ${hpa.maxReplicas}`,
     `Target CPU utilization:    ${hpa.targetCPUPercent}%`,
+  ].join('\n')
+}
+
+export function formatDescribeRole(role: Role): string {
+  const ruleLines = role.rules.map((r) => `  Resources: ${r.resources.join(', ')}  Verbs: ${r.verbs.join(', ')}`)
+  return [`Name:         ${role.name}`, `Namespace:    ${role.namespace}`, `PolicyRule:`, ...ruleLines].join('\n')
+}
+
+export function formatDescribeRoleBinding(rb: RoleBinding): string {
+  return [
+    `Name:         ${rb.name}`,
+    `Namespace:    ${rb.namespace}`,
+    `Role:         ${rb.roleName}`,
+    `Subject:      ${rb.subject}`,
+  ].join('\n')
+}
+
+export function formatDescribeNetworkPolicy(np: NetworkPolicy): string {
+  const selector = Object.entries(np.podSelector).map(([k, v]) => `${k}=${v}`).join(',') || '<none>'
+  const allowFromLines = np.allowFrom && np.allowFrom.length > 0
+    ? np.allowFrom.map((sel) => `    From: ${Object.entries(sel).map(([k, v]) => `${k}=${v}`).join(',')}`)
+    : ['    <none> (default deny)']
+  return [
+    `Name:          ${np.name}`,
+    `Namespace:     ${np.namespace}`,
+    `Pod Selector:  ${selector}`,
+    `Policy Types:  ${np.policyTypes.join(', ')}`,
+    `Allow Ingress From:`,
+    ...allowFromLines,
   ].join('\n')
 }
 
