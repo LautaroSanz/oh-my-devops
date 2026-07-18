@@ -262,6 +262,21 @@ describe('applyCommand — pods', () => {
     expect(result.error).toBe(true)
     expect(result.output).toContain('NotFound')
   })
+
+  it('supports --output yaml on a named pod (long form)', () => {
+    let state = createClusterState()
+    state = applyCommand(state, {
+      verb: 'run', resource: 'pod', name: 'nginx',
+      flags: { image: 'nginx:latest' }, args: [],
+    }).state
+    const result = applyCommand(state, {
+      verb: 'get', resource: 'pod', name: 'nginx',
+      flags: { output: 'yaml' }, args: [],
+    })
+    expect(result.error).toBeFalsy()
+    expect(result.output).toContain('kind: Pod')
+    expect(result.output).toContain('image: nginx:latest')
+  })
 })
 
 describe('applyCommand — namespaces', () => {

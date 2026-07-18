@@ -845,7 +845,7 @@ export function applyCommand(
 
   switch (cmd.verb) {
     case 'get':
-      if (resource === 'pods') return handleGetPods(state, ns, cmd.name, cmd.flags['o'])
+      if (resource === 'pods') return handleGetPods(state, ns, cmd.name, cmd.flags['o'] ?? cmd.flags['output'])
       if (resource === 'deployments') return handleGetDeployments(state, ns, cmd.name)
       if (resource === 'services') return handleGetServices(state, ns, cmd.name)
       if (resource === 'configmaps') return handleGetConfigMaps(state, ns, cmd.name)
