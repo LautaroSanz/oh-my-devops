@@ -1,0 +1,36 @@
+{
+  "id": "advanced-10",
+  "title": "Stack completo",
+  "description": "Armá el entorno completo: una red para tus servicios, un contenedor de gateway configurado por variable de entorno, y un stack de aplicación con dependencias que después vas a dar de baja.",
+  "category": "advanced",
+  "difficulty": 3,
+  "initialState": {
+    "images": {
+      "nginx:latest": { "name": "nginx", "tag": "latest", "id": "3c4d5e6f1a2b" }
+    },
+    "containers": {
+      "cache": { "name": "cache", "image": "redis:latest", "status": "running", "logs": [], "networks": [], "env": {}, "ports": [], "mounts": [] }
+    },
+    "volumes": {},
+    "networks": {}
+  },
+  "objectives": [
+    { "description": "Creá la red 'red-app'", "check": { "type": "networkExists", "name": "red-app" } },
+    { "description": "Conectá 'gateway' y 'cache' a la red 'red-app'", "check": { "type": "containersConnected", "network": "red-app", "containerA": "gateway", "containerB": "cache" } },
+    { "description": "Al terminar deberían quedar 2 contenedores corriendo (con el stack de la app ya dado de baja)", "check": { "type": "containerCount", "status": "running", "count": 2 } }
+  ],
+  "hints": [
+    "Armá la red primero, corré el gateway con su variable de entorno, conectá ambos contenedores a la red, levantá el stack de la app con docker compose up, y por último bajalo con docker compose down",
+    "docker network create red-app",
+    "docker run --name gateway -e ENV=production -d nginx",
+    "docker network connect red-app gateway",
+    "docker network connect red-app cache",
+    "docker compose up",
+    "docker compose down"
+  ],
+  "maxCommands": 6,
+  "composeServices": [
+    { "name": "db", "image": "postgres:16" },
+    { "name": "api", "image": "myapi:latest", "dependsOn": ["db"] }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "id": "advanced-06",
+  "title": "Ejecutar dentro del contenedor",
+  "description": "El contenedor 'app' ya está corriendo. Metete adentro y listá sus archivos sin pararlo.",
+  "category": "advanced",
+  "difficulty": 2,
+  "initialState": {
+    "images": {
+      "node:20": { "name": "node", "tag": "20", "id": "f6a1b2c3d4e5" }
+    },
+    "containers": {
+      "app": { "name": "app", "image": "node:20", "status": "running", "logs": [], "networks": [], "env": {}, "ports": [], "mounts": [] }
+    },
+    "volumes": {},
+    "networks": {}
+  },
+  "objectives": [
+    { "description": "Ejecutá un comando dentro del contenedor 'app'", "check": { "type": "commandRan", "verb": "exec", "name": "app" } }
+  ],
+  "hints": [
+    "docker exec te permite correr un comando dentro de un contenedor que ya está corriendo",
+    "docker exec app ls"
+  ],
+  "maxCommands": 1
+}

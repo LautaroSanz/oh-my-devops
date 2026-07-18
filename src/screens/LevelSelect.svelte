@@ -6,14 +6,28 @@
 
   const levels = getAllLevels()
   const basicsLevels = levels.filter((l) => l.category === 'basics')
+  const challengesLevels = levels.filter((l) => l.category === 'challenges')
 
   const basicsComplete = $derived(
     basicsLevels.length > 0 &&
       basicsLevels.every((l) => $playerSave.levels[l.id]?.completed === true),
   )
 
+  const challengesComplete = $derived(
+    challengesLevels.length > 0 &&
+      challengesLevels.every((l) => $playerSave.levels[l.id]?.completed === true),
+  )
+
   function isLocked(level: Level): boolean {
-    return level.category === 'challenges' && !basicsComplete
+    if (level.category === 'challenges') return !basicsComplete
+    if (level.category === 'advanced') return !challengesComplete
+    return false
+  }
+
+  function lockHint(level: Level): string {
+    return level.category === 'advanced'
+      ? 'Completá todos los desafíos para desbloquear'
+      : 'Completá todos los niveles básicos para desbloquear'
   }
 
   function starsFor(levelId: string): number {
@@ -44,7 +58,7 @@
           </span>
           <span class="desc">{level.description}</span>
           {#if locked}
-            <span class="lock-hint">Completá todos los niveles básicos para desbloquear</span>
+            <span class="lock-hint">{lockHint(level)}</span>
           {:else}
             <span class="stars">{'★'.repeat(earnedStars)}{'☆'.repeat(3 - earnedStars)}</span>
           {/if}

@@ -1,0 +1,22 @@
+{
+  "id": "advanced-08",
+  "title": "Descargar y correr",
+  "description": "Todavía no tenés la imagen de redis en tu máquina. Descargala del registro y corré un contenedor con ella.",
+  "category": "advanced",
+  "difficulty": 3,
+  "initialState": {
+    "images": {},
+    "containers": {},
+    "volumes": {},
+    "networks": {}
+  },
+  "objectives": [
+    { "description": "Corré un contenedor 'cache' con la imagen redis:7 recién descargada", "check": { "type": "containerRunning", "name": "cache" } }
+  ],
+  "hints": [
+    "docker pull descarga una imagen del registro sin correr ningún contenedor todavía",
+    "docker pull redis:7",
+    "docker run --name cache -d redis:7"
+  ],
+  "maxCommands": 2
+}

@@ -1,0 +1,27 @@
+{
+  "id": "advanced-07",
+  "title": "Retirando una imagen",
+  "description": "La imagen 'old-app' quedó obsoleta. El contenedor 'legacy' todavía la está usando: sacalo de en medio y después borrá la imagen.",
+  "category": "advanced",
+  "difficulty": 2,
+  "initialState": {
+    "images": {
+      "old-app:1.0": { "name": "old-app", "tag": "1.0", "id": "1a2b3c4d5e6f" }
+    },
+    "containers": {
+      "legacy": { "name": "legacy", "image": "old-app:1.0", "status": "running", "logs": [], "networks": [], "env": {}, "ports": [], "mounts": [] }
+    },
+    "volumes": {},
+    "networks": {}
+  },
+  "objectives": [
+    { "description": "La imagen 'old-app' ya no existe", "check": { "type": "imageNotExists", "name": "old-app" } }
+  ],
+  "hints": [
+    "No se puede borrar una imagen mientras un contenedor la esté usando",
+    "docker stop legacy",
+    "docker rm legacy",
+    "docker rmi old-app:1.0"
+  ],
+  "maxCommands": 3
+}

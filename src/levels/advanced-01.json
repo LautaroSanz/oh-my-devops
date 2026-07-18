@@ -1,0 +1,22 @@
+{
+  "id": "advanced-01",
+  "title": "Creando redes",
+  "description": "Los contenedores necesitan una red propia para comunicarse de forma aislada del resto. Creá una red nueva.",
+  "category": "advanced",
+  "difficulty": 2,
+  "initialState": {
+    "images": {},
+    "containers": {},
+    "volumes": {},
+    "networks": {}
+  },
+  "objectives": [
+    { "description": "Creá una red llamada 'red-app'", "check": { "type": "networkExists", "name": "red-app" } }
+  ],
+  "hints": [
+    "Docker permite crear redes propias para conectar contenedores entre sí",
+    "docker network create <nombre>",
+    "docker network create red-app"
+  ],
+  "maxCommands": 1
+}
