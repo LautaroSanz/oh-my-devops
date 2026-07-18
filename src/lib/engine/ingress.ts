@@ -6,7 +6,7 @@ import type {
   IngressRule,
 } from './resources'
 import { updateNamespace } from './stateHelpers'
-import { formatGetTable } from './formatter'
+import { formatGetTable, formatAge } from './formatter'
 
 // ---------------------------------------------------------------------------
 // Ingress handlers
@@ -65,7 +65,7 @@ export function handleGetIngresses(state: ClusterState, ns: string, name?: strin
   if (name) {
     const ing = list[name]
     if (!ing) return { state, output: `Error from server (NotFound): ingresses "${name}" not found`, error: true }
-    const row = { NAME: ing.name, CLASS: '<none>', HOSTS: ing.rules.map((r) => r.host).join(','), ADDRESS: '<none>', PORTS: '80', AGE: '0s' }
+    const row = { NAME: ing.name, CLASS: '<none>', HOSTS: ing.rules.map((r) => r.host).join(','), ADDRESS: '<none>', PORTS: '80', AGE: formatAge(state.time - ing.createdAt) }
     return { state, output: formatGetTable([row], ['NAME', 'CLASS', 'HOSTS', 'ADDRESS', 'PORTS', 'AGE']) }
   }
 
@@ -78,7 +78,7 @@ export function handleGetIngresses(state: ClusterState, ns: string, name?: strin
     HOSTS: ing.rules.map((r) => r.host).join(','),
     ADDRESS: '<none>',
     PORTS: '80',
-    AGE: '0s',
+    AGE: formatAge(state.time - ing.createdAt),
   }))
   return { state, output: formatGetTable(rows, ['NAME', 'CLASS', 'HOSTS', 'ADDRESS', 'PORTS', 'AGE']) }
 }

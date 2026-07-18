@@ -55,6 +55,14 @@ describe('applyCommand — generic dispatch for advanced resource kinds', () => 
     expect(result.error).toBe(true)
     expect(result.output).toContain('NotFound')
   })
+
+  it('shows real AGE for a generic-dispatch kind', () => {
+    let state = createClusterState()
+    state = run(state, 'kubectl create job cleanup --image=busybox').state
+    state = run(state, 'kubectl create namespace unrelated').state
+    const result = run(state, 'kubectl get jobs')
+    expect(result.output).toContain('30s')
+  })
 })
 
 describe('applyCommand — jobs and cronjobs', () => {

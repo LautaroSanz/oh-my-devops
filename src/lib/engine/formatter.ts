@@ -23,6 +23,17 @@ export function formatGetTable(
   return [header, ...body].join('\n')
 }
 
+/**
+ * Formats an elapsed-ticks duration into kubectl's compact AGE style
+ * (e.g. `45s`, `12m`, `3h`, `2d`).
+ */
+export function formatAge(ticks: number): string {
+  if (ticks < 60) return `${ticks}s`
+  if (ticks < 3600) return `${Math.floor(ticks / 60)}m`
+  if (ticks < 86400) return `${Math.floor(ticks / 3600)}h`
+  return `${Math.floor(ticks / 86400)}d`
+}
+
 const POD_EVENT_REASONS: Record<string, { reason: string; message: string }> = {
   CrashLoopBackOff: { reason: 'BackOff', message: 'Back-off restarting failed container' },
   ImagePullBackOff: { reason: 'Failed', message: 'Error: ImagePullBackOff' },
@@ -224,13 +235,6 @@ export function formatPodAsJson(pod: Pod): string {
 // ---------------------------------------------------------------------------
 // Internal helpers
 // ---------------------------------------------------------------------------
-
-function formatAge(ticks: number): string {
-  if (ticks < 60) return `${ticks}s`
-  if (ticks < 3600) return `${Math.floor(ticks / 60)}m`
-  if (ticks < 86400) return `${Math.floor(ticks / 3600)}h`
-  return `${Math.floor(ticks / 86400)}d`
-}
 
 /**
  * Derives a deterministic IPv4 address in the 10.244.0.x range from a pod

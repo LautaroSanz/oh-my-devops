@@ -277,6 +277,20 @@ describe('applyCommand — pods', () => {
     expect(result.output).toContain('kind: Pod')
     expect(result.output).toContain('image: nginx:latest')
   })
+
+  it('shows real AGE in kubectl get pods after time has advanced', () => {
+    let state = createClusterState()
+    state = applyCommand(state, {
+      verb: 'run', resource: 'pod', name: 'nginx',
+      flags: { image: 'nginx:latest' }, args: [],
+    }).state
+    state = applyCommand(state, {
+      verb: 'create', resource: 'namespace', name: 'unrelated',
+      flags: {}, args: [],
+    }).state
+    const result = applyCommand(state, { verb: 'get', resource: 'pod', name: 'nginx', flags: {}, args: [] })
+    expect(result.output).toContain('30s')
+  })
 })
 
 describe('applyCommand — namespaces', () => {
@@ -490,6 +504,22 @@ describe('applyCommand — deployments', () => {
     expect(result.output).toContain('1/1')
   })
 
+  it('shows real AGE in kubectl get deployments after time has advanced', () => {
+    let state = createClusterState()
+    state = applyCommand(state, {
+      verb: 'create', resource: 'deployment', name: 'nginx',
+      flags: { image: 'nginx:latest' }, args: [],
+    }).state
+    state = applyCommand(state, {
+      verb: 'create', resource: 'namespace', name: 'unrelated',
+      flags: {}, args: [],
+    }).state
+    const result = applyCommand(state, {
+      verb: 'get', resource: 'deployments', name: 'nginx', flags: {}, args: [],
+    })
+    expect(result.output).toContain('30s')
+  })
+
   it('deletes a deployment and its pods', () => {
     let state = createClusterState()
     state = applyCommand(state, {
@@ -644,6 +674,26 @@ describe('applyCommand — services', () => {
     })
     expect(result.output).toContain('web')
     expect(result.output).toContain('ClusterIP')
+  })
+
+  it('shows real AGE in kubectl get services after time has advanced', () => {
+    let state = createClusterState()
+    state = applyCommand(state, {
+      verb: 'create', resource: 'deployment', name: 'web',
+      flags: { image: 'nginx:latest' }, args: [],
+    }).state
+    state = applyCommand(state, {
+      verb: 'expose', resource: 'deployment', name: 'web',
+      flags: { port: '80' }, args: [],
+    }).state
+    state = applyCommand(state, {
+      verb: 'create', resource: 'namespace', name: 'unrelated',
+      flags: {}, args: [],
+    }).state
+    const result = applyCommand(state, {
+      verb: 'get', resource: 'services', name: 'web', flags: {}, args: [],
+    })
+    expect(result.output).toContain('30s')
   })
 
   it('expose returns error when deployment not found', () => {
@@ -871,6 +921,28 @@ describe('applyCommand — configmaps and secrets', () => {
     state = applyCommand(state, { verb: 'create', resource: 'secret', name: 'sec', flags: {}, args: [] }).state
     expect(state.namespaces['default'].secrets['sec'].createdAt).toBe(30)
   })
+
+  it('shows real AGE in kubectl get configmaps after time has advanced', () => {
+    let state = createClusterState()
+    state = applyCommand(state, { verb: 'create', resource: 'configmap', name: 'cfg', flags: {}, args: [] }).state
+    state = applyCommand(state, {
+      verb: 'create', resource: 'namespace', name: 'unrelated',
+      flags: {}, args: [],
+    }).state
+    const result = applyCommand(state, { verb: 'get', resource: 'configmaps', name: 'cfg', flags: {}, args: [] })
+    expect(result.output).toContain('30s')
+  })
+
+  it('shows real AGE in kubectl get secrets after time has advanced', () => {
+    let state = createClusterState()
+    state = applyCommand(state, { verb: 'create', resource: 'secret', name: 'sec', flags: {}, args: [] }).state
+    state = applyCommand(state, {
+      verb: 'create', resource: 'namespace', name: 'unrelated',
+      flags: {}, args: [],
+    }).state
+    const result = applyCommand(state, { verb: 'get', resource: 'secrets', name: 'sec', flags: {}, args: [] })
+    expect(result.output).toContain('30s')
+  })
 })
 
 describe('applyCommand — error cases', () => {
@@ -993,6 +1065,20 @@ describe('applyCommand — ingress', () => {
       flags: { rule: 'example.com/=web:80' }, args: [],
     }).state
     expect(state.namespaces['default'].ingresses['web-ing'].createdAt).toBe(30)
+  })
+
+  it('shows real AGE in kubectl get ingress after time has advanced', () => {
+    let state = createClusterState()
+    state = applyCommand(state, {
+      verb: 'create', resource: 'ingress', name: 'shop-ingress',
+      flags: { rule: 'shop.local/=shop:80' }, args: [],
+    }).state
+    state = applyCommand(state, {
+      verb: 'create', resource: 'namespace', name: 'unrelated',
+      flags: {}, args: [],
+    }).state
+    const result = applyCommand(state, { verb: 'get', resource: 'ingress', name: 'shop-ingress', flags: {}, args: [] })
+    expect(result.output).toContain('30s')
   })
 })
 

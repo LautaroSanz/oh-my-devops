@@ -1,8 +1,8 @@
 import type { ClusterState, NamespaceState, CommandResult } from './resources'
 import { updateNamespace } from './stateHelpers'
-import { formatGetTable } from './formatter'
+import { formatGetTable, formatAge } from './formatter'
 
-type NamedItem = { name: string }
+type NamedItem = { name: string; createdAt: number }
 
 const API_GROUP_SUFFIX: Record<string, string> = {
   jobs: 'jobs.batch',
@@ -39,7 +39,7 @@ export function handleGenericGet(
     if (!item) {
       return { state, output: `Error from server (NotFound): ${apiGroupSuffix(collectionKey)} "${name}" not found`, error: true }
     }
-    return { state, output: formatGetTable([{ NAME: item.name, AGE: '0s' }], ['NAME', 'AGE']) }
+    return { state, output: formatGetTable([{ NAME: item.name, AGE: formatAge(state.time - item.createdAt) }], ['NAME', 'AGE']) }
   }
 
   const list = Object.values(collection)
@@ -47,7 +47,7 @@ export function handleGenericGet(
 
   return {
     state,
-    output: formatGetTable(list.map((item) => ({ NAME: item.name, AGE: '0s' })), ['NAME', 'AGE']),
+    output: formatGetTable(list.map((item) => ({ NAME: item.name, AGE: formatAge(state.time - item.createdAt) })), ['NAME', 'AGE']),
   }
 }
 

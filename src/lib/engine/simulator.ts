@@ -20,6 +20,7 @@ import {
   formatDescribeGeneric,
   formatPodAsYaml,
   formatPodAsJson,
+  formatAge,
 } from './formatter'
 import { updateNamespace, reconcilePods, resolveNs, normalizeResource } from './stateHelpers'
 import { handleCreateIngress, handleGetIngresses, handleDeleteIngress } from './ingress'
@@ -89,16 +90,9 @@ const GENERIC_DISPATCH_RESOURCES = new Set([
 // Formatting helpers
 // ---------------------------------------------------------------------------
 
-function formatAge(seconds: number): string {
-  if (seconds < 60) return `${seconds}s`
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}m`
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h`
-  return `${Math.floor(seconds / 86400)}d`
-}
-
-function formatPodRow(pod: Pod): string {
+function formatPodRow(pod: Pod, clusterTime: number): string {
   const ready = pod.ready ? '1/1' : '0/1'
-  return `${pod.name.padEnd(21)}${ready.padEnd(8)}${pod.status.padEnd(23)}${String(pod.restarts).padEnd(11)}${formatAge(0)}`
+  return `${pod.name.padEnd(21)}${ready.padEnd(8)}${pod.status.padEnd(23)}${String(pod.restarts).padEnd(11)}${formatAge(clusterTime - pod.createdAt)}`
 }
 
 // ---------------------------------------------------------------------------
@@ -168,7 +162,7 @@ function handleGetPods(
     if (outputFormat === 'yaml') return { state, output: formatPodAsYaml(pod) }
     if (outputFormat === 'json') return { state, output: formatPodAsJson(pod) }
     const header = 'NAME                 READY   STATUS                 RESTARTS   AGE'
-    return { state, output: `${header}\n${formatPodRow(pod)}` }
+    return { state, output: `${header}\n${formatPodRow(pod, state.time)}` }
   }
 
   const podList = Object.values(pods)
@@ -177,7 +171,7 @@ function handleGetPods(
   }
 
   const header = 'NAME                 READY   STATUS                 RESTARTS   AGE'
-  const rows = podList.map(formatPodRow)
+  const rows = podList.map((pod) => formatPodRow(pod, state.time))
   return { state, output: [header, ...rows].join('\n') }
 }
 
@@ -374,7 +368,7 @@ function handleGetDeployments(
       READY: `${ready}/${d.replicas}`,
       'UP-TO-DATE': String(d.replicas),
       AVAILABLE: String(ready),
-      AGE: '0s',
+      AGE: formatAge(state.time - d.createdAt),
     }
     return {
       state,
@@ -395,7 +389,7 @@ function handleGetDeployments(
       READY: `${ready}/${d.replicas}`,
       'UP-TO-DATE': String(d.replicas),
       AVAILABLE: String(ready),
-      AGE: '0s',
+      AGE: formatAge(state.time - d.createdAt),
     }
   })
 
@@ -465,7 +459,7 @@ function handleGetServices(
       'CLUSTER-IP': '10.96.0.1',
       'EXTERNAL-IP': '<none>',
       'PORT(S)': `${s.port}/TCP`,
-      AGE: '0s',
+      AGE: formatAge(state.time - s.createdAt),
     }
     return {
       state,
@@ -482,7 +476,7 @@ function handleGetServices(
     'CLUSTER-IP': '10.96.0.1',
     'EXTERNAL-IP': '<none>',
     'PORT(S)': `${s.port}/TCP`,
-    AGE: '0s',
+    AGE: formatAge(state.time - s.createdAt),
   }))
 
   return {
@@ -567,7 +561,7 @@ function handleGetConfigMaps(
       }
     }
     const cm = cms[name]
-    const row = { NAME: cm.name, DATA: String(Object.keys(cm.data).length), AGE: '0s' }
+    const row = { NAME: cm.name, DATA: String(Object.keys(cm.data).length), AGE: formatAge(state.time - cm.createdAt) }
     return { state, output: formatGetTable([row], ['NAME', 'DATA', 'AGE']) }
   }
 
@@ -577,7 +571,7 @@ function handleGetConfigMaps(
   const rows = list.map((cm) => ({
     NAME: cm.name,
     DATA: String(Object.keys(cm.data).length),
-    AGE: '0s',
+    AGE: formatAge(state.time - cm.createdAt),
   }))
   return { state, output: formatGetTable(rows, ['NAME', 'DATA', 'AGE']) }
 }
@@ -665,7 +659,7 @@ function handleGetSecrets(
       }
     }
     const s = secrets[name]
-    const row = { NAME: s.name, TYPE: s.type, DATA: String(Object.keys(s.data).length), AGE: '0s' }
+    const row = { NAME: s.name, TYPE: s.type, DATA: String(Object.keys(s.data).length), AGE: formatAge(state.time - s.createdAt) }
     return { state, output: formatGetTable([row], ['NAME', 'TYPE', 'DATA', 'AGE']) }
   }
 
@@ -676,7 +670,7 @@ function handleGetSecrets(
     NAME: s.name,
     TYPE: s.type,
     DATA: String(Object.keys(s.data).length),
-    AGE: '0s',
+    AGE: formatAge(state.time - s.createdAt),
   }))
   return { state, output: formatGetTable(rows, ['NAME', 'TYPE', 'DATA', 'AGE']) }
 }
