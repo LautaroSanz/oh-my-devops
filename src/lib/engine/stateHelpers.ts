@@ -33,6 +33,61 @@ export function resolveNs(state: ClusterState, flags: Record<string, string>): s
   return flags['n'] ?? flags['namespace'] ?? state.currentNamespace
 }
 
+// ---------------------------------------------------------------------------
+// Resource alias normalization — covers kubectl conventions
+// ---------------------------------------------------------------------------
+
+export const RESOURCE_ALIASES: Record<string, string> = {
+  pod: 'pods',
+  pods: 'pods',
+  deployment: 'deployments',
+  deployments: 'deployments',
+  deploy: 'deployments',
+  service: 'services',
+  services: 'services',
+  svc: 'services',
+  configmap: 'configmaps',
+  configmaps: 'configmaps',
+  cm: 'configmaps',
+  secret: 'secrets',
+  secrets: 'secrets',
+  ingress: 'ingresses',
+  ingresses: 'ingresses',
+  ing: 'ingresses',
+  namespace: 'namespaces',
+  namespaces: 'namespaces',
+  ns: 'namespaces',
+  replicaset: 'replicasets',
+  replicasets: 'replicasets',
+  rs: 'replicasets',
+  job: 'jobs',
+  jobs: 'jobs',
+  cronjob: 'cronjobs',
+  cronjobs: 'cronjobs',
+  cj: 'cronjobs',
+  daemonset: 'daemonsets',
+  daemonsets: 'daemonsets',
+  ds: 'daemonsets',
+  statefulset: 'statefulsets',
+  statefulsets: 'statefulsets',
+  sts: 'statefulsets',
+  hpa: 'hpas',
+  hpas: 'hpas',
+  horizontalpodautoscaler: 'hpas',
+  horizontalpodautoscalers: 'hpas',
+  role: 'roles',
+  roles: 'roles',
+  rolebinding: 'rolebindings',
+  rolebindings: 'rolebindings',
+  networkpolicy: 'networkpolicies',
+  networkpolicies: 'networkpolicies',
+  netpol: 'networkpolicies',
+}
+
+export function normalizeResource(resource: string): string | undefined {
+  return RESOURCE_ALIASES[resource.toLowerCase()]
+}
+
 export function reconcilePods(
   state: ClusterState,
   ns: string,

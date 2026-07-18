@@ -6,8 +6,6 @@ import type {
   Pod,
   Deployment,
   ReplicaSet,
-  Service,
-  ServiceType,
   ConfigMap,
   Secret,
 } from './resources'
@@ -21,13 +19,14 @@ import {
   formatDescribeIngress,
   formatDescribeGeneric,
 } from './formatter'
-import { updateNamespace, reconcilePods, resolveNs } from './stateHelpers'
+import { updateNamespace, reconcilePods, resolveNs, normalizeResource } from './stateHelpers'
 import { handleCreateIngress, handleGetIngresses, handleDeleteIngress } from './ingress'
 import { handleApply } from './applyManifests'
 import { handleGenericGet, handleGenericDelete } from './genericResource'
 import { handleCreateJob, handleCreateCronJob } from './jobs'
 import { handleAutoscale } from './autoscaling'
 import { handleAuthCanI } from './rbac'
+import { handleScale, handleExpose, handleSetResources } from './deploymentVerbs'
 
 // ---------------------------------------------------------------------------
 // Namespace factory
@@ -69,63 +68,12 @@ export function createClusterState(): ClusterState {
 }
 
 // ---------------------------------------------------------------------------
-// Resource alias normalization — covers kubectl conventions
+// Advanced generic resource kinds
 // ---------------------------------------------------------------------------
-
-const RESOURCE_ALIASES: Record<string, string> = {
-  pod: 'pods',
-  pods: 'pods',
-  deployment: 'deployments',
-  deployments: 'deployments',
-  deploy: 'deployments',
-  service: 'services',
-  services: 'services',
-  svc: 'services',
-  configmap: 'configmaps',
-  configmaps: 'configmaps',
-  cm: 'configmaps',
-  secret: 'secrets',
-  secrets: 'secrets',
-  ingress: 'ingresses',
-  ingresses: 'ingresses',
-  ing: 'ingresses',
-  namespace: 'namespaces',
-  namespaces: 'namespaces',
-  ns: 'namespaces',
-  replicaset: 'replicasets',
-  replicasets: 'replicasets',
-  rs: 'replicasets',
-  job: 'jobs',
-  jobs: 'jobs',
-  cronjob: 'cronjobs',
-  cronjobs: 'cronjobs',
-  cj: 'cronjobs',
-  daemonset: 'daemonsets',
-  daemonsets: 'daemonsets',
-  ds: 'daemonsets',
-  statefulset: 'statefulsets',
-  statefulsets: 'statefulsets',
-  sts: 'statefulsets',
-  hpa: 'hpas',
-  hpas: 'hpas',
-  horizontalpodautoscaler: 'hpas',
-  horizontalpodautoscalers: 'hpas',
-  role: 'roles',
-  roles: 'roles',
-  rolebinding: 'rolebindings',
-  rolebindings: 'rolebindings',
-  networkpolicy: 'networkpolicies',
-  networkpolicies: 'networkpolicies',
-  netpol: 'networkpolicies',
-}
 
 const ADVANCED_GENERIC_RESOURCES = new Set([
   'jobs', 'cronjobs', 'daemonsets', 'statefulsets', 'hpas', 'roles', 'rolebindings', 'networkpolicies',
 ])
-
-function normalizeResource(resource: string): string | undefined {
-  return RESOURCE_ALIASES[resource.toLowerCase()]
-}
 
 // ---------------------------------------------------------------------------
 // Formatting helpers
@@ -378,55 +326,6 @@ function handleCreateDeployment(
   return { state: newState, output: `deployment.apps/${name} created` }
 }
 
-function handleScale(
-  state: ClusterState,
-  ns: string,
-  cmd: ParsedCommand,
-): CommandResult {
-  const name = cmd.name
-  if (!name) return { state, output: 'error: NAME is required', error: true }
-
-  const resource = normalizeResource(cmd.resource ?? '')
-  if (resource !== 'deployments') {
-    return {
-      state,
-      output: `error: scale is not supported for ${cmd.resource}`,
-      error: true,
-    }
-  }
-
-  const deploy = state.namespaces[ns].deployments[name]
-  if (!deploy) {
-    return {
-      state,
-      output: `Error from server (NotFound): deployments.apps "${name}" not found`,
-      error: true,
-    }
-  }
-
-  const replicas = parseInt(cmd.flags['replicas'] ?? '', 10)
-  if (isNaN(replicas) || replicas < 0) {
-    return {
-      state,
-      output: 'error: --replicas is required and must be a non-negative integer',
-      error: true,
-    }
-  }
-
-  let newState = updateNamespace(state, ns, (nsState) => ({
-    ...nsState,
-    deployments: { ...nsState.deployments, [name]: { ...deploy, replicas } },
-    replicasets: {
-      ...nsState.replicasets,
-      [name]: { ...nsState.replicasets[name], replicas },
-    },
-  }))
-
-  newState = reconcilePods(newState, ns, name, replicas, deploy.image, deploy.labels)
-
-  return { state: newState, output: `deployment.apps/${name} scaled` }
-}
-
 function handleGetDeployments(
   state: ClusterState,
   ns: string,
@@ -520,120 +419,6 @@ function handleDeleteDeployment(
 // ---------------------------------------------------------------------------
 // Service handlers
 // ---------------------------------------------------------------------------
-
-function handleExpose(
-  state: ClusterState,
-  ns: string,
-  cmd: ParsedCommand,
-): CommandResult {
-  const name = cmd.name
-  if (!name) return { state, output: 'error: NAME is required', error: true }
-
-  const resource = normalizeResource(cmd.resource ?? '')
-  if (resource !== 'deployments') {
-    return {
-      state,
-      output: `error: expose is not supported for ${cmd.resource}`,
-      error: true,
-    }
-  }
-
-  const deploy = state.namespaces[ns].deployments[name]
-  if (!deploy) {
-    return {
-      state,
-      output: `Error from server (NotFound): deployments.apps "${name}" not found`,
-      error: true,
-    }
-  }
-
-  const port = parseInt(cmd.flags['port'] ?? '', 10)
-  if (isNaN(port)) {
-    return { state, output: 'error: --port is required', error: true }
-  }
-
-  const targetPort = parseInt(cmd.flags['target-port'] ?? String(port), 10)
-  const validTypes = ['ClusterIP', 'NodePort', 'LoadBalancer'] as const
-  const typeFlag = cmd.flags['type'] ?? 'ClusterIP'
-  if (!validTypes.includes(typeFlag as (typeof validTypes)[number])) {
-    return { state, output: `error: invalid service type "${typeFlag}"`, error: true }
-  }
-  const type = typeFlag as ServiceType
-
-  const svc: Service = {
-    name,
-    namespace: ns,
-    type,
-    port,
-    targetPort,
-    selector: { ...deploy.selector },
-    labels: { app: name },
-  }
-
-  const newState = updateNamespace(state, ns, (nsState) => ({
-    ...nsState,
-    services: { ...nsState.services, [name]: svc },
-  }))
-
-  return { state: newState, output: `service/${name} exposed` }
-}
-
-function parseResourceSpec(flagValue: string): { cpu?: string; memory?: string } {
-  const result: { cpu?: string; memory?: string } = {}
-  for (const pair of flagValue.split(',')) {
-    const eqIdx = pair.indexOf('=')
-    if (eqIdx === -1) continue
-    const key = pair.slice(0, eqIdx)
-    const value = pair.slice(eqIdx + 1)
-    if (key === 'cpu' || key === 'memory') result[key] = value
-  }
-  return result
-}
-
-function handleSetResources(
-  state: ClusterState,
-  ns: string,
-  cmd: ParsedCommand,
-): CommandResult {
-  const resource = normalizeResource(cmd.resource ?? '')
-  if (resource !== 'deployments') {
-    return {
-      state,
-      output: `error: set resources is not supported for ${cmd.resource}`,
-      error: true,
-    }
-  }
-
-  const name = cmd.name
-  if (!name) return { state, output: 'error: NAME is required', error: true }
-
-  const deploy = state.namespaces[ns].deployments[name]
-  if (!deploy) {
-    return {
-      state,
-      output: `Error from server (NotFound): deployments.apps "${name}" not found`,
-      error: true,
-    }
-  }
-
-  const requestsFlag = cmd.flags['requests']
-  const limitsFlag = cmd.flags['limits']
-  if (!requestsFlag && !limitsFlag) {
-    return { state, output: 'error: --requests or --limits is required', error: true }
-  }
-
-  const resources = {
-    ...(requestsFlag ? { requests: parseResourceSpec(requestsFlag) } : {}),
-    ...(limitsFlag ? { limits: parseResourceSpec(limitsFlag) } : {}),
-  }
-
-  const newState = updateNamespace(state, ns, (nsState) => ({
-    ...nsState,
-    deployments: { ...nsState.deployments, [name]: { ...deploy, resources } },
-  }))
-
-  return { state: newState, output: `deployment.apps/${name} resource requirements updated` }
-}
 
 function handleGetServices(
   state: ClusterState,

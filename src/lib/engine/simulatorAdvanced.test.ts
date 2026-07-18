@@ -121,6 +121,13 @@ describe('applyCommand — autoscale', () => {
     const result = run(state, 'kubectl autoscale deployment api --min=oops --max=6 --cpu-percent=75')
     expect(result.error).toBe(true)
   })
+
+  it('rejects autoscaling a non-deployment resource', () => {
+    const state = createClusterState()
+    const result = run(state, 'kubectl autoscale statefulset foo --min=1 --max=3 --cpu-percent=50')
+    expect(result.error).toBe(true)
+    expect(result.output).toContain('autoscale is not supported for')
+  })
 })
 
 describe('applyCommand — set resources', () => {

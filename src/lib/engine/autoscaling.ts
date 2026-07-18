@@ -1,9 +1,18 @@
 import type { ClusterState, ParsedCommand, CommandResult, HorizontalPodAutoscaler } from './resources'
-import { updateNamespace } from './stateHelpers'
+import { updateNamespace, normalizeResource } from './stateHelpers'
 
 export function handleAutoscale(state: ClusterState, ns: string, cmd: ParsedCommand): CommandResult {
   const name = cmd.name
   if (!name) return { state, output: 'error: NAME is required', error: true }
+
+  const resource = normalizeResource(cmd.resource ?? '')
+  if (resource !== 'deployments') {
+    return {
+      state,
+      output: `error: autoscale is not supported for ${cmd.resource}`,
+      error: true,
+    }
+  }
 
   const deploy = state.namespaces[ns].deployments[name]
   if (!deploy) {
