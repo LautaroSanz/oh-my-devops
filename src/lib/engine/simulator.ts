@@ -18,6 +18,8 @@ import {
   formatDescribeSecret,
   formatDescribeIngress,
   formatDescribeGeneric,
+  formatDescribeJob,
+  formatDescribeCronJob,
   formatPodAsYaml,
   formatPodAsJson,
   formatAge,
@@ -27,6 +29,7 @@ import { handleCreateIngress, handleGetIngresses, handleDeleteIngress } from './
 import { handleApply } from './applyManifests'
 import { handleGenericGet, handleGenericDelete, apiGroupSuffix } from './genericResource'
 import { handleCreateJob, handleCreateCronJob } from './jobs'
+import { formatJobRow, formatCronJobRow } from './jobsFormat'
 import { handleAutoscale } from './autoscaling'
 import { handleAuthCanI } from './rbac'
 import { handleScale, handleExpose, handleSetResources } from './deploymentVerbs'
@@ -82,8 +85,7 @@ export function createClusterState(): ClusterState {
 // ---------------------------------------------------------------------------
 
 const GENERIC_DISPATCH_RESOURCES = new Set([
-  'jobs', 'cronjobs', 'daemonsets', 'statefulsets', 'hpas', 'roles', 'rolebindings', 'networkpolicies',
-  'replicasets',
+  'daemonsets', 'statefulsets', 'hpas', 'roles', 'rolebindings', 'networkpolicies', 'replicasets',
 ])
 
 // ---------------------------------------------------------------------------
@@ -742,6 +744,16 @@ function handleDescribe(
       if (!ing) return { state, output: `Error from server (NotFound): ingresses "${name}" not found`, error: true }
       return { state, output: formatDescribeIngress(ing) }
     }
+    case 'jobs': {
+      const job = state.namespaces[ns].jobs[name]
+      if (!job) return { state, output: `Error from server (NotFound): jobs.batch "${name}" not found`, error: true }
+      return { state, output: formatDescribeJob(job) }
+    }
+    case 'cronjobs': {
+      const cj = state.namespaces[ns].cronjobs[name]
+      if (!cj) return { state, output: `Error from server (NotFound): cronjobs.batch "${name}" not found`, error: true }
+      return { state, output: formatDescribeCronJob(cj) }
+    }
     default:
       if (GENERIC_DISPATCH_RESOURCES.has(resource)) {
         const collection = state.namespaces[ns][resource as keyof NamespaceState] as unknown as Record<string, Record<string, unknown>>
@@ -855,6 +867,26 @@ export function applyCommand(
       if (resource === 'configmaps') return handleGetConfigMaps(state, ns, cmd.name)
       if (resource === 'secrets') return handleGetSecrets(state, ns, cmd.name)
       if (resource === 'ingresses') return handleGetIngresses(state, ns, cmd.name)
+      if (resource === 'jobs') {
+        const list = Object.values(state.namespaces[ns].jobs)
+        if (cmd.name) {
+          const job = state.namespaces[ns].jobs[cmd.name]
+          if (!job) return { state, output: `Error from server (NotFound): jobs.batch "${cmd.name}" not found`, error: true }
+          return { state, output: formatGetTable([formatJobRow(job, state.time)], ['NAME', 'COMPLETIONS', 'DURATION', 'AGE']) }
+        }
+        if (list.length === 0) return { state, output: `No resources found in ${ns} namespace.` }
+        return { state, output: formatGetTable(list.map((j) => formatJobRow(j, state.time)), ['NAME', 'COMPLETIONS', 'DURATION', 'AGE']) }
+      }
+      if (resource === 'cronjobs') {
+        const list = Object.values(state.namespaces[ns].cronjobs)
+        if (cmd.name) {
+          const cj = state.namespaces[ns].cronjobs[cmd.name]
+          if (!cj) return { state, output: `Error from server (NotFound): cronjobs.batch "${cmd.name}" not found`, error: true }
+          return { state, output: formatGetTable([formatCronJobRow(cj, state.time)], ['NAME', 'SCHEDULE', 'SUSPEND', 'ACTIVE', 'LAST SCHEDULE', 'AGE']) }
+        }
+        if (list.length === 0) return { state, output: `No resources found in ${ns} namespace.` }
+        return { state, output: formatGetTable(list.map((cj) => formatCronJobRow(cj, state.time)), ['NAME', 'SCHEDULE', 'SUSPEND', 'ACTIVE', 'LAST SCHEDULE', 'AGE']) }
+      }
       if (GENERIC_DISPATCH_RESOURCES.has(resource)) return handleGenericGet(state, ns, resource as keyof NamespaceState, cmd.name)
       return { state, output: `No resources found in ${ns} namespace.` }
 

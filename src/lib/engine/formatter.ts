@@ -1,4 +1,4 @@
-import type { Pod, Deployment, Service, ConfigMap, Secret, Ingress } from './resources'
+import type { Pod, Deployment, Service, ConfigMap, Secret, Ingress, Job, CronJob } from './resources'
 
 /**
  * Formats a list of resource records into a kubectl-style aligned table.
@@ -170,6 +170,37 @@ export function formatDescribeIngress(ing: Ingress): string {
     `  Host        Path  Backends`,
     `  ----        ----  --------`,
     ...ruleLines,
+  ].join('\n')
+}
+
+/**
+ * DURATION is always 0s: this engine's Jobs complete instantly on creation
+ * (a deliberate determinism decision), so there is no real elapsed runtime
+ * to report — see Wave 2a spec's "Determinism decisions".
+ */
+export function formatDescribeJob(job: Job): string {
+  const labels = Object.entries(job.labels).map(([k, v]) => `${k}=${v}`).join(',')
+  return [
+    `Name:         ${job.name}`,
+    `Namespace:    ${job.namespace}`,
+    `Labels:       ${labels}`,
+    `Image:        ${job.image}`,
+    `Status:       ${job.status}`,
+    `Completions:  ${job.completions}`,
+    `Duration:     0s`,
+  ].join('\n')
+}
+
+export function formatDescribeCronJob(cronjob: CronJob): string {
+  const labels = Object.entries(cronjob.labels).map(([k, v]) => `${k}=${v}`).join(',')
+  return [
+    `Name:         ${cronjob.name}`,
+    `Namespace:    ${cronjob.namespace}`,
+    `Labels:       ${labels}`,
+    `Image:        ${cronjob.image}`,
+    `Schedule:     ${cronjob.schedule}`,
+    `Suspend:      False`,
+    `Active Jobs:  <none>`,
   ].join('\n')
 }
 

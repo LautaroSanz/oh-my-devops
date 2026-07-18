@@ -44,9 +44,9 @@ describe('applyCommand — generic dispatch for advanced resource kinds', () => 
     expect(result.error).toBeFalsy()
     expect(result.output).toContain('Name:         cleanup-job')
     expect(result.output).toContain('Namespace:    default')
-    expect(result.output).toContain('image:  busybox')
-    expect(result.output).toContain('status:  Complete')
-    expect(result.output).toContain('completions:  1')
+    expect(result.output).toContain('Image:        busybox')
+    expect(result.output).toContain('Status:       Complete')
+    expect(result.output).toContain('Completions:  1')
   })
 
   it('returns NotFound for describe on a missing job', () => {
@@ -586,5 +586,43 @@ describe('applyCommand — expose already-exists guard', () => {
     state = run(state, 'kubectl create deployment web --image=nginx:latest').state
     state = run(state, 'kubectl expose deployment web --port=80').state
     expect(state.namespaces['default'].services['web'].createdAt).toBe(60)
+  })
+})
+
+describe('applyCommand — real Job/CronJob get and describe output', () => {
+  it('get jobs shows COMPLETIONS/DURATION/AGE columns', () => {
+    let state = createClusterState()
+    state = run(state, 'kubectl create job cleanup --image=busybox').state
+    state = run(state, 'kubectl create namespace unrelated').state
+    const result = run(state, 'kubectl get jobs')
+    expect(result.output).toContain('COMPLETIONS')
+    expect(result.output).toContain('DURATION')
+    expect(result.output).toContain('1/1')
+    expect(result.output).toContain('30s')
+  })
+
+  it('describe job shows real field names, not a raw JSON dump', () => {
+    let state = createClusterState()
+    state = run(state, 'kubectl create job cleanup --image=busybox').state
+    const result = run(state, 'kubectl describe job cleanup')
+    expect(result.output).toContain('Completions:')
+    expect(result.output).not.toContain('"labels":')
+  })
+
+  it('get cronjobs shows SCHEDULE/SUSPEND/ACTIVE columns', () => {
+    let state = createClusterState()
+    state = run(state, 'kubectl create cronjob nightly --image=backup:latest --schedule="0 2 * * *"').state
+    const result = run(state, 'kubectl get cronjobs')
+    expect(result.output).toContain('SCHEDULE')
+    expect(result.output).toContain('0 2 * * *')
+    expect(result.output).toContain('False')
+  })
+
+  it('describe cronjob shows the schedule as a real field', () => {
+    let state = createClusterState()
+    state = run(state, 'kubectl create cronjob nightly --image=backup:latest --schedule="0 2 * * *"').state
+    const result = run(state, 'kubectl describe cronjob nightly')
+    expect(result.output).toContain('Schedule:')
+    expect(result.output).toContain('0 2 * * *')
   })
 })
