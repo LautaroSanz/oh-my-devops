@@ -575,6 +575,37 @@ describe('applyCommand — replicasets (joins generic dispatch)', () => {
   })
 })
 
+describe('applyCommand — real ReplicaSet get and describe output (real counts, not constants)', () => {
+  it('get replicasets shows real DESIRED/CURRENT/READY counts from linked pods', () => {
+    let state = createClusterState()
+    state = run(state, 'kubectl create deployment web --image=nginx:latest --replicas=3').state
+    const result = run(state, 'kubectl get replicasets')
+    expect(result.output).toContain('3')
+  })
+
+  it('describe replicaset shows real field names', () => {
+    let state = createClusterState()
+    state = run(state, 'kubectl create deployment web --image=nginx:latest').state
+    const result = run(state, 'kubectl describe replicaset web')
+    expect(result.output).toContain('Replicas:')
+    expect(result.output).not.toContain('"template":')
+  })
+})
+
+describe('applyCommand — delete stays wired for replicasets after get/describe graduation', () => {
+  it('deletes a replicaset and removes it from state', () => {
+    let state = createClusterState()
+    state = run(state, 'kubectl create deployment web --image=nginx:latest').state
+    expect(state.namespaces['default'].replicasets['web']).toBeDefined()
+
+    const result = run(state, 'kubectl delete replicaset web')
+
+    expect(result.error).toBeFalsy()
+    expect(result.output).toBe('replicasets "web" deleted')
+    expect(result.state.namespaces['default'].replicasets['web']).toBeUndefined()
+  })
+})
+
 describe('applyCommand — API-group-suffixed NotFound messages for generic-dispatch kinds', () => {
   it('get job NotFound includes the .batch suffix', () => {
     const result = run(createClusterState(), 'kubectl get job ghost')

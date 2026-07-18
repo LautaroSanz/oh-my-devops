@@ -1,4 +1,4 @@
-import type { Pod, Deployment, Service, ConfigMap, Secret, Ingress, Job, CronJob, DaemonSet, StatefulSet, HorizontalPodAutoscaler, Role, RoleBinding, NetworkPolicy } from './resources'
+import type { Pod, Deployment, ReplicaSet, Service, ConfigMap, Secret, Ingress, Job, CronJob, DaemonSet, StatefulSet, HorizontalPodAutoscaler, Role, RoleBinding, NetworkPolicy } from './resources'
 
 /**
  * Formats a list of resource records into a kubectl-style aligned table.
@@ -102,6 +102,22 @@ export function formatDescribeDeployment(d: Deployment, pods: Pod[]): string {
     `  Containers:`,
     `   ${d.name}:`,
     `    Image:      ${d.image}`,
+  ].join('\n')
+}
+
+/**
+ * Produces a kubectl describe replicaset-style output.
+ */
+export function formatDescribeReplicaSet(rs: ReplicaSet, readyCount: number): string {
+  const labels = Object.entries(rs.template.labels).map(([k, v]) => `${k}=${v}`).join(',')
+  const selector = Object.entries(rs.selector).map(([k, v]) => `${k}=${v}`).join(',')
+  return [
+    `Name:         ${rs.name}`,
+    `Namespace:    ${rs.namespace}`,
+    `Labels:       ${labels}`,
+    `Selector:     ${selector}`,
+    `Replicas:     ${rs.replicas} current / ${readyCount} ready`,
+    `Image:        ${rs.template.image}`,
   ].join('\n')
 }
 

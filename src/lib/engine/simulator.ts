@@ -23,6 +23,7 @@ import {
   formatDescribeCronJob,
   formatDescribeDaemonSet,
   formatDescribeStatefulSet,
+  formatDescribeReplicaSet,
   formatDescribeHpa,
   formatDescribeRole,
   formatDescribeRoleBinding,
@@ -87,16 +88,16 @@ export function createClusterState(): ClusterState {
 }
 
 // ---------------------------------------------------------------------------
-// Generic dispatch resource kinds — resource kinds whose get/delete/describe
+// Generic dispatch resource kinds — resource kinds whose get/describe still
 // route through genericResource.ts's shared handlers instead of bespoke
-// per-kind ones. Not just the Wave 2a "advanced" kinds any more — replicasets
-// (an original Wave 1 resource that was never wired to get/describe/delete)
-// joined via Wave 2b-i.
+// per-kind ones. Empty as of Wave 2b-iii: every kind that once dispatched
+// here (jobs, cronjobs, daemonsets, statefulsets, hpas, roles, rolebindings,
+// networkpolicies, replicasets) has graduated to a bespoke get/describe
+// handler above. Kept (rather than deleted) as the documented extension
+// point for any future resource kind that hasn't graduated yet.
 // ---------------------------------------------------------------------------
 
-const GENERIC_DISPATCH_RESOURCES = new Set([
-  'replicasets',
-])
+const GENERIC_DISPATCH_RESOURCES = new Set<string>([])
 
 // ---------------------------------------------------------------------------
 // Generic delete resource kinds — a FIXED, complete list of all 9 kinds that
@@ -420,6 +421,18 @@ function handleGetDeployments(
   return {
     state,
     output: formatGetTable(rows, ['NAME', 'READY', 'UP-TO-DATE', 'AVAILABLE', 'AGE']),
+  }
+}
+
+function formatReplicaSetRow(state: ClusterState, ns: string, rs: ReplicaSet): Record<string, string> {
+  const pods = Object.values(state.namespaces[ns].pods).filter((p) => p.labels['app'] === rs.name)
+  const ready = pods.filter((p) => p.ready).length
+  return {
+    NAME: rs.name,
+    DESIRED: String(rs.replicas),
+    CURRENT: String(pods.length),
+    READY: String(ready),
+    AGE: formatAge(state.time - rs.createdAt),
   }
 }
 
@@ -806,6 +819,12 @@ function handleDescribe(
       if (!np) return { state, output: `Error from server (NotFound): networkpolicies.networking.k8s.io "${name}" not found`, error: true }
       return { state, output: formatDescribeNetworkPolicy(np) }
     }
+    case 'replicasets': {
+      const rs = state.namespaces[ns].replicasets[name]
+      if (!rs) return { state, output: `Error from server (NotFound): replicasets.apps "${name}" not found`, error: true }
+      const readyCount = Object.values(state.namespaces[ns].pods).filter((p) => p.labels['app'] === rs.name && p.ready).length
+      return { state, output: formatDescribeReplicaSet(rs, readyCount) }
+    }
     default:
       if (GENERIC_DISPATCH_RESOURCES.has(resource)) {
         const collection = state.namespaces[ns][resource as keyof NamespaceState] as unknown as Record<string, Record<string, unknown>>
@@ -1004,6 +1023,16 @@ export function applyCommand(
         }
         if (list.length === 0) return { state, output: `No resources found in ${ns} namespace.` }
         return { state, output: formatGetTable(list.map((np) => formatNetworkPolicyRow(np, state.time)), columns) }
+      }
+      if (resource === 'replicasets') {
+        const list = Object.values(state.namespaces[ns].replicasets)
+        if (cmd.name) {
+          const rs = state.namespaces[ns].replicasets[cmd.name]
+          if (!rs) return { state, output: `Error from server (NotFound): replicasets.apps "${cmd.name}" not found`, error: true }
+          return { state, output: formatGetTable([formatReplicaSetRow(state, ns, rs)], ['NAME', 'DESIRED', 'CURRENT', 'READY', 'AGE']) }
+        }
+        if (list.length === 0) return { state, output: `No resources found in ${ns} namespace.` }
+        return { state, output: formatGetTable(list.map((rs) => formatReplicaSetRow(state, ns, rs)), ['NAME', 'DESIRED', 'CURRENT', 'READY', 'AGE']) }
       }
       if (GENERIC_DISPATCH_RESOURCES.has(resource)) return handleGenericGet(state, ns, resource as keyof NamespaceState, cmd.name)
       return { state, output: `No resources found in ${ns} namespace.` }
