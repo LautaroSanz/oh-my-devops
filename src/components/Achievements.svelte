@@ -1,14 +1,11 @@
 <script lang="ts">
-  import { getAllAchievements, checkAchievements } from '../lib/gamification/achievements'
-  import { getAllLevels } from '../lib/game/levelManager'
+  import { getAllAchievements, checkCurrentAchievements } from '../lib/gamification/achievements'
   import { playerSave } from '../lib/stores/player'
   import { setScreen } from '../lib/stores/game'
 
   const allAchievements = getAllAchievements()
 
-  const earned = $derived(
-    checkAchievements($playerSave.levels, $playerSave.stats, getAllLevels().length),
-  )
+  const earned = $derived(checkCurrentAchievements($playerSave.levels, $playerSave.stats))
 </script>
 
 <div class="achievements-screen">

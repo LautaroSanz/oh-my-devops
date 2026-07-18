@@ -1,4 +1,5 @@
 import type { LevelProgress } from '../game/objectives'
+import { getAllLevels } from '../game/levelManager'
 
 export interface PlayerStats {
   totalPodsCreated: number
@@ -96,6 +97,13 @@ export function checkAchievements(
   totalLevels: number = 30,
 ): string[] {
   return ACHIEVEMENTS.filter((a) => a.check(progress, stats, totalLevels)).map((a) => a.id)
+}
+
+export function checkCurrentAchievements(
+  progress: Record<string, LevelProgress>,
+  stats: PlayerStats,
+): string[] {
+  return checkAchievements(progress, stats, getAllLevels().length)
 }
 
 export function getAllAchievements(): Achievement[] {
