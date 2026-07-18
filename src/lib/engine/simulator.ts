@@ -21,6 +21,27 @@ function imageKey(image: string): string {
   return image.includes(':') ? image : `${image}:latest`
 }
 
+function parseEnvFlags(values: string[]): Record<string, string> {
+  const env: Record<string, string> = {}
+  for (const value of values) {
+    const eqIdx = value.indexOf('=')
+    if (eqIdx === -1) continue
+    env[value.slice(0, eqIdx)] = value.slice(eqIdx + 1)
+  }
+  return env
+}
+
+function parsePortFlags(values: string[]): { host: number; container: number }[] {
+  const ports: { host: number; container: number }[] = []
+  for (const value of values) {
+    const [hostStr, containerStr] = value.split(':')
+    const host = parseInt(hostStr, 10)
+    const container = parseInt(containerStr, 10)
+    if (!isNaN(host) && !isNaN(container)) ports.push({ host, container })
+  }
+  return ports
+}
+
 function handleRun(state: DockerState, cmd: ParsedCommand): CommandResult {
   if (!cmd.image) {
     return { state, output: '"docker run" requires at least 1 argument.', error: true }
@@ -40,7 +61,26 @@ function handleRun(state: DockerState, cmd: ParsedCommand): CommandResult {
     }
   }
 
-  const container: ContainerState = { name, image: key, status: 'running', logs: [], networks: [], env: {}, ports: [], mounts: [] }
+  const mountValues = cmd.repeatedFlags['volume'] ?? []
+  const mounts: { volume: string; path: string }[] = []
+  for (const value of mountValues) {
+    const [volumeName, path] = value.split(':')
+    if (!state.volumes[volumeName]) {
+      return { state, output: `docker: Error response from daemon: volume ${volumeName} not found`, error: true }
+    }
+    mounts.push({ volume: volumeName, path })
+  }
+
+  const container: ContainerState = {
+    name,
+    image: key,
+    status: 'running',
+    logs: [],
+    networks: [],
+    env: parseEnvFlags(cmd.repeatedFlags['env'] ?? []),
+    ports: parsePortFlags(cmd.repeatedFlags['publish'] ?? []),
+    mounts,
+  }
 
   return {
     state: { ...state, containers: { ...state.containers, [name]: container } },

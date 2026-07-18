@@ -47,6 +47,43 @@ describe('applyCommand', () => {
       expect(names).toHaveLength(1)
       expect(names[0].length).toBeGreaterThan(0)
     })
+
+    it('run -e sets container env vars', () => {
+      let state = createDockerState()
+      state = { ...state, images: { 'nginx:latest': { name: 'nginx', tag: 'latest', id: 'abc' } } }
+      const result = applyCommand(state, {
+        verb: 'run', name: 'web', image: 'nginx', flags: {}, repeatedFlags: { env: ['A=1', 'B=2'] }, args: ['nginx'],
+      })
+      expect(result.state.containers['web'].env).toEqual({ A: '1', B: '2' })
+    })
+
+    it('run -p maps ports', () => {
+      let state = createDockerState()
+      state = { ...state, images: { 'nginx:latest': { name: 'nginx', tag: 'latest', id: 'abc' } } }
+      const result = applyCommand(state, {
+        verb: 'run', name: 'web', image: 'nginx', flags: {}, repeatedFlags: { publish: ['8080:80'] }, args: ['nginx'],
+      })
+      expect(result.state.containers['web'].ports).toEqual([{ host: 8080, container: 80 }])
+    })
+
+    it('run -v mounts an existing volume', () => {
+      let state = createDockerState()
+      state = { ...state, images: { 'nginx:latest': { name: 'nginx', tag: 'latest', id: 'abc' } }, volumes: { data: { name: 'data' } } }
+      const result = applyCommand(state, {
+        verb: 'run', name: 'web', image: 'nginx', flags: {}, repeatedFlags: { volume: ['data:/var/data'] }, args: ['nginx'],
+      })
+      expect(result.error).toBeFalsy()
+      expect(result.state.containers['web'].mounts).toEqual([{ volume: 'data', path: '/var/data' }])
+    })
+
+    it('run -v rejects a volume that does not exist', () => {
+      let state = createDockerState()
+      state = { ...state, images: { 'nginx:latest': { name: 'nginx', tag: 'latest', id: 'abc' } } }
+      const result = applyCommand(state, {
+        verb: 'run', name: 'web', image: 'nginx', flags: {}, repeatedFlags: { volume: ['ghost:/data'] }, args: ['nginx'],
+      })
+      expect(result.error).toBe(true)
+    })
   })
 
   describe('ps', () => {
