@@ -9,7 +9,7 @@ describe('calculateScore', () => {
     description: '',
     category: 'basics',
     difficulty: 1,
-    initialState: { images: {}, containers: {}, volumes: {} },
+    initialState: { images: {}, containers: {}, volumes: {}, networks: {} },
     objectives: [{ description: 'do thing', check: { type: 'imageExists', name: 'x' } }],
     hints: ['hint1', 'hint2'],
     maxCommands: 5,

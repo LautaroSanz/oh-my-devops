@@ -1,6 +1,6 @@
 import type { DockerState, DockerVerb, ComposeService } from '../engine/resources'
 
-export type LevelCategory = 'basics' | 'challenges'
+export type LevelCategory = 'basics' | 'challenges' | 'advanced'
 
 export type ObjectiveCheck =
   | { type: 'containerRunning'; name: string }

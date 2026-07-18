@@ -1,7 +1,7 @@
 import type { DockerState, ParsedCommand, CommandResult, ContainerState, ComposeService } from './resources'
 
 export function createDockerState(): DockerState {
-  return { images: {}, containers: {}, volumes: {} }
+  return { images: {}, containers: {}, volumes: {}, networks: {} }
 }
 
 let containerCounter = 0
@@ -172,5 +172,10 @@ export function applyCommand(
     case 'build': return handleBuild(state, cmd)
     case 'volumeCreate': return handleVolumeCreate(state, cmd)
     case 'composeUp': return handleComposeUp(state, composeServices)
+    // Not yet implemented — parser.ts cannot produce these verbs yet, so this
+    // branch is unreachable today. Later tasks add a real `handleX` case for
+    // each verb as they wire up networks/exec/rmi/pull/inspect/compose down.
+    default:
+      return { state, output: `docker: '${cmd.verb}' is not yet implemented`, error: true }
   }
 }

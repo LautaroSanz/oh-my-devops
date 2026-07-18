@@ -23,6 +23,7 @@ describe('parseCommand', () => {
       name: 'web',
       image: 'nginx',
       flags: { name: 'web', d: true },
+      repeatedFlags: {},
       args: ['nginx'],
     })
   })
@@ -53,7 +54,7 @@ describe('parseCommand', () => {
 
   it('parses docker stop with a container name', () => {
     const cmd = parseCommand('docker stop web')
-    expect(cmd).toEqual({ verb: 'stop', name: 'web', flags: {}, args: ['web'] })
+    expect(cmd).toEqual({ verb: 'stop', name: 'web', flags: {}, repeatedFlags: {}, args: ['web'] })
   })
 
   it('parses docker rm with a container name', () => {
@@ -70,12 +71,32 @@ describe('parseCommand', () => {
 
   it('parses docker images with no arguments', () => {
     const cmd = parseCommand('docker images')
-    expect(cmd).toEqual({ verb: 'images', flags: {}, args: [] })
+    expect(cmd).toEqual({ verb: 'images', flags: {}, repeatedFlags: {}, args: [] })
   })
 
   it('handles quoted arguments', () => {
     const cmd = parseCommand('docker run --name "my web" nginx')
     expect(cmd?.name).toBe('my web')
+  })
+
+  it('accumulates repeated -e flags into repeatedFlags.env', () => {
+    const cmd = parseCommand('docker run --name web -e A=1 -e B=2 nginx')
+    expect(cmd?.repeatedFlags['env']).toEqual(['A=1', 'B=2'])
+  })
+
+  it('accumulates repeated -v flags into repeatedFlags.volume', () => {
+    const cmd = parseCommand('docker run --name web -v data:/var/data nginx')
+    expect(cmd?.repeatedFlags['volume']).toEqual(['data:/var/data'])
+  })
+
+  it('accumulates repeated -p flags into repeatedFlags.publish', () => {
+    const cmd = parseCommand('docker run --name web -p 8080:80 -p 8443:443 nginx')
+    expect(cmd?.repeatedFlags['publish']).toEqual(['8080:80', '8443:443'])
+  })
+
+  it('every existing full-shape assertion now includes an empty repeatedFlags', () => {
+    const cmd = parseCommand('docker ps -a')
+    expect(cmd?.repeatedFlags).toEqual({})
   })
 
   describe('docker build', () => {
@@ -85,6 +106,7 @@ describe('parseCommand', () => {
         verb: 'build',
         image: 'miapp:1.0',
         flags: { t: 'miapp:1.0' },
+        repeatedFlags: {},
         args: ['.'],
       })
     })
@@ -109,6 +131,7 @@ describe('parseCommand', () => {
         verb: 'volumeCreate',
         name: 'db-data',
         flags: {},
+        repeatedFlags: {},
         args: ['db-data'],
       })
     })
@@ -121,7 +144,7 @@ describe('parseCommand', () => {
   describe('docker compose up', () => {
     it('parses compose up with no arguments', () => {
       const cmd = parseCommand('docker compose up')
-      expect(cmd).toEqual({ verb: 'composeUp', flags: {}, args: [] })
+      expect(cmd).toEqual({ verb: 'composeUp', flags: {}, repeatedFlags: {}, args: [] })
     })
 
     it('rejects unknown compose subcommands', () => {

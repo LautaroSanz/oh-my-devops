@@ -60,7 +60,7 @@ export function getAllLevels(): Level[] {
 // id + the list of invalid fields — instead of letting a malformed level
 // silently masquerade as valid via `as unknown as Level`.
 
-const VALID_CATEGORIES: ReadonlySet<LevelCategory> = new Set(['basics', 'challenges'])
+const VALID_CATEGORIES: ReadonlySet<LevelCategory> = new Set(['basics', 'challenges', 'advanced'])
 const VALID_DIFFICULTIES: ReadonlySet<number> = new Set([1, 2, 3])
 const VALID_CHECK_TYPES: ReadonlySet<string> = new Set([
   'containerRunning',
@@ -105,6 +105,9 @@ function collectLevelErrors(data: unknown): string[] {
     }
     if (typeof state.volumes !== 'object' || state.volumes === null) {
       errors.push('"initialState.volumes" must be an object')
+    }
+    if (typeof state.networks !== 'object' || state.networks === null) {
+      errors.push('"initialState.networks" must be an object')
     }
   }
 

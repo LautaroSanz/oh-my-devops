@@ -12,7 +12,18 @@ const SINGLE_WORD_VERBS: ReadonlySet<string> = new Set([
 
 // Short flags that take a value (e.g. "-t myapp:1.0"), as opposed to boolean
 // short flags like "-d" or "-a" which never consume the next token.
-const VALUE_SHORT_FLAGS: ReadonlySet<string> = new Set(['t'])
+const VALUE_SHORT_FLAGS: ReadonlySet<string> = new Set(['t', 'e', 'v', 'p'])
+
+// Flags that can appear multiple times in a single command (e.g. "-e A=1 -e B=2"),
+// mapped to the canonical key they accumulate under in `repeatedFlags`.
+const REPEATABLE_FLAGS: Readonly<Record<string, string>> = {
+  e: 'env',
+  env: 'env',
+  v: 'volume',
+  volume: 'volume',
+  p: 'publish',
+  publish: 'publish',
+}
 
 interface VerbMatch {
   verb: DockerVerb
@@ -42,6 +53,7 @@ export function parseCommand(input: string): ParsedCommand | null {
 
   const { verb } = match
   const flags: Record<string, string | boolean> = {}
+  const repeatedFlags: Record<string, string[]> = {}
   const positional: string[] = []
 
   let i = match.nextIndex
@@ -51,11 +63,24 @@ export function parseCommand(input: string): ParsedCommand | null {
     if (token.startsWith('--')) {
       const eqIdx = token.indexOf('=')
       if (eqIdx !== -1) {
-        flags[token.slice(2, eqIdx)] = token.slice(eqIdx + 1)
+        const key = token.slice(2, eqIdx)
+        const value = token.slice(eqIdx + 1)
+        const canonical = REPEATABLE_FLAGS[key]
+        if (canonical) {
+          repeatedFlags[canonical] = [...(repeatedFlags[canonical] ?? []), value]
+        } else {
+          flags[key] = value
+        }
       } else {
         const key = token.slice(2)
         if (i + 1 < tokens.length && !tokens[i + 1].startsWith('-')) {
-          flags[key] = tokens[++i]
+          const value = tokens[++i]
+          const canonical = REPEATABLE_FLAGS[key]
+          if (canonical) {
+            repeatedFlags[canonical] = [...(repeatedFlags[canonical] ?? []), value]
+          } else {
+            flags[key] = value
+          }
         } else {
           flags[key] = true
         }
@@ -73,7 +98,13 @@ export function parseCommand(input: string): ParsedCommand | null {
         !tokens[i + 1].startsWith('-')
 
       if (isValueFlag) {
-        flags[chars] = tokens[++i]
+        const value = tokens[++i]
+        const canonical = REPEATABLE_FLAGS[chars]
+        if (canonical) {
+          repeatedFlags[canonical] = [...(repeatedFlags[canonical] ?? []), value]
+        } else {
+          flags[chars] = value
+        }
       } else {
         for (const ch of chars) flags[ch] = true
       }
@@ -85,7 +116,7 @@ export function parseCommand(input: string): ParsedCommand | null {
     i++
   }
 
-  const cmd: ParsedCommand = { verb, flags, args: positional }
+  const cmd: ParsedCommand = { verb, flags, repeatedFlags, args: positional }
 
   if (verb === 'run') {
     cmd.image = positional[0]
