@@ -781,15 +781,17 @@ git commit -m "feat: real kubectl-shaped get/describe output for ReplicaSets wit
 
 **Interfaces:** `handleGenericDelete` stays (still the real `delete` handler for all 9 kinds) but its success message changes from `${collectionKey} "${name}" deleted` (bare plural key) to use a NEW singular-kind-plus-group mapping — real kubectl's delete success uses the singular form (`job.batch "x" deleted`, not `jobs.batch "x" deleted`), matching this codebase's own convention for every bespoke-handled kind (`deployment.apps "x" deleted`, `ingress.networking.k8s.io "x" deleted`).
 
+**Plan update (post-Task-1 emergency fix):** a `GENERIC_DELETE_RESOURCES` Set (fixed, all 9 kinds, independent of `GENERIC_DISPATCH_RESOURCES`'s shrinking membership) was introduced immediately after Task 1 landed, to stop `delete` from silently breaking for each kind as it graduated get/describe — don't reintroduce it here, it should already exist by the time this task runs. This task's job is now just: confirm `GENERIC_DISPATCH_RESOURCES` is empty (get/describe fully graduated for all 9), remove the dead generic get/describe code, and fix `handleGenericDelete`'s message.
+
 - [ ] **Step 1: Confirm what's actually dead before deleting anything**
 
 ```bash
 grep -rn "handleGenericGet\b" src/
 grep -rn "formatDescribeGeneric\b" src/
-grep -n "GENERIC_DISPATCH_RESOURCES" src/lib/engine/simulator.ts
+grep -n "GENERIC_DISPATCH_RESOURCES\|GENERIC_DELETE_RESOURCES" src/lib/engine/simulator.ts
 ```
 
-Expected: `handleGenericGet` and `formatDescribeGeneric` have zero remaining call sites (only their own definitions), and `GENERIC_DISPATCH_RESOURCES` is an empty `Set([])` with its only remaining use in the `describe` default branch and `delete` case. If any of these assumptions are wrong (something still calls them), STOP and report — do not delete code that's still in use.
+Expected: `handleGenericGet` and `formatDescribeGeneric` have zero remaining call sites (only their own definitions), `GENERIC_DISPATCH_RESOURCES` is an empty `Set([])` with its only remaining use in the `describe` default branch, and `GENERIC_DELETE_RESOURCES` already exists (from the post-Task-1 fix) with all 9 kinds, used by the `delete` case. If any of these assumptions are wrong, STOP and report — do not delete code that's still in use.
 
 - [ ] **Step 2: Add a singular-kind-plus-group lookup to `genericResource.ts`, and use it in `handleGenericDelete`'s success message**
 
