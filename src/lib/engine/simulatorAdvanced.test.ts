@@ -746,3 +746,39 @@ describe('applyCommand — delete stays wired for daemonsets/statefulsets after 
     expect(result.state.namespaces['default'].statefulsets['db']).toBeUndefined()
   })
 })
+
+describe('applyCommand — real HPA get and describe output', () => {
+  it('get hpa shows REFERENCE/TARGETS/MINPODS/MAXPODS/REPLICAS columns', () => {
+    let state = createClusterState()
+    state = run(state, 'kubectl create deployment api --image=api:1.0 --replicas=2').state
+    state = run(state, 'kubectl autoscale deployment api --min=2 --max=6 --cpu-percent=75').state
+    const result = run(state, 'kubectl get hpa')
+    expect(result.output).toContain('Deployment/api')
+    expect(result.output).toContain('<unknown>/75%')
+    expect(result.output).toContain('REPLICAS')
+  })
+
+  it('describe hpa shows real field names, not targetCPUPercent', () => {
+    let state = createClusterState()
+    state = run(state, 'kubectl create deployment api --image=api:1.0').state
+    state = run(state, 'kubectl autoscale deployment api --min=1 --max=3 --cpu-percent=50').state
+    const result = run(state, 'kubectl describe hpa api')
+    expect(result.output).toContain('Min replicas:')
+    expect(result.output).not.toContain('targetCPUPercent')
+  })
+})
+
+describe('applyCommand — delete stays wired for hpas after get/describe graduation', () => {
+  it('deletes an hpa and removes it from state', () => {
+    let state = createClusterState()
+    state = run(state, 'kubectl create deployment api --image=api:1.0').state
+    state = run(state, 'kubectl autoscale deployment api --min=1 --max=3 --cpu-percent=50').state
+    expect(state.namespaces['default'].hpas['api']).toBeDefined()
+
+    const result = run(state, 'kubectl delete hpa api')
+
+    expect(result.error).toBeFalsy()
+    expect(result.output).toBe('hpas "api" deleted')
+    expect(result.state.namespaces['default'].hpas['api']).toBeUndefined()
+  })
+})

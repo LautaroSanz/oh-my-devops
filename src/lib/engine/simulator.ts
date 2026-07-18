@@ -8,6 +8,7 @@ import type {
   ReplicaSet,
   ConfigMap,
   Secret,
+  HorizontalPodAutoscaler,
 } from './resources'
 import {
   formatGetTable,
@@ -22,6 +23,7 @@ import {
   formatDescribeCronJob,
   formatDescribeDaemonSet,
   formatDescribeStatefulSet,
+  formatDescribeHpa,
   formatPodAsYaml,
   formatPodAsJson,
   formatAge,
@@ -33,6 +35,7 @@ import { handleGenericGet, handleGenericDelete, apiGroupSuffix } from './generic
 import { handleCreateJob, handleCreateCronJob } from './jobs'
 import { formatJobRow, formatCronJobRow } from './jobsFormat'
 import { formatDaemonSetRow, formatStatefulSetRow } from './workloadsFormat'
+import { formatHpaRow } from './autoscalingFormat'
 import { handleAutoscale } from './autoscaling'
 import { handleAuthCanI } from './rbac'
 import { handleScale, handleExpose, handleSetResources } from './deploymentVerbs'
@@ -88,7 +91,7 @@ export function createClusterState(): ClusterState {
 // ---------------------------------------------------------------------------
 
 const GENERIC_DISPATCH_RESOURCES = new Set([
-  'hpas', 'roles', 'rolebindings', 'networkpolicies', 'replicasets',
+  'roles', 'rolebindings', 'networkpolicies', 'replicasets',
 ])
 
 // ---------------------------------------------------------------------------
@@ -779,6 +782,11 @@ function handleDescribe(
       if (!sts) return { state, output: `Error from server (NotFound): statefulsets.apps "${name}" not found`, error: true }
       return { state, output: formatDescribeStatefulSet(sts) }
     }
+    case 'hpas': {
+      const hpa = state.namespaces[ns].hpas[name]
+      if (!hpa) return { state, output: `Error from server (NotFound): horizontalpodautoscalers.autoscaling "${name}" not found`, error: true }
+      return { state, output: formatDescribeHpa(hpa) }
+    }
     default:
       if (GENERIC_DISPATCH_RESOURCES.has(resource)) {
         const collection = state.namespaces[ns][resource as keyof NamespaceState] as unknown as Record<string, Record<string, unknown>>
@@ -933,6 +941,17 @@ export function applyCommand(
         }
         if (list.length === 0) return { state, output: `No resources found in ${ns} namespace.` }
         return { state, output: formatGetTable(list.map((sts) => formatStatefulSetRow(sts, state.time)), columns) }
+      }
+      if (resource === 'hpas') {
+        const list = Object.values(state.namespaces[ns].hpas)
+        const rowFor = (hpa: HorizontalPodAutoscaler) => formatHpaRow(hpa, state.namespaces[ns].deployments[hpa.targetName]?.replicas ?? 0, state.time)
+        if (cmd.name) {
+          const hpa = state.namespaces[ns].hpas[cmd.name]
+          if (!hpa) return { state, output: `Error from server (NotFound): horizontalpodautoscalers.autoscaling "${cmd.name}" not found`, error: true }
+          return { state, output: formatGetTable([rowFor(hpa)], ['NAME', 'REFERENCE', 'TARGETS', 'MINPODS', 'MAXPODS', 'REPLICAS', 'AGE']) }
+        }
+        if (list.length === 0) return { state, output: `No resources found in ${ns} namespace.` }
+        return { state, output: formatGetTable(list.map(rowFor), ['NAME', 'REFERENCE', 'TARGETS', 'MINPODS', 'MAXPODS', 'REPLICAS', 'AGE']) }
       }
       if (GENERIC_DISPATCH_RESOURCES.has(resource)) return handleGenericGet(state, ns, resource as keyof NamespaceState, cmd.name)
       return { state, output: `No resources found in ${ns} namespace.` }

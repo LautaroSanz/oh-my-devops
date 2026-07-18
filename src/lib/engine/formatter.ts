@@ -1,4 +1,4 @@
-import type { Pod, Deployment, Service, ConfigMap, Secret, Ingress, Job, CronJob, DaemonSet, StatefulSet } from './resources'
+import type { Pod, Deployment, Service, ConfigMap, Secret, Ingress, Job, CronJob, DaemonSet, StatefulSet, HorizontalPodAutoscaler } from './resources'
 
 /**
  * Formats a list of resource records into a kubectl-style aligned table.
@@ -228,6 +228,17 @@ export function formatDescribeStatefulSet(sts: StatefulSet): string {
     `Service Name:  ${sts.serviceName}`,
     `Replicas:      ${sts.replicas} desired | ${sts.replicas} total`,
     `Image:         ${sts.image}`,
+  ].join('\n')
+}
+
+export function formatDescribeHpa(hpa: HorizontalPodAutoscaler): string {
+  return [
+    `Name:                      ${hpa.name}`,
+    `Namespace:                 ${hpa.namespace}`,
+    `Reference:                 Deployment/${hpa.targetName}`,
+    `Min replicas:              ${hpa.minReplicas}`,
+    `Max replicas:              ${hpa.maxReplicas}`,
+    `Target CPU utilization:    ${hpa.targetCPUPercent}%`,
   ].join('\n')
 }
 
