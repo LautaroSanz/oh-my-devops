@@ -7,7 +7,8 @@
   "initialState": {
     "images": { "nginx:latest": { "name": "nginx", "tag": "latest", "id": "a1b2c3d4e5f6" } },
     "containers": { "web": { "name": "web", "image": "nginx:latest", "status": "running", "logs": [] } },
-    "volumes": {}
+    "volumes": {},
+    "networks": {}
   },
   "objectives": [
     { "description": "Pará y borrá el contenedor 'web'", "check": { "type": "containerNotExists", "name": "web" } }

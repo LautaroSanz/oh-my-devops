@@ -14,7 +14,8 @@
         "logs": ["Starting nginx...", "nginx started on port 80", "Ready to accept connections"]
       }
     },
-    "volumes": {}
+    "volumes": {},
+    "networks": {}
   },
   "objectives": [
     { "description": "Mirá los logs del contenedor 'web'", "check": { "type": "commandRan", "verb": "logs", "name": "web" } }

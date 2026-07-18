@@ -7,7 +7,8 @@
   "initialState": {
     "images": {},
     "containers": {},
-    "volumes": {}
+    "volumes": {},
+    "networks": {}
   },
   "objectives": [
     { "description": "Construí una imagen llamada 'miapp' con docker build", "check": { "type": "imageExists", "name": "miapp" } },

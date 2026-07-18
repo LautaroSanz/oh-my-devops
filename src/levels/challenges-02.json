@@ -7,7 +7,8 @@
   "initialState": {
     "images": {},
     "containers": {},
-    "volumes": {}
+    "volumes": {},
+    "networks": {}
   },
   "objectives": [
     { "description": "Tené 2 contenedores corriendo ('api' y 'db')", "check": { "type": "containerCount", "status": "running", "count": 2 } },

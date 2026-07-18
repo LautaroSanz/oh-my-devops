@@ -10,7 +10,8 @@
       "web": { "name": "web", "image": "nginx:latest", "status": "running", "logs": [] },
       "cache": { "name": "cache", "image": "redis:latest", "status": "running", "logs": [] }
     },
-    "volumes": {}
+    "volumes": {},
+    "networks": {}
   },
   "objectives": [
     { "description": "El contenedor 'web' ya no existe", "check": { "type": "containerNotExists", "name": "web" } },
