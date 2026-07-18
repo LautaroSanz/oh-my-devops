@@ -144,7 +144,7 @@ describe('applyCommand', () => {
     it('returns the container logs joined by newline', () => {
       const stateWithLogs: DockerState = {
         ...state,
-        containers: { web: { name: 'web', image: 'nginx:latest', status: 'running', logs: ['line1', 'line2'] } },
+        containers: { web: { name: 'web', image: 'nginx:latest', status: 'running', logs: ['line1', 'line2'], networks: [], env: {}, ports: [], mounts: [] } },
       }
       const result = applyCommand(stateWithLogs, parseCommand('docker logs web')!)
       expect(result.output).toBe('line1\nline2')
