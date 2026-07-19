@@ -90,6 +90,13 @@ describe('parseCommand', () => {
     expect(cmd?.labels).toEqual({ status: '500' })
   })
 
+  it('parses a labeled metric query with a missing closing brace without truncating the label value', () => {
+    const cmd = parseCommand('mon metrics http_error_rate{region=us-east')
+    expect(cmd?.verb).toBe('metrics')
+    expect(cmd?.name).toBe('http_error_rate')
+    expect(cmd?.labels).toEqual({ region: 'us-east' })
+  })
+
   it('parses record', () => {
     const cmd = parseCommand('mon record error_ratio http_errors_total / http_requests_total')
     expect(cmd).toEqual({ verb: 'record', name: 'error_ratio', metricA: 'http_errors_total', op: '/', metricB: 'http_requests_total' })

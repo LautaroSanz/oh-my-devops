@@ -51,7 +51,8 @@ export function parseCommand(input: string): ParsedCommand | null {
       const braceIdx = selector.indexOf('{')
       if (braceIdx === -1) return { verb: 'metrics', name: selector }
       const name = selector.slice(0, braceIdx)
-      const labelPart = selector.slice(braceIdx + 1, selector.indexOf('}'))
+      const closeIdx = selector.indexOf('}')
+      const labelPart = selector.slice(braceIdx + 1, closeIdx === -1 ? selector.length : closeIdx)
       const labels: Record<string, string> = {}
       for (const pair of labelPart.split(',')) {
         const eqIdx = pair.indexOf('=')
