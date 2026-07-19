@@ -2,7 +2,7 @@
   import { getAllLevels } from '../lib/game/levelManager'
   import { startLevel } from '../lib/stores/game'
   import { playerSave } from '../lib/stores/player'
-  import { isLevelLocked } from '../lib/game/progression'
+  import { isLevelLocked, isAdvancedLevel } from '../lib/game/progression'
   import { getAllAchievements, checkAchievements } from '../lib/gamification/achievements'
 
   const levels = getAllLevels()
@@ -30,7 +30,11 @@
             {#if locked}<span class="lock">🔒</span>{/if}
           </span>
           <span class="desc">
-            {locked ? 'Completá todos los niveles de basics para desbloquear' : level.description}
+            {locked
+              ? isAdvancedLevel(level)
+                ? 'Completá todos los niveles de challenges para desbloquear'
+                : 'Completá todos los niveles de basics para desbloquear'
+              : level.description}
           </span>
           {#if progress?.completed}
             <span class="stars">{'★'.repeat(progress.stars)}{'☆'.repeat(3 - progress.stars)}</span>
