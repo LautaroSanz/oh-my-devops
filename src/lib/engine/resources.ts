@@ -21,6 +21,7 @@ export interface IacState {
   workspaces?: Record<string, Record<string, ResourceState>>
   currentWorkspace?: string
   lock?: { holder: string } | null
+  workspaceLocks?: Record<string, { holder: string } | null>
 }
 
 export type IacVerb =

@@ -177,8 +177,9 @@ function handleWorkspaceNew(state: IacState, cmd: ParsedCommand): CommandResult 
   if (state.workspaces?.[cmd.name]) return { state, output: `Error: workspace "${cmd.name}" already exists.`, error: true }
 
   const workspaces = { ...state.workspaces, [current]: state.resources }
+  const workspaceLocks = { ...state.workspaceLocks, [current]: state.lock ?? null }
   return {
-    state: { ...state, resources: {}, workspaces, currentWorkspace: cmd.name },
+    state: { ...state, resources: {}, workspaces, workspaceLocks, currentWorkspace: cmd.name, lock: null },
     output: `Created and switched to workspace "${cmd.name}".`,
   }
 }
@@ -200,8 +201,13 @@ function handleWorkspaceSelect(state: IacState, cmd: ParsedCommand): CommandResu
 
   const archived = { ...state.workspaces, [current]: state.resources }
   const { [cmd.name]: _activated, ...workspaces } = archived
+
+  const archivedLocks = { ...state.workspaceLocks, [current]: state.lock ?? null }
+  const restoredLock = archivedLocks[cmd.name] ?? null
+  const { [cmd.name]: _activatedLock, ...workspaceLocks } = archivedLocks
+
   return {
-    state: { ...state, resources: target, workspaces, currentWorkspace: cmd.name },
+    state: { ...state, resources: target, workspaces, workspaceLocks, currentWorkspace: cmd.name, lock: restoredLock },
     output: `Switched to workspace "${cmd.name}".`,
   }
 }

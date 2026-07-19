@@ -343,6 +343,39 @@ describe('applyCommand', () => {
     })
   })
 
+  describe('workspace-scoped locking', () => {
+    it('a lock does not leak into a brand-new workspace', () => {
+      const state: IacState = { ...stateWith(resource()), lock: { holder: 'you' } }
+      const result = applyCommand(state, parseCommand('iac workspace new sandbox')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.lock).toBeNull()
+    })
+
+    it('switching away and back restores that workspace\'s own lock', () => {
+      const state: IacState = { ...stateWith(resource()), lock: { holder: 'you' } }
+      const afterNew = applyCommand(state, parseCommand('iac workspace new sandbox')!).state
+      expect(afterNew.lock).toBeNull()
+
+      const afterBack = applyCommand(afterNew, parseCommand('iac workspace select default')!).state
+      expect(afterBack.lock).toEqual({ holder: 'you' })
+    })
+
+    it('workspace select archives the outgoing lock before restoring the target\'s', () => {
+      let state: IacState = stateWith(resource())
+      state = applyCommand(state, parseCommand('iac workspace new prod')!).state
+      expect(state.lock).toBeNull()
+
+      state = applyCommand(state, parseCommand('iac state lock')!).state
+      expect(state.lock).toEqual({ holder: 'you' })
+
+      state = applyCommand(state, parseCommand('iac workspace select default')!).state
+      expect(state.lock).toBeNull()
+
+      state = applyCommand(state, parseCommand('iac workspace select prod')!).state
+      expect(state.lock).toEqual({ holder: 'you' })
+    })
+  })
+
   describe('state locking', () => {
     it('state lock locks unlocked state as "you"', () => {
       const state = stateWith(resource())

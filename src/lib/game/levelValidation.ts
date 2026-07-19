@@ -99,13 +99,25 @@ function validateInitialState(value: unknown, errors: string[]): void {
     errors.push('initialState.currentWorkspace must be a non-empty string when present')
   }
   validateWorkspaces(value.workspaces, errors)
-  validateLock(value.lock, errors)
+  validateLock(value.lock, errors, 'initialState.lock')
+  validateWorkspaceLocks(value.workspaceLocks, errors)
 }
 
-function validateLock(value: unknown, errors: string[]): void {
+function validateLock(value: unknown, errors: string[], label: string): void {
   if (value === undefined || value === null) return
   if (!isRecord(value) || typeof value.holder !== 'string' || value.holder === '') {
-    errors.push('initialState.lock must be null or { holder: string } when present')
+    errors.push(`${label} must be null or { holder: string } when present`)
+  }
+}
+
+function validateWorkspaceLocks(value: unknown, errors: string[]): void {
+  if (value === undefined) return
+  if (!isRecord(value)) {
+    errors.push('initialState.workspaceLocks must be an object when present')
+    return
+  }
+  for (const [wsName, lock] of Object.entries(value)) {
+    validateLock(lock, errors, `initialState.workspaceLocks.${wsName}`)
   }
 }
 
