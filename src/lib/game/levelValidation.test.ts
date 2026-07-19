@@ -180,3 +180,116 @@ describe('assertValidLevel', () => {
     spy.mockRestore()
   })
 })
+
+describe('Wave 2a field validation', () => {
+  it('accepts a stage with all Wave 2a fields set validly', () => {
+    const level = validLevel()
+    ;(level.initialState as { stages: unknown[] }).stages = [
+      {
+        name: 'build', status: 'pending', logs: [], requiresApproval: false, willFailOnce: false,
+        dependsOn: [], producesArtifact: 'bundle', requiresArtifacts: ['x'],
+        requiredApprovals: 2, approvalsGranted: 1, cached: true, optional: true,
+      },
+    ]
+    expect(collectLevelErrors(level)).toEqual([])
+  })
+
+  it('flags a non-array dependsOn', () => {
+    const level = validLevel()
+    ;(level.initialState as { stages: unknown[] }).stages = [
+      { name: 'build', status: 'pending', logs: [], requiresApproval: false, willFailOnce: false, dependsOn: 'build' },
+    ]
+    expect(collectLevelErrors(level).some((e) => e.includes('dependsOn'))).toBe(true)
+  })
+
+  it('flags a non-string producesArtifact', () => {
+    const level = validLevel()
+    ;(level.initialState as { stages: unknown[] }).stages = [
+      { name: 'build', status: 'pending', logs: [], requiresApproval: false, willFailOnce: false, producesArtifact: 42 },
+    ]
+    expect(collectLevelErrors(level).some((e) => e.includes('producesArtifact'))).toBe(true)
+  })
+
+  it('flags a non-array requiresArtifacts', () => {
+    const level = validLevel()
+    ;(level.initialState as { stages: unknown[] }).stages = [
+      { name: 'build', status: 'pending', logs: [], requiresApproval: false, willFailOnce: false, requiresArtifacts: 'x' },
+    ]
+    expect(collectLevelErrors(level).some((e) => e.includes('requiresArtifacts'))).toBe(true)
+  })
+
+  it('flags requiredApprovals below 1', () => {
+    const level = validLevel()
+    ;(level.initialState as { stages: unknown[] }).stages = [
+      { name: 'build', status: 'pending', logs: [], requiresApproval: false, willFailOnce: false, requiredApprovals: 0 },
+    ]
+    expect(collectLevelErrors(level).some((e) => e.includes('requiredApprovals'))).toBe(true)
+  })
+
+  it('flags a negative approvalsGranted', () => {
+    const level = validLevel()
+    ;(level.initialState as { stages: unknown[] }).stages = [
+      { name: 'build', status: 'pending', logs: [], requiresApproval: false, willFailOnce: false, approvalsGranted: -1 },
+    ]
+    expect(collectLevelErrors(level).some((e) => e.includes('approvalsGranted'))).toBe(true)
+  })
+
+  it('flags a non-boolean cached', () => {
+    const level = validLevel()
+    ;(level.initialState as { stages: unknown[] }).stages = [
+      { name: 'build', status: 'pending', logs: [], requiresApproval: false, willFailOnce: false, cached: 'yes' },
+    ]
+    expect(collectLevelErrors(level).some((e) => e.includes('cached'))).toBe(true)
+  })
+
+  it('flags a non-boolean optional', () => {
+    const level = validLevel()
+    ;(level.initialState as { stages: unknown[] }).stages = [
+      { name: 'build', status: 'pending', logs: [], requiresApproval: false, willFailOnce: false, optional: 'yes' },
+    ]
+    expect(collectLevelErrors(level).some((e) => e.includes('optional'))).toBe(true)
+  })
+
+  it('accepts initialState.artifacts as a boolean-valued object', () => {
+    const level = validLevel()
+    ;(level.initialState as Record<string, unknown>).artifacts = { bundle: true }
+    expect(collectLevelErrors(level)).toEqual([])
+  })
+
+  it('flags initialState.artifacts that is not an object', () => {
+    const level = validLevel()
+    ;(level.initialState as Record<string, unknown>).artifacts = 'nope'
+    expect(collectLevelErrors(level).some((e) => e.includes('artifacts'))).toBe(true)
+  })
+
+  it('flags initialState.artifacts with a non-boolean value', () => {
+    const level = validLevel()
+    ;(level.initialState as Record<string, unknown>).artifacts = { bundle: 'yes' }
+    expect(collectLevelErrors(level).some((e) => e.includes('artifacts'))).toBe(true)
+  })
+
+  it('accepts category "advanced"', () => {
+    const level = { ...validLevel(), category: 'advanced' }
+    expect(collectLevelErrors(level)).toEqual([])
+  })
+
+  it('accepts an artifactExists objective check', () => {
+    const level = validLevel()
+    level.objectives = [{ description: 'x', check: { type: 'artifactExists', artifact: 'bundle' } }]
+    expect(collectLevelErrors(level)).toEqual([])
+  })
+
+  it('flags an artifactExists check missing its artifact name', () => {
+    const level = validLevel()
+    level.objectives = [{ description: 'x', check: { type: 'artifactExists' } }]
+    expect(collectLevelErrors(level).some((e) => e.includes('artifact'))).toBe(true)
+  })
+
+  it('accepts commandRan checks for the new skip and artifacts verbs', () => {
+    const level = validLevel()
+    level.objectives = [{ description: 'x', check: { type: 'commandRan', verb: 'skip', stage: 'lint' } }]
+    expect(collectLevelErrors(level)).toEqual([])
+    level.objectives = [{ description: 'y', check: { type: 'commandRan', verb: 'artifacts' } }]
+    expect(collectLevelErrors(level)).toEqual([])
+  })
+})

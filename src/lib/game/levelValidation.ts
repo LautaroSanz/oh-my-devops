@@ -9,12 +9,13 @@ const VALID_STAGE_STATUSES: ReadonlySet<string> = new Set([
   'cancelled',
 ])
 
-const VALID_CATEGORIES: ReadonlySet<string> = new Set(['basics', 'challenges'])
+const VALID_CATEGORIES: ReadonlySet<string> = new Set(['basics', 'challenges', 'advanced'])
 
 const VALID_OBJECTIVE_TYPES: ReadonlySet<string> = new Set([
   'stageStatus',
   'pipelineSucceeded',
   'commandRan',
+  'artifactExists',
 ])
 
 const VALID_VERBS: ReadonlySet<string> = new Set([
@@ -24,6 +25,8 @@ const VALID_VERBS: ReadonlySet<string> = new Set([
   'retry',
   'approve',
   'cancel',
+  'skip',
+  'artifacts',
 ])
 
 function isNonEmptyString(value: unknown): value is string {
@@ -32,6 +35,10 @@ function isNonEmptyString(value: unknown): value is string {
 
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((v) => typeof v === 'string')
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 function collectStageErrors(stage: unknown, index: number): string[] {
@@ -57,7 +64,36 @@ function collectStageErrors(stage: unknown, index: number): string[] {
     errors.push(`initialState.stages[${index}].willFailOnce must be a boolean`)
   }
 
+  if (s.dependsOn !== undefined && !isStringArray(s.dependsOn)) {
+    errors.push(`initialState.stages[${index}].dependsOn must be a string[] when present`)
+  }
+  if (s.producesArtifact !== undefined && !isNonEmptyString(s.producesArtifact)) {
+    errors.push(`initialState.stages[${index}].producesArtifact must be a non-empty string when present`)
+  }
+  if (s.requiresArtifacts !== undefined && !isStringArray(s.requiresArtifacts)) {
+    errors.push(`initialState.stages[${index}].requiresArtifacts must be a string[] when present`)
+  }
+  if (s.requiredApprovals !== undefined && (typeof s.requiredApprovals !== 'number' || s.requiredApprovals < 1)) {
+    errors.push(`initialState.stages[${index}].requiredApprovals must be a number >= 1 when present`)
+  }
+  if (s.approvalsGranted !== undefined && (typeof s.approvalsGranted !== 'number' || s.approvalsGranted < 0)) {
+    errors.push(`initialState.stages[${index}].approvalsGranted must be a number >= 0 when present`)
+  }
+  if (s.cached !== undefined && typeof s.cached !== 'boolean') {
+    errors.push(`initialState.stages[${index}].cached must be a boolean when present`)
+  }
+  if (s.optional !== undefined && typeof s.optional !== 'boolean') {
+    errors.push(`initialState.stages[${index}].optional must be a boolean when present`)
+  }
+
   return errors
+}
+
+function collectArtifactsErrors(artifacts: unknown): string[] {
+  if (artifacts === undefined) return []
+  if (!isPlainObject(artifacts)) return ['initialState.artifacts must be an object when present']
+  const badValue = Object.values(artifacts).some((v) => typeof v !== 'boolean')
+  return badValue ? ['initialState.artifacts values must all be booleans'] : []
 }
 
 function collectObjectiveCheckErrors(check: unknown, index: number): string[] {
@@ -87,6 +123,12 @@ function collectObjectiveCheckErrors(check: unknown, index: number): string[] {
     }
     if (c.stage !== undefined && !isNonEmptyString(c.stage)) {
       errors.push(`objectives[${index}].check.stage must be a non-empty string when present`)
+    }
+  }
+
+  if (c.type === 'artifactExists') {
+    if (!isNonEmptyString(c.artifact)) {
+      errors.push(`objectives[${index}].check.artifact must be a non-empty string`)
     }
   }
 
@@ -134,12 +176,14 @@ export function collectLevelErrors(data: unknown): string[] {
   if (typeof l.initialState !== 'object' || l.initialState === null) {
     errors.push('initialState must be an object')
   } else {
-    const stages = (l.initialState as Record<string, unknown>).stages
+    const initialState = l.initialState as Record<string, unknown>
+    const stages = initialState.stages
     if (!Array.isArray(stages)) {
       errors.push('initialState.stages must be an array')
     } else {
       stages.forEach((stage, i) => errors.push(...collectStageErrors(stage, i)))
     }
+    errors.push(...collectArtifactsErrors(initialState.artifacts))
   }
 
   if (!Array.isArray(l.objectives)) {
