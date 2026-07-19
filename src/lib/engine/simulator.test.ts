@@ -373,6 +373,72 @@ describe('applyCommand', () => {
     })
   })
 
+  describe('load set', () => {
+    it('sets the synthetic load', () => {
+      const state = stateWith()
+      const result = applyCommand(state, parseCommand('cloud load set 60')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.load).toBe(60)
+    })
+
+    it('errors when the value is missing', () => {
+      const state = stateWith()
+      const result = applyCommand(state, parseCommand('cloud load set')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('errors when the value is out of range', () => {
+      const state = stateWith()
+      expect(applyCommand(state, parseCommand('cloud load set -1')!).error).toBe(true)
+      expect(applyCommand(state, parseCommand('cloud load set 101')!).error).toBe(true)
+    })
+
+    it('never mutates state', () => {
+      const state = stateWith()
+      applyCommand(state, parseCommand('cloud load set 60')!)
+      expect(state.load).toBeUndefined()
+    })
+  })
+
+  describe('clock tick (autoscale recommendation)', () => {
+    it('recommends min instances at 0% load', () => {
+      const state = stateWith({ autoscale: { min: 2, max: 10 }, load: 0 })
+      const result = applyCommand(state, parseCommand('cloud clock tick')!)
+      expect(result.state.autoscale?.currentInstances).toBe(2)
+    })
+
+    it('recommends max instances at 100% load', () => {
+      const state = stateWith({ autoscale: { min: 2, max: 10 }, load: 100 })
+      const result = applyCommand(state, parseCommand('cloud clock tick')!)
+      expect(result.state.autoscale?.currentInstances).toBe(10)
+    })
+
+    it('recommends a rounded midpoint at 50% load', () => {
+      const state = stateWith({ autoscale: { min: 2, max: 10 }, load: 50 })
+      const result = applyCommand(state, parseCommand('cloud clock tick')!)
+      expect(result.state.autoscale?.currentInstances).toBe(6)
+    })
+
+    it('does not compute a recommendation when load is unset', () => {
+      const state = stateWith({ autoscale: { min: 2, max: 10 } })
+      const result = applyCommand(state, parseCommand('cloud clock tick')!)
+      expect(result.state.autoscale?.currentInstances).toBeUndefined()
+    })
+
+    it('does nothing when autoscale is not configured', () => {
+      const state = stateWith({ load: 50 })
+      const result = applyCommand(state, parseCommand('cloud clock tick')!)
+      expect(result.state.autoscale).toBeNull()
+    })
+
+    it('recomputes fresh (not cumulatively) across repeated ticks with unchanged load', () => {
+      let state = stateWith({ autoscale: { min: 2, max: 10 }, load: 50 })
+      state = applyCommand(state, parseCommand('cloud clock tick')!).state
+      state = applyCommand(state, parseCommand('cloud clock tick')!).state
+      expect(state.autoscale?.currentInstances).toBe(6)
+    })
+  })
+
   it('createCloudState returns an empty state', () => {
     expect(createCloudState()).toEqual({ instances: {}, buckets: {}, iamGrants: [], autoscale: null })
   })

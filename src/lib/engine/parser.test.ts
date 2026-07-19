@@ -94,4 +94,12 @@ describe('parseCommand', () => {
   it('parses "cloud cost estimate" with no arguments', () => {
     expect(parseCommand('cloud cost estimate')).toEqual({ verb: 'cost-estimate' })
   })
+
+  it('parses "cloud load set" with a value', () => {
+    expect(parseCommand('cloud load set 75')).toEqual({ verb: 'load-set', load: 75 })
+  })
+
+  it('parses "cloud load set" with a non-numeric value as undefined', () => {
+    expect(parseCommand('cloud load set high')).toEqual({ verb: 'load-set', load: undefined })
+  })
 })

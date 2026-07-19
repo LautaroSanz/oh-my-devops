@@ -30,6 +30,7 @@ export interface IamGrant {
 export interface AutoscaleConfig {
   min: number
   max: number
+  currentInstances?: number
 }
 
 export interface CloudState {
@@ -37,6 +38,7 @@ export interface CloudState {
   buckets: Record<string, BucketState>
   iamGrants: IamGrant[]
   autoscale: AutoscaleConfig | null
+  load?: number
 }
 
 export type CloudVerb =
@@ -51,6 +53,7 @@ export type CloudVerb =
   | 'clock-tick'
   | 'instance-resize'
   | 'cost-estimate'
+  | 'load-set'
 
 export interface ParsedCommand {
   verb: CloudVerb
@@ -64,6 +67,7 @@ export interface ParsedCommand {
   storageClass?: string
   ticks?: number
   size?: string
+  load?: number
 }
 
 export interface CommandResult {

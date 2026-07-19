@@ -24,6 +24,8 @@ export function checkObjective(
       return (state.buckets[check.name]?.storageClass ?? 'standard') === check.storageClass
     case 'costUnderBudget':
       return estimateHourlyCost(state) <= check.maxHourlyCost
+    case 'autoscaleCurrentInstances':
+      return state.autoscale?.currentInstances === check.count
   }
 }
 

@@ -7,6 +7,7 @@ export type ObjectiveCheck =
   | { type: 'commandRan'; verb: CloudVerb; name?: string }
   | { type: 'bucketStorageClass'; name: string; storageClass: StorageClass }
   | { type: 'costUnderBudget'; maxHourlyCost: number }
+  | { type: 'autoscaleCurrentInstances'; count: number }
 
 export interface Objective {
   description: string

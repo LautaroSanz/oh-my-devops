@@ -178,7 +178,25 @@ function handleClockTick(state: CloudState): CommandResult {
     }
   }
 
-  return { state: { ...state, buckets }, output: 'Tick advanced.' }
+  let autoscale = state.autoscale
+  if (autoscale && state.load !== undefined) {
+    const ratio = state.load / 100
+    const currentInstances = Math.round(autoscale.min + (autoscale.max - autoscale.min) * ratio)
+    autoscale = { ...autoscale, currentInstances }
+  }
+
+  return { state: { ...state, buckets, autoscale }, output: 'Tick advanced.' }
+}
+
+function handleLoadSet(state: CloudState, cmd: ParsedCommand): CommandResult {
+  if (cmd.load === undefined) {
+    return { state, output: '"cloud load set" requires a value.', error: true }
+  }
+  if (cmd.load < 0 || cmd.load > 100) {
+    return { state, output: 'Error: load must be between 0 and 100.', error: true }
+  }
+
+  return { state: { ...state, load: cmd.load }, output: `Synthetic load set to ${cmd.load}.` }
 }
 
 function handleInstanceResize(state: CloudState, cmd: ParsedCommand): CommandResult {
@@ -220,5 +238,6 @@ export function applyCommand(state: CloudState, cmd: ParsedCommand): CommandResu
     case 'clock-tick': return handleClockTick(state)
     case 'instance-resize': return handleInstanceResize(state, cmd)
     case 'cost-estimate': return handleCostEstimate(state)
+    case 'load-set': return handleLoadSet(state, cmd)
   }
 }

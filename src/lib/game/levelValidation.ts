@@ -12,6 +12,7 @@ const VALID_CHECK_TYPES: ReadonlySet<string> = new Set([
   'commandRan',
   'bucketStorageClass',
   'costUnderBudget',
+  'autoscaleCurrentInstances',
 ])
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -99,7 +100,13 @@ function validateInitialState(id: string, value: unknown, errors: string[]): voi
     const autoscale = value.autoscale
     if (!isRecord(autoscale) || typeof autoscale.min !== 'number' || typeof autoscale.max !== 'number') {
       errors.push(`level '${id}': 'initialState.autoscale' must be null or { min: number, max: number }`)
+    } else if (autoscale.currentInstances !== undefined && typeof autoscale.currentInstances !== 'number') {
+      errors.push(`level '${id}': 'initialState.autoscale.currentInstances' must be a number when present`)
     }
+  }
+
+  if (value.load !== undefined && typeof value.load !== 'number') {
+    errors.push(`level '${id}': 'initialState.load' must be a number when present`)
   }
 }
 
@@ -145,6 +152,11 @@ function validateObjectiveCheck(id: string, index: number, check: unknown, error
     case 'costUnderBudget':
       if (typeof check.maxHourlyCost !== 'number') {
         errors.push(`level '${id}': objectives[${index}].check.maxHourlyCost must be a number`)
+      }
+      break
+    case 'autoscaleCurrentInstances':
+      if (typeof check.count !== 'number') {
+        errors.push(`level '${id}': objectives[${index}].check.count must be a number`)
       }
       break
   }

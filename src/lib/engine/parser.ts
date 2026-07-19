@@ -4,7 +4,7 @@ export const VALID_VERBS: ReadonlySet<string> = new Set([
   'instance-create', 'instance-stop', 'instance-list',
   'storage-create', 'iam-grant', 'autoscale-set',
   'storage-set-class', 'storage-lifecycle', 'clock-tick',
-  'instance-resize', 'cost-estimate',
+  'instance-resize', 'cost-estimate', 'load-set',
 ])
 
 export function parseCommand(input: string): ParsedCommand | null {
@@ -43,6 +43,8 @@ export function parseCommand(input: string): ParsedCommand | null {
       return { verb: 'instance-resize', name: rest[0], size: rest[1] }
     case 'cost-estimate':
       return { verb: 'cost-estimate' }
+    case 'load-set':
+      return { verb: 'load-set', load: parseIntOrUndefined(rest[0]) }
   }
 }
 

@@ -175,6 +175,54 @@ describe('collectLevelErrors', () => {
     expect(collectLevelErrors(level)).toEqual([])
   })
 
+  it('flags initialState.autoscale.currentInstances that is not a number', () => {
+    const level = validLevel()
+    ;(level.initialState as Record<string, unknown>).autoscale = { min: 1, max: 3, currentInstances: 'six' }
+    expect(collectLevelErrors(level).some((e) => e.includes('currentInstances'))).toBe(true)
+  })
+
+  it('accepts initialState.autoscale.currentInstances when it is a number', () => {
+    const level = validLevel()
+    ;(level.initialState as Record<string, unknown>).autoscale = { min: 1, max: 3, currentInstances: 2 }
+    expect(collectLevelErrors(level)).toEqual([])
+  })
+
+  it('flags initialState.load that is not a number', () => {
+    const level = validLevel()
+    ;(level.initialState as Record<string, unknown>).load = 'high'
+    expect(collectLevelErrors(level).some((e) => e.includes("'initialState.load'"))).toBe(true)
+  })
+
+  it('accepts initialState.load when it is a number', () => {
+    const level = validLevel()
+    ;(level.initialState as Record<string, unknown>).load = 50
+    expect(collectLevelErrors(level)).toEqual([])
+  })
+
+  it('flags an autoscaleCurrentInstances check with a non-numeric count', () => {
+    const level = {
+      ...validLevel(),
+      objectives: [{ description: 'x', check: { type: 'autoscaleCurrentInstances', count: 'six' } }],
+    }
+    expect(collectLevelErrors(level).some((e) => e.includes('check.count'))).toBe(true)
+  })
+
+  it('accepts a well-formed autoscaleCurrentInstances check', () => {
+    const level = {
+      ...validLevel(),
+      objectives: [{ description: 'x', check: { type: 'autoscaleCurrentInstances', count: 6 } }],
+    }
+    expect(collectLevelErrors(level)).toEqual([])
+  })
+
+  it('accepts a commandRan check referencing the new load-set verb', () => {
+    const level = {
+      ...validLevel(),
+      objectives: [{ description: 'x', check: { type: 'commandRan', verb: 'load-set' } }],
+    }
+    expect(collectLevelErrors(level)).toEqual([])
+  })
+
   it('flags an autoscaleConfig check missing max', () => {
     const level = {
       ...validLevel(),

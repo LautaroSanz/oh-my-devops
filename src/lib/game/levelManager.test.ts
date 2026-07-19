@@ -80,6 +80,17 @@ describe('checkObjective', () => {
     expect(checkObjective({ type: 'costUnderBudget', maxHourlyCost: 1 }, state, [])).toBe(true)
     expect(checkObjective({ type: 'costUnderBudget', maxHourlyCost: 0.5 }, state, [])).toBe(false)
   })
+
+  it('autoscaleCurrentInstances matches the computed recommendation', () => {
+    const state = emptyState({ autoscale: { min: 2, max: 10, currentInstances: 6 } })
+    expect(checkObjective({ type: 'autoscaleCurrentInstances', count: 6 }, state, [])).toBe(true)
+    expect(checkObjective({ type: 'autoscaleCurrentInstances', count: 5 }, state, [])).toBe(false)
+  })
+
+  it('autoscaleCurrentInstances is false when no recommendation has been computed yet', () => {
+    const state = emptyState({ autoscale: { min: 2, max: 10 } })
+    expect(checkObjective({ type: 'autoscaleCurrentInstances', count: 6 }, state, [])).toBe(false)
+  })
 })
 
 describe('checkAllObjectives', () => {
