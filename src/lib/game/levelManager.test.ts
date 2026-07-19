@@ -53,6 +53,16 @@ describe('checkObjective', () => {
     expect(checkObjective({ type: 'commandRan', verb: 'import', name: 'instance.web' }, { resources: {} }, ranCommands)).toBe(false)
     expect(checkObjective({ type: 'commandRan', verb: 'destroy' }, { resources: {} }, ranCommands)).toBe(false)
   })
+
+  it("variableEquals matches a variable's current value", () => {
+    const state: IacState = { resources: {}, variables: { size: { value: 'large' } } }
+    expect(checkObjective({ type: 'variableEquals', name: 'size', value: 'large' }, state, [])).toBe(true)
+    expect(checkObjective({ type: 'variableEquals', name: 'size', value: 'small' }, state, [])).toBe(false)
+  })
+
+  it('variableEquals is false when the variable is undeclared', () => {
+    expect(checkObjective({ type: 'variableEquals', name: 'size', value: 'large' }, { resources: {} }, [])).toBe(false)
+  })
 })
 
 describe('checkAllObjectives', () => {

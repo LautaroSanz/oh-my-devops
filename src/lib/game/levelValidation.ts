@@ -23,6 +23,26 @@ function isStringRecord(value: unknown): value is Record<string, string> {
   return isRecord(value) && Object.values(value).every((v) => typeof v === 'string')
 }
 
+function isVariableState(value: unknown): boolean {
+  if (!isRecord(value)) return false
+  if (typeof value.value !== 'string') return false
+  if (value.allowedValues !== undefined) {
+    if (!Array.isArray(value.allowedValues) || !value.allowedValues.every((v) => typeof v === 'string')) return false
+  }
+  return true
+}
+
+function validateVariables(value: unknown, errors: string[]): void {
+  if (value === undefined) return
+  if (!isRecord(value)) {
+    errors.push('initialState.variables must be an object when present')
+    return
+  }
+  for (const [key, v] of Object.entries(value)) {
+    if (!isVariableState(v)) errors.push(`initialState.variables.${key} must be { value: string; allowedValues?: string[] }`)
+  }
+}
+
 function validateResourceState(value: unknown, key: string, errors: string[]): void {
   if (!isRecord(value)) {
     errors.push(`resources.${key} must be an object`)
@@ -72,6 +92,8 @@ function validateInitialState(value: unknown, errors: string[]): void {
   for (const [key, resource] of Object.entries(resources)) {
     validateResourceState(resource, key, errors)
   }
+
+  validateVariables(value.variables, errors)
 }
 
 function validateObjectiveCheck(value: unknown, index: number, errors: string[]): void {
@@ -105,6 +127,13 @@ function validateObjectiveCheck(value: unknown, index: number, errors: string[])
     }
     if (value.name !== undefined && typeof value.name !== 'string') {
       errors.push(`objectives[${index}].check.name must be a string when present`)
+    }
+  } else if (checkType === 'variableEquals') {
+    if (typeof value.name !== 'string' || value.name === '') {
+      errors.push(`objectives[${index}].check.name must be a non-empty string`)
+    }
+    if (typeof value.value !== 'string') {
+      errors.push(`objectives[${index}].check.value must be a string`)
     }
   }
 }

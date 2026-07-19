@@ -189,4 +189,78 @@ describe('applyCommand', () => {
   it('createIacState returns an empty resource map', () => {
     expect(createIacState()).toEqual({ resources: {} })
   })
+
+  describe('variables', () => {
+    function stateWithVar(
+      variables: Record<string, { value: string; allowedValues?: string[] }>,
+      ...resources: ResourceState[]
+    ): IacState {
+      return { ...stateWith(...resources), variables }
+    }
+
+    it("var set overwrites a declared variable's value", () => {
+      const state = stateWithVar({ size: { value: 'small' } })
+      const result = applyCommand(state, parseCommand('iac var set size large')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.variables?.size.value).toBe('large')
+    })
+
+    it('var set rejects an undeclared variable', () => {
+      const state = stateWithVar({})
+      const result = applyCommand(state, parseCommand('iac var set size large')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('var set rejects a value outside allowedValues', () => {
+      const state = stateWithVar({ size: { value: 'small', allowedValues: ['small', 'large'] } })
+      const result = applyCommand(state, parseCommand('iac var set size huge')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('var list prints every declared variable', () => {
+      const state = stateWithVar({ size: { value: 'small' } })
+      const result = applyCommand(state, parseCommand('iac var list')!)
+      expect(result.output).toContain('size = small')
+    })
+
+    it('var list reports when no variables are declared', () => {
+      const state = stateWithVar({})
+      const result = applyCommand(state, parseCommand('iac var list')!)
+      expect(result.output).toContain('No variables declared.')
+    })
+
+    it('apply resolves a ${var.NAME} token in desiredAttributes', () => {
+      const state = stateWithVar(
+        { size: { value: 'large' } },
+        resource({ status: 'planned', desiredAttributes: { size: '${var.size}' } }),
+      )
+      const result = applyCommand(state, parseCommand('iac apply')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.resources['instance.web'].attributes.size).toBe('large')
+    })
+
+    it('apply errors when a referenced variable is not declared', () => {
+      const state = stateWithVar({}, resource({ status: 'planned', desiredAttributes: { size: '${var.size}' } }))
+      const result = applyCommand(state, parseCommand('iac apply')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('import resolves variables before comparing desired vs actual attributes', () => {
+      const state = stateWithVar(
+        { size: { value: 'small' } },
+        resource({ status: 'unmanaged', attributes: { size: 'small' }, desiredAttributes: { size: '${var.size}' } }),
+      )
+      const result = applyCommand(state, parseCommand('iac import instance.web')!)
+      expect(result.state.resources['instance.web'].status).toBe('applied')
+    })
+
+    it('import errors when a referenced variable is not declared', () => {
+      const state = stateWithVar(
+        {},
+        resource({ status: 'unmanaged', attributes: { size: 'small' }, desiredAttributes: { size: '${var.size}' } }),
+      )
+      const result = applyCommand(state, parseCommand('iac import instance.web')!)
+      expect(result.error).toBe(true)
+    })
+  })
 })

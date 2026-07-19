@@ -150,6 +150,43 @@ describe('validateLevel', () => {
     expect(validateLevel(level)).toEqual([])
   })
 
+  it('accepts a commandRan check referencing the new Wave 2a verbs', () => {
+    const level = validLevel()
+    const objectives = level.objectives as Record<string, unknown>[]
+    objectives[0].check = { type: 'commandRan', verb: 'varSet' }
+    expect(validateLevel(level)).toEqual([])
+  })
+
+  it('accepts a level with declared variables', () => {
+    const level = validLevel()
+    const state = level.initialState as Record<string, unknown>
+    state.variables = { size: { value: 'small', allowedValues: ['small', 'large'] } }
+    expect(validateLevel(level)).toEqual([])
+  })
+
+  it('flags a malformed variable declaration', () => {
+    const level = validLevel()
+    const state = level.initialState as Record<string, unknown>
+    state.variables = { size: { allowedValues: ['small'] } }
+    expect(validateLevel(level).some((e) => e.includes('initialState.variables.size'))).toBe(true)
+  })
+
+  it('accepts a variableEquals check', () => {
+    const level = validLevel()
+    const objectives = level.objectives as Record<string, unknown>[]
+    objectives[0].check = { type: 'variableEquals', name: 'size', value: 'large' }
+    expect(validateLevel(level)).toEqual([])
+  })
+
+  it('flags a variableEquals check missing name/value', () => {
+    const level = validLevel()
+    const objectives = level.objectives as Record<string, unknown>[]
+    objectives[0].check = { type: 'variableEquals' }
+    const errors = validateLevel(level)
+    expect(errors.some((e) => e.includes('check.name'))).toBe(true)
+    expect(errors.some((e) => e.includes('check.value'))).toBe(true)
+  })
+
   it('flags hints that is not an array of strings', () => {
     const level = { ...validLevel(), hints: ['ok', 123] }
     expect(validateLevel(level)).toContain('hints must be an array of strings')

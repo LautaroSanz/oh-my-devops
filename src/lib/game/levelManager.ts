@@ -22,6 +22,8 @@ export function checkObjective(
       return ranCommands.some(
         (cmd) => cmd.verb === check.verb && (!check.name || cmd.name === check.name),
       )
+    case 'variableEquals':
+      return state.variables?.[check.name]?.value === check.value
   }
 }
 

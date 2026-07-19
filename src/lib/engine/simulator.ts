@@ -1,4 +1,4 @@
-import type { IacState, ResourceState, ParsedCommand, CommandResult } from './resources'
+import type { IacState, ResourceState, ParsedCommand, CommandResult, VariableState } from './resources'
 
 export function createIacState(): IacState {
   return { resources: {} }
@@ -10,6 +10,26 @@ function attributesMatch(a: Record<string, string>, b: Record<string, string>): 
 
 function resourceKey(r: ResourceState): string {
   return `${r.type}.${r.name}`
+}
+
+const VAR_TOKEN = /^\$\{var\.([a-zA-Z0-9_-]+)\}$/
+
+function resolveAttributes(
+  attrs: Record<string, string>,
+  variables: Record<string, VariableState> | undefined,
+): { resolved: Record<string, string>; missing?: string } {
+  const resolved: Record<string, string> = {}
+  for (const [k, v] of Object.entries(attrs)) {
+    const match = VAR_TOKEN.exec(v)
+    if (!match) {
+      resolved[k] = v
+      continue
+    }
+    const variable = variables?.[match[1]]
+    if (!variable) return { resolved, missing: match[1] }
+    resolved[k] = variable.value
+  }
+  return { resolved }
 }
 
 function handlePlan(state: IacState): CommandResult {
@@ -37,9 +57,18 @@ function handleApply(state: IacState): CommandResult {
     return { state, output: `Error: cannot apply ${names}: unmet dependencies. Resolve them first (e.g. import them).`, error: true }
   }
 
+  const resolvedAttrs: Record<string, Record<string, string>> = {}
+  for (const r of toApply) {
+    const { resolved, missing } = resolveAttributes(r.desiredAttributes, state.variables)
+    if (missing) {
+      return { state, output: `Error: variable "${missing}" is not set. Use "iac var set ${missing} <value>" first.`, error: true }
+    }
+    resolvedAttrs[resourceKey(r)] = resolved
+  }
+
   const resources = { ...state.resources }
   for (const r of toApply) {
-    resources[resourceKey(r)] = { ...r, attributes: { ...r.desiredAttributes }, status: 'applied' }
+    resources[resourceKey(r)] = { ...r, attributes: resolvedAttrs[resourceKey(r)], status: 'applied' }
   }
   return { state: { ...state, resources }, output: `Applied ${toApply.length} resource(s).` }
 }
@@ -88,11 +117,42 @@ function handleImport(state: IacState, cmd: ParsedCommand): CommandResult {
     return { state, output: `Error: ${cmd.name} is already managed.`, error: true }
   }
 
-  const newStatus = attributesMatch(resource.attributes, resource.desiredAttributes) ? 'applied' : 'drifted'
+  const { resolved, missing } = resolveAttributes(resource.desiredAttributes, state.variables)
+  if (missing) {
+    return { state, output: `Error: variable "${missing}" is not set. Use "iac var set ${missing} <value>" first.`, error: true }
+  }
+
+  const newStatus = attributesMatch(resource.attributes, resolved) ? 'applied' : 'drifted'
   return {
-    state: { resources: { ...state.resources, [cmd.name]: { ...resource, status: newStatus } } },
+    state: { ...state, resources: { ...state.resources, [cmd.name]: { ...resource, status: newStatus } } },
     output: `Imported ${cmd.name} (${newStatus}).`,
   }
+}
+
+function handleVarSet(state: IacState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name) return { state, output: '"iac var set" requires a variable name.', error: true }
+  if (cmd.value === undefined) return { state, output: '"iac var set" requires a value.', error: true }
+
+  const existing = state.variables?.[cmd.name]
+  if (!existing) {
+    return { state, output: `Error: unknown variable "${cmd.name}". It must be declared in the configuration.`, error: true }
+  }
+  if (existing.allowedValues && !existing.allowedValues.includes(cmd.value)) {
+    return {
+      state,
+      output: `Error: invalid value for variable "${cmd.name}". Allowed values: ${existing.allowedValues.join(', ')}.`,
+      error: true,
+    }
+  }
+
+  const variables = { ...state.variables, [cmd.name]: { ...existing, value: cmd.value } }
+  return { state: { ...state, variables }, output: `Set variable "${cmd.name}" = "${cmd.value}".` }
+}
+
+function handleVarList(state: IacState): CommandResult {
+  const entries = Object.entries(state.variables ?? {})
+  if (entries.length === 0) return { state, output: 'No variables declared.' }
+  return { state, output: entries.map(([k, v]) => `${k} = ${v.value}`).join('\n') }
 }
 
 export function applyCommand(state: IacState, cmd: ParsedCommand): CommandResult {
@@ -103,9 +163,11 @@ export function applyCommand(state: IacState, cmd: ParsedCommand): CommandResult
     case 'state': return handleState(state)
     case 'show': return handleShow(state, cmd)
     case 'import': return handleImport(state, cmd)
-    // varSet/varList/workspaceNew/workspaceSelect/workspaceList/stateLock/stateUnlock
-    // are wired in task-by-task below (Wave 2a) — this default keeps the switch
-    // exhaustive (satisfies the TS return-type checker) between tasks.
+    case 'varSet': return handleVarSet(state, cmd)
+    case 'varList': return handleVarList(state)
+    // workspaceNew/workspaceSelect/workspaceList/stateLock/stateUnlock are wired
+    // in task-by-task below (Wave 2a) — this default keeps the switch exhaustive
+    // (satisfies the TS return-type checker) between tasks.
     default: return { state, output: `Error: "${cmd.verb}" is not implemented yet.`, error: true }
   }
 }
