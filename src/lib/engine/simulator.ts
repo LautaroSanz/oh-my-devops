@@ -83,7 +83,13 @@ function handleApply(state: IacState): CommandResult {
   for (const r of toApply) {
     resources[resourceKey(r)] = { ...r, attributes: resolvedAttrs[resourceKey(r)], status: 'applied' }
   }
-  return { state: { ...state, resources }, output: `Applied ${toApply.length} resource(s).` }
+
+  const added = toApply.filter((r) => r.status === 'planned').length
+  const changed = toApply.filter((r) => r.status === 'drifted').length
+  return {
+    state: { ...state, resources },
+    output: `Apply complete! Resources: ${added} added, ${changed} changed, 0 destroyed.`,
+  }
 }
 
 function handleDestroy(state: IacState, cmd: ParsedCommand): CommandResult {

@@ -73,12 +73,33 @@ describe('applyCommand', () => {
       expect(applied.attributes).toEqual({ size: 'small' })
     })
 
+    it('reports a Terraform-style completion message for a newly-created resource', () => {
+      const state = stateWith(resource({ status: 'planned' }))
+      const result = applyCommand(state, parseCommand('iac apply')!)
+      expect(result.output).toBe('Apply complete! Resources: 1 added, 0 changed, 0 destroyed.')
+    })
+
     it('fixes drifted resources by copying desiredAttributes', () => {
       const state = stateWith(resource({ status: 'drifted', attributes: { size: 'large' } }))
       const result = applyCommand(state, parseCommand('iac apply')!)
       const applied = result.state.resources['instance.web']
       expect(applied.status).toBe('applied')
       expect(applied.attributes).toEqual({ size: 'small' })
+    })
+
+    it('reports a Terraform-style completion message for a fixed drift', () => {
+      const state = stateWith(resource({ status: 'drifted', attributes: { size: 'large' } }))
+      const result = applyCommand(state, parseCommand('iac apply')!)
+      expect(result.output).toBe('Apply complete! Resources: 0 added, 1 changed, 0 destroyed.')
+    })
+
+    it('reports mixed added/changed counts across multiple resources', () => {
+      const state = stateWith(
+        resource({ type: 'instance', name: 'web', status: 'planned' }),
+        resource({ type: 'network', name: 'vpc', status: 'drifted', attributes: { cidr: '10.0.0.0/8' }, desiredAttributes: { cidr: '10.0.0.0/16' } }),
+      )
+      const result = applyCommand(state, parseCommand('iac apply')!)
+      expect(result.output).toBe('Apply complete! Resources: 1 added, 1 changed, 0 destroyed.')
     })
 
     it('leaves unmanaged resources untouched', () => {
