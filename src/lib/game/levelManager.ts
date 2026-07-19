@@ -1,5 +1,6 @@
 import type { MonitoringState, ParsedCommand } from '../engine/monitoring'
 import type { Level, ObjectiveCheck } from './objectives'
+import { computeSloBudgetRemaining } from '../engine/simulator'
 
 export function checkObjective(
   check: ObjectiveCheck,
@@ -15,11 +16,15 @@ export function checkObjective(
       const rule = state.alerts[check.name]
       return rule?.status === check.status
     }
-    case 'metricValue':
-    case 'sloBudget':
-      // Real evaluation lands in a later task; unreachable from any currently
-      // shipped level, so fail closed rather than silently passing.
-      return false
+    case 'metricValue': {
+      const metricValue = state.metrics[check.name]
+      return metricValue === check.value
+    }
+    case 'sloBudget': {
+      const rule = state.slos[check.name]
+      if (!rule) return false
+      return computeSloBudgetRemaining(rule, state) >= check.minBudget
+    }
   }
 }
 

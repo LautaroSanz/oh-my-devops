@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { checkObjective, checkAllObjectives, registerLevel, loadLevel, getAllLevels } from './levelManager'
+import { createMonitoringState } from '../engine/simulator'
 import type { MonitoringState, ParsedCommand, AlertRule } from '../engine/monitoring'
-import type { Level } from './objectives'
+import type { Level, ObjectiveCheck } from './objectives'
 
 function alertRule(overrides: Partial<AlertRule> = {}): AlertRule {
   return { name: 'high_cpu', metric: 'cpu_usage', threshold: 80, status: 'firing', ...overrides }
@@ -26,6 +27,50 @@ describe('checkObjective', () => {
   it('alertStatus is false when the rule does not exist', () => {
     const state: MonitoringState = { metrics: {}, labeledMetrics: [], alerts: {}, slos: {}, logs: [], tick: 0 }
     expect(checkObjective({ type: 'alertStatus', name: 'high_cpu', status: 'firing' }, state, [])).toBe(false)
+  })
+
+  it('metricValue objective is satisfied when the metric equals the expected value', () => {
+    const state = { ...createMonitoringState(), metrics: { error_ratio: 0.05 } }
+    const check: ObjectiveCheck = { type: 'metricValue', name: 'error_ratio', value: 0.05 }
+    expect(checkObjective(check, state, [])).toBe(true)
+  })
+
+  it('metricValue objective is not satisfied when the metric differs', () => {
+    const state = { ...createMonitoringState(), metrics: { error_ratio: 0.2 } }
+    const check: ObjectiveCheck = { type: 'metricValue', name: 'error_ratio', value: 0.05 }
+    expect(checkObjective(check, state, [])).toBe(false)
+  })
+
+  it('metricValue objective is not satisfied when the metric does not exist', () => {
+    const state = createMonitoringState()
+    const check: ObjectiveCheck = { type: 'metricValue', name: 'ghost', value: 0.05 }
+    expect(checkObjective(check, state, [])).toBe(false)
+  })
+
+  it('sloBudget objective is satisfied when remaining budget meets the minimum', () => {
+    const state = {
+      ...createMonitoringState(),
+      metrics: { success_rate: 99.95 },
+      slos: { checkout_slo: { name: 'checkout_slo', metric: 'success_rate', target: 99.9 } },
+    }
+    const check: ObjectiveCheck = { type: 'sloBudget', name: 'checkout_slo', minBudget: 0 }
+    expect(checkObjective(check, state, [])).toBe(true)
+  })
+
+  it('sloBudget objective is not satisfied when remaining budget is below the minimum', () => {
+    const state = {
+      ...createMonitoringState(),
+      metrics: { success_rate: 99.5 },
+      slos: { checkout_slo: { name: 'checkout_slo', metric: 'success_rate', target: 99.9 } },
+    }
+    const check: ObjectiveCheck = { type: 'sloBudget', name: 'checkout_slo', minBudget: 0 }
+    expect(checkObjective(check, state, [])).toBe(false)
+  })
+
+  it('sloBudget objective is not satisfied when the slo does not exist', () => {
+    const state = createMonitoringState()
+    const check: ObjectiveCheck = { type: 'sloBudget', name: 'ghost', minBudget: 0 }
+    expect(checkObjective(check, state, [])).toBe(false)
   })
 })
 
