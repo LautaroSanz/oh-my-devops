@@ -27,6 +27,44 @@ function supersedeCurrent(revisions: Revision[]): Revision[] {
   return revisions.map((r) => (r.status === 'deployed' ? { ...r, status: 'superseded' as const } : r))
 }
 
+function requireRepoIfQualified(chartRef: string, repositories: Record<string, string>): string | undefined {
+  if (!chartRef.includes('/')) return undefined
+  const [repoName] = chartRef.split('/')
+  if (!repositories[repoName]) {
+    return `Error: repository "${repoName}" not found. Run "helm repo add ${repoName} <url>" first.`
+  }
+  return undefined
+}
+
+function handleRepoAdd(state: HelmState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name || !cmd.url) {
+    return { state, output: '"helm repo add" requires a repository name and a URL.', error: true }
+  }
+  const repositories = state.repositories ?? {}
+  if (repositories[cmd.name]) {
+    return { state, output: `Error: repository name "${cmd.name}" already exists.`, error: true }
+  }
+  return {
+    state: { ...state, repositories: { ...repositories, [cmd.name]: cmd.url } },
+    output: `"${cmd.name}" has been added to your repositories.`,
+  }
+}
+
+function handleRepoList(state: HelmState): CommandResult {
+  const repositories = state.repositories ?? {}
+  const names = Object.keys(repositories)
+  if (names.length === 0) return { state, output: 'No repositories to show.' }
+  return { state, output: names.map((name) => `${name.padEnd(20)}${repositories[name]}`).join('\n') }
+}
+
+function handleRepoRemove(state: HelmState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name) return { state, output: '"helm repo remove" requires a repository name.', error: true }
+  const repositories = state.repositories ?? {}
+  if (!repositories[cmd.name]) return { state, output: `Error: no repo named "${cmd.name}" found.`, error: true }
+  const { [cmd.name]: _removed, ...rest } = repositories
+  return { state: { ...state, repositories: rest }, output: `"${cmd.name}" has been removed from your repositories.` }
+}
+
 function handleInstall(state: HelmState, cmd: ParsedCommand): CommandResult {
   if (!cmd.name || !cmd.chart) {
     return { state, output: '"helm install" requires a release name and a chart.', error: true }
@@ -38,6 +76,9 @@ function handleInstall(state: HelmState, cmd: ParsedCommand): CommandResult {
   if (existing && existing.status === 'deployed') {
     return { state, output: `Error: release "${cmd.name}" already exists.`, error: true }
   }
+
+  const repoError = requireRepoIfQualified(cmd.chart, state.repositories ?? {})
+  if (repoError) return { state, output: repoError, error: true }
 
   const resolved = resolveChartRef(cmd.chart, state.availableCharts)
   if (!resolved) {
@@ -68,6 +109,9 @@ function handleUpgrade(state: HelmState, cmd: ParsedCommand): CommandResult {
   if (!existing || existing.status !== 'deployed') {
     return { state, output: `Error: release "${cmd.name}" is not installed. Use install first.`, error: true }
   }
+
+  const repoError = requireRepoIfQualified(cmd.chart, state.repositories ?? {})
+  if (repoError) return { state, output: repoError, error: true }
 
   const resolved = resolveChartRef(cmd.chart, state.availableCharts)
   if (!resolved) {
@@ -180,8 +224,8 @@ export function applyCommand(state: HelmState, cmd: ParsedCommand): CommandResul
     case 'uninstall': return handleUninstall(state, cmd)
     case 'list': return handleList(state, cmd)
     case 'history': return handleHistory(state, cmd)
-    case 'repoAdd': return { state, output: 'not yet implemented', error: true }
-    case 'repoList': return { state, output: 'not yet implemented', error: true }
-    case 'repoRemove': return { state, output: 'not yet implemented', error: true }
+    case 'repoAdd': return handleRepoAdd(state, cmd)
+    case 'repoList': return handleRepoList(state)
+    case 'repoRemove': return handleRepoRemove(state, cmd)
   }
 }

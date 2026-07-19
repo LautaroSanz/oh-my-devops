@@ -242,4 +242,55 @@ describe('applyCommand', () => {
       expect(result.output).toContain('web')
     })
   })
+
+  describe('repositories', () => {
+    it('adds a repository', () => {
+      const state = stateWith({})
+      const result = applyCommand(state, parseCommand('helm repo add bitnami https://charts.bitnami.com/bitnami')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.repositories?.['bitnami']).toBe('https://charts.bitnami.com/bitnami')
+    })
+
+    it('rejects adding a repository name that already exists', () => {
+      let state = stateWith({})
+      state = applyCommand(state, parseCommand('helm repo add bitnami https://a.example')!).state
+      const result = applyCommand(state, parseCommand('helm repo add bitnami https://b.example')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('lists added repositories', () => {
+      let state = stateWith({})
+      state = applyCommand(state, parseCommand('helm repo add bitnami https://charts.bitnami.com/bitnami')!).state
+      const result = applyCommand(state, parseCommand('helm repo list')!)
+      expect(result.output).toContain('bitnami')
+    })
+
+    it('removes a repository', () => {
+      let state = stateWith({})
+      state = applyCommand(state, parseCommand('helm repo add bitnami https://charts.bitnami.com/bitnami')!).state
+      const result = applyCommand(state, parseCommand('helm repo remove bitnami')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.repositories?.['bitnami']).toBeUndefined()
+    })
+
+    it('rejects removing a repository that does not exist', () => {
+      const state = stateWith({})
+      const result = applyCommand(state, parseCommand('helm repo remove ghost')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('rejects installing from a repo/chart reference when the repo was never added', () => {
+      const state = stateWith({}, { 'bitnami/nginx': ['1.0.0'] })
+      const result = applyCommand(state, parseCommand('helm install web bitnami/nginx')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('installs from a repo/chart reference once the repo has been added', () => {
+      let state = stateWith({}, { 'bitnami/nginx': ['1.0.0'] })
+      state = applyCommand(state, parseCommand('helm repo add bitnami https://charts.bitnami.com/bitnami')!).state
+      const result = applyCommand(state, parseCommand('helm install web bitnami/nginx')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.releases['web'].revisions[0].chart).toBe('bitnami/nginx-1.0.0')
+    })
+  })
 })
