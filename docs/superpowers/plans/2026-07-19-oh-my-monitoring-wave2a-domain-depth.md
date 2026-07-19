@@ -914,27 +914,15 @@ git commit -m "feat: mon tick re-evaluates every alert (pending/firing/resolved/
 
 ## Task 4: `mon metrics set` + `mon record`
 
+**Already done — read before starting:** Task 3's implementer found that its own brief tests required `mon metrics set` to actually work before `mon tick` could resolve a firing alert, so they pulled `handleMetricsSet` forward verbatim from this task's Step 3 below, plus its 2 tests (already committed in `4653f2b`, verified against this task's own code). **Only `handleRecord` remains to implement in this task.** Skip re-implementing `handleMetricsSet` — confirm it's present (`grep -n "function handleMetricsSet" src/lib/engine/simulator.ts`) and its 2 tests pass, then proceed straight to `handleRecord`.
+
 **Files:**
-- Modify: `src/lib/engine/simulator.ts` (`handleMetricsSet`, `handleRecord`)
+- Modify: `src/lib/engine/simulator.ts` (`handleRecord` only — `handleMetricsSet` already done, see above)
 - Test: `src/lib/engine/simulator.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [ ] **Step 1: Write the failing test (only the `record` tests — `metricsSet` tests already exist)**
 
 ```ts
-  it('metrics set updates an existing metric', () => {
-    const state = { ...createMonitoringState(), metrics: { cpu_usage: 90 } }
-    const result = applyCommand(state, { verb: 'metricsSet', name: 'cpu_usage', value: 40 })
-    expect(result.error).toBeFalsy()
-    expect(result.state.metrics.cpu_usage).toBe(40)
-  })
-
-  it('metrics set creates a new metric if it does not exist yet', () => {
-    const state = createMonitoringState()
-    const result = applyCommand(state, { verb: 'metricsSet', name: 'new_metric', value: 5 })
-    expect(result.error).toBeFalsy()
-    expect(result.state.metrics.new_metric).toBe(5)
-  })
-
   it('record computes a derived metric from two existing ones', () => {
     const state = { ...createMonitoringState(), metrics: { errors: 5, requests: 100 } }
     const result = applyCommand(state, { verb: 'record', name: 'error_ratio', metricA: 'errors', op: '/', metricB: 'requests' })
@@ -955,19 +943,9 @@ git commit -m "feat: mon tick re-evaluates every alert (pending/firing/resolved/
 pnpm exec vitest run src/lib/engine/simulator.test.ts
 ```
 
-- [ ] **Step 3: Add `handleMetricsSet`/`handleRecord`**
+- [ ] **Step 3: Add `handleRecord`** (`handleMetricsSet` already exists — do not re-add it)
 
 ```ts
-function handleMetricsSet(state: MonitoringState, cmd: ParsedCommand): CommandResult {
-  if (!cmd.name || cmd.value === undefined) {
-    return { state, output: '"mon metrics set" requires a metric name and a value.', error: true }
-  }
-  return {
-    state: { ...state, metrics: { ...state.metrics, [cmd.name]: cmd.value } },
-    output: `${cmd.name} = ${cmd.value}`,
-  }
-}
-
 function handleRecord(state: MonitoringState, cmd: ParsedCommand): CommandResult {
   if (!cmd.name || !cmd.metricA || !cmd.op || !cmd.metricB) {
     return { state, output: '"mon record" requires a name, two metrics, and an operator (+, -, *, /).', error: true }
@@ -996,10 +974,9 @@ function handleRecord(state: MonitoringState, cmd: ParsedCommand): CommandResult
 }
 ```
 
-Replace the `case 'metricsSet':` and `case 'record':` stubs with:
+Replace the `case 'record':` stub with (the `case 'metricsSet':` case is already wired by Task 3 — do not touch it):
 
 ```ts
-    case 'metricsSet': return handleMetricsSet(state, cmd)
     case 'record': return handleRecord(state, cmd)
 ```
 
@@ -1013,7 +990,7 @@ pnpm exec vitest run src/lib/engine/simulator.test.ts && pnpm check
 
 ```bash
 git add src/lib/engine/simulator.ts src/lib/engine/simulator.test.ts
-git commit -m "feat: mon metrics set and mon record for scripted metric changes and derived metrics"
+git commit -m "feat: mon record computes a derived metric from two existing ones"
 ```
 
 ---
@@ -1121,9 +1098,13 @@ git commit -m "feat: mon slo create/read computes error budget remaining from th
 
 ## Task 6: Silences (`mon silence`)
 
+**Already done — this task is verify-only, do not re-implement.** Task 3's implementer found that its own brief tests required `mon silence` to actually work before a silenced alert's expiry could be tested, so they pulled `handleSilence` forward verbatim from Step 3 below, plus its 2 tests, plus the switch-case wiring (already committed in `4653f2b`). Every step below is satisfied already. Run Step 4's commands to confirm (`grep -n "function handleSilence" src/lib/engine/simulator.ts` should find it; `grep -n "not yet implemented" src/lib/engine/simulator.ts` should return nothing since Task 4/5 close out the remaining stubs), then skip straight to reporting DONE — no new commit needed for this task since there is nothing left to change.
+
+One disclosed fix already applied during Task 3: the Step 1 test below's first `let state = …` needed an explicit `: MonitoringState` type annotation (a real TS structural-typing gap in this exact snippet — without it, `state`'s inferred type is the literal `{ metrics: { m: number } }` rather than `MonitoringState`, which then fails to accept the broader `Record<string, number>` shape on reassignment). The committed test already has this fix; if you were about to write this test fresh, use `let state: MonitoringState = { ...createMonitoringState(), metrics: { m: 90 } }`.
+
 **Files:**
-- Modify: `src/lib/engine/simulator.ts` (`handleSilence`)
-- Test: `src/lib/engine/simulator.test.ts`
+- Modify: `src/lib/engine/simulator.ts` (`handleSilence`) — already done, see above
+- Test: `src/lib/engine/simulator.test.ts` — already done, see above
 
 - [ ] **Step 1: Write the failing tests**
 
