@@ -10,6 +10,7 @@ export type ObjectiveCheck =
   | { type: 'commandRan'; verb: GitVerb; name?: string }
   | { type: 'tagExists'; name: string }
   | { type: 'tagPoints'; name: string; commitId: string }
+  | { type: 'remoteBranchHead'; remote: string; branch: string; commitId: string }
 
 export interface Objective {
   description: string

@@ -85,7 +85,7 @@ describe('assertValidLevel', () => {
   it('throws when a commandRan check has an unknown verb', () => {
     const data = validLevelData()
     const objectives = data.objectives as Record<string, unknown>[]
-    objectives[0].check = { type: 'commandRan', verb: 'push' }
+    objectives[0].check = { type: 'commandRan', verb: 'clone' }
     expect(() => assertValidLevel(data)).toThrow(/field "objectives\[0\]\.check\.verb"/)
   })
 
@@ -127,6 +127,43 @@ describe('assertValidLevel', () => {
     const objectives = data.objectives as Record<string, unknown>[]
     objectives[0].check = { type: 'commandRan', verb: 'rebase' }
     expect(() => assertValidLevel(data)).not.toThrow()
+  })
+
+  it('accepts commandRan checks for push, fetch, and pull', () => {
+    const data = validLevelData()
+    const objectives = data.objectives as Record<string, unknown>[]
+    for (const verb of ['push', 'fetch', 'pull']) {
+      objectives[0].check = { type: 'commandRan', verb }
+      expect(() => assertValidLevel(data)).not.toThrow()
+    }
+  })
+
+  it('accepts a remoteBranchHead check', () => {
+    const data = validLevelData()
+    const objectives = data.objectives as Record<string, unknown>[]
+    objectives[0].check = { type: 'remoteBranchHead', remote: 'origin', branch: 'main', commitId: 'c1' }
+    expect(() => assertValidLevel(data)).not.toThrow()
+  })
+
+  it('throws when a remoteBranchHead check is missing a field', () => {
+    const data = validLevelData()
+    const objectives = data.objectives as Record<string, unknown>[]
+    objectives[0].check = { type: 'remoteBranchHead', remote: 'origin', branch: 'main' }
+    expect(() => assertValidLevel(data)).toThrow(/field "objectives\[0\]\.check\.commitId"/)
+  })
+
+  it('accepts a well-formed initialState.remotes', () => {
+    const data = validLevelData()
+    const initialState = data.initialState as Record<string, unknown>
+    initialState.remotes = { origin: { main: 'c1' } }
+    expect(() => assertValidLevel(data)).not.toThrow()
+  })
+
+  it('throws when initialState.remotes has a malformed leaf', () => {
+    const data = validLevelData()
+    const initialState = data.initialState as Record<string, unknown>
+    initialState.remotes = { origin: { main: 42 } }
+    expect(() => assertValidLevel(data)).toThrow(/field "initialState\.remotes\["origin"\]\["main"\]"/)
   })
 
   it('accepts a tagExists check', () => {

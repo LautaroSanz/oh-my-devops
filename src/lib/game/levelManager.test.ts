@@ -60,6 +60,23 @@ describe('checkObjective', () => {
     expect(checkObjective({ type: 'tagPoints', name: 'v1.0', commitId: 'c1' }, state, [])).toBe(false)
   })
 
+  it('remoteBranchHead matches the commit id a remote branch points to', () => {
+    const state: GitState = { files: {}, commits: {}, branches: {}, currentBranch: 'main', remotes: { origin: { main: 'c2' } } }
+    expect(checkObjective({ type: 'remoteBranchHead', remote: 'origin', branch: 'main', commitId: 'c2' }, state, [])).toBe(true)
+    expect(checkObjective({ type: 'remoteBranchHead', remote: 'origin', branch: 'main', commitId: 'c1' }, state, [])).toBe(false)
+  })
+
+  it('remoteBranchHead is false when the remote or branch does not exist', () => {
+    const state: GitState = { files: {}, commits: {}, branches: {}, currentBranch: 'main', remotes: { origin: { main: 'c2' } } }
+    expect(checkObjective({ type: 'remoteBranchHead', remote: 'upstream', branch: 'main', commitId: 'c2' }, state, [])).toBe(false)
+    expect(checkObjective({ type: 'remoteBranchHead', remote: 'origin', branch: 'develop', commitId: 'c2' }, state, [])).toBe(false)
+  })
+
+  it('remoteBranchHead is false when there are no remotes at all', () => {
+    const state: GitState = { files: {}, commits: {}, branches: {}, currentBranch: 'main' }
+    expect(checkObjective({ type: 'remoteBranchHead', remote: 'origin', branch: 'main', commitId: 'c1' }, state, [])).toBe(false)
+  })
+
   it('commandRan matches a successfully-run verb, optionally scoped by name', () => {
     const ranCommands: ParsedCommand[] = [{ verb: 'checkout', name: 'feature' }]
     const state: GitState = { files: {}, commits: {}, branches: {}, currentBranch: 'main' }

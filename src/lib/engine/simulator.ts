@@ -278,6 +278,74 @@ function handleRebase(state: GitState, cmd: ParsedCommand): CommandResult {
   }
 }
 
+function handlePush(state: GitState, cmd: ParsedCommand): CommandResult {
+  const remote = cmd.remote ?? 'origin'
+  const branch = cmd.name ?? state.currentBranch
+
+  if (state.remotes?.[remote] === undefined) {
+    return { state, output: `Error: remote "${remote}" does not exist.`, error: true }
+  }
+
+  const localHead = state.branches[branch]
+  if (localHead === undefined) {
+    return { state, output: `Error: branch "${branch}" does not exist.`, error: true }
+  }
+
+  const remoteHead = state.remotes[remote][branch]
+
+  if (remoteHead === localHead) {
+    return { state, output: 'Everything up-to-date.' }
+  }
+
+  if (remoteHead !== undefined && !isAncestor(state.commits, remoteHead, localHead)) {
+    return {
+      state,
+      output: `! [rejected] ${branch} -> ${branch} (non-fast-forward, fetch first)`,
+      error: true,
+    }
+  }
+
+  return {
+    state: {
+      ...state,
+      remotes: { ...state.remotes, [remote]: { ...state.remotes[remote], [branch]: localHead } },
+    },
+    output:
+      remoteHead === undefined
+        ? `* [new branch] ${branch} -> ${remote}/${branch}`
+        : `Pushed ${branch} to ${remote}: ${remoteHead}..${localHead}`,
+  }
+}
+
+function handleFetch(state: GitState, cmd: ParsedCommand): CommandResult {
+  const remote = cmd.remote ?? 'origin'
+
+  const remoteBranches = state.remotes?.[remote]
+  if (remoteBranches === undefined) {
+    return { state, output: `Error: remote "${remote}" does not exist.`, error: true }
+  }
+
+  const branches = { ...state.branches }
+  for (const [branchName, commitId] of Object.entries(remoteBranches)) {
+    branches[`${remote}/${branchName}`] = commitId
+  }
+
+  return {
+    state: { ...state, branches },
+    output: `Fetched from ${remote}.`,
+  }
+}
+
+function handlePull(state: GitState, cmd: ParsedCommand): CommandResult {
+  const remote = cmd.remote ?? 'origin'
+  const branch = cmd.name ?? state.currentBranch
+
+  const fetchResult = handleFetch(state, cmd)
+  if (fetchResult.error) return fetchResult
+
+  return handleMerge(fetchResult.state, { verb: 'merge', name: `${remote}/${branch}` })
+}
+
 function handleLog(state: GitState): CommandResult {
   const head = state.branches[state.currentBranch]
   if (head === undefined) {
@@ -308,5 +376,8 @@ export function applyCommand(state: GitState, cmd: ParsedCommand): CommandResult
     case 'cherry-pick': return handleCherryPick(state, cmd)
     case 'reset': return handleReset(state, cmd)
     case 'rebase': return handleRebase(state, cmd)
+    case 'push': return handlePush(state, cmd)
+    case 'fetch': return handleFetch(state, cmd)
+    case 'pull': return handlePull(state, cmd)
   }
 }

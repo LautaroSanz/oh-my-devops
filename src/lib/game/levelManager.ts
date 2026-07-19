@@ -24,6 +24,8 @@ export function checkObjective(
       return state.tags?.[check.name] !== undefined
     case 'tagPoints':
       return state.tags?.[check.name]?.commitId === check.commitId
+    case 'remoteBranchHead':
+      return state.remotes?.[check.remote]?.[check.branch] === check.commitId
   }
 }
 

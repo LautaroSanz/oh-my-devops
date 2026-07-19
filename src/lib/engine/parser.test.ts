@@ -14,7 +14,7 @@ describe('parseCommand', () => {
 
   it('rejects unknown git verbs', () => {
     expect(parseCommand('git init')).toBeNull()
-    expect(parseCommand('git push')).toBeNull()
+    expect(parseCommand('git status')).toBeNull()
   })
 
   it('parses git add with a path', () => {
@@ -91,5 +91,25 @@ describe('parseCommand', () => {
 
   it('parses git rebase with a branch name', () => {
     expect(parseCommand('git rebase main')).toEqual({ verb: 'rebase', name: 'main' })
+  })
+
+  it('parses git push with a remote and branch', () => {
+    expect(parseCommand('git push origin main')).toEqual({ verb: 'push', remote: 'origin', name: 'main' })
+  })
+
+  it('parses a bare git push, defaulting the remote to origin', () => {
+    expect(parseCommand('git push')).toEqual({ verb: 'push', remote: 'origin', name: undefined })
+  })
+
+  it('parses git fetch with a remote', () => {
+    expect(parseCommand('git fetch origin')).toEqual({ verb: 'fetch', remote: 'origin' })
+  })
+
+  it('parses a bare git fetch, defaulting the remote to origin', () => {
+    expect(parseCommand('git fetch')).toEqual({ verb: 'fetch', remote: 'origin' })
+  })
+
+  it('parses git pull with a remote and branch', () => {
+    expect(parseCommand('git pull origin main')).toEqual({ verb: 'pull', remote: 'origin', name: 'main' })
   })
 })

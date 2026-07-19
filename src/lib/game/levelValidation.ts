@@ -19,6 +19,9 @@ const VALID_VERBS: ReadonlySet<GitVerb> = new Set([
   'cherry-pick',
   'reset',
   'rebase',
+  'push',
+  'fetch',
+  'pull',
 ])
 const VALID_CHECK_TYPES: ReadonlySet<string> = new Set([
   'fileStatus',
@@ -28,6 +31,7 @@ const VALID_CHECK_TYPES: ReadonlySet<string> = new Set([
   'commandRan',
   'tagExists',
   'tagPoints',
+  'remoteBranchHead',
 ])
 
 export class LevelValidationError extends Error {
@@ -98,6 +102,20 @@ function validateGitState(raw: unknown, levelId: string): void {
       }
     }
   }
+
+  if (raw.remotes !== undefined) {
+    if (!isRecord(raw.remotes)) fail(levelId, 'initialState.remotes', 'must be an object when present')
+    for (const [remoteName, remoteBranches] of Object.entries(raw.remotes)) {
+      if (!isRecord(remoteBranches)) {
+        fail(levelId, `initialState.remotes["${remoteName}"]`, 'must be an object of branch name -> commit id')
+      }
+      for (const [branchName, commitId] of Object.entries(remoteBranches)) {
+        if (typeof commitId !== 'string') {
+          fail(levelId, `initialState.remotes["${remoteName}"]["${branchName}"]`, 'must be a commit id string')
+        }
+      }
+    }
+  }
 }
 
 function validateObjectiveCheck(raw: unknown, levelId: string, index: number): void {
@@ -137,6 +155,11 @@ function validateObjectiveCheck(raw: unknown, levelId: string, index: number): v
       return
     case 'tagPoints':
       if (!isNonEmptyString(raw.name)) fail(levelId, `${field}.name`, 'must be a non-empty string')
+      if (!isNonEmptyString(raw.commitId)) fail(levelId, `${field}.commitId`, 'must be a non-empty string')
+      return
+    case 'remoteBranchHead':
+      if (!isNonEmptyString(raw.remote)) fail(levelId, `${field}.remote`, 'must be a non-empty string')
+      if (!isNonEmptyString(raw.branch)) fail(levelId, `${field}.branch`, 'must be a non-empty string')
       if (!isNonEmptyString(raw.commitId)) fail(levelId, `${field}.commitId`, 'must be a non-empty string')
       return
   }

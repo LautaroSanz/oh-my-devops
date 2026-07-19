@@ -476,6 +476,139 @@ describe('applyCommand', () => {
     })
   })
 
+  describe('push', () => {
+    it('errors when the remote does not exist', () => {
+      const state = stateWith({ commits: { c1: { id: 'c1', message: 'x', parent: null } }, branches: { main: 'c1' } })
+      const result = applyCommand(state, parseCommand('git push origin main')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('errors when the local branch does not exist', () => {
+      const state = stateWith({ remotes: { origin: {} } })
+      const result = applyCommand(state, parseCommand('git push origin main')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('first push sets the remote branch to the local head', () => {
+      const state = stateWith({
+        commits: { c1: { id: 'c1', message: 'x', parent: null } },
+        branches: { main: 'c1' },
+        remotes: { origin: {} },
+      })
+      const result = applyCommand(state, parseCommand('git push origin main')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.remotes?.origin.main).toBe('c1')
+    })
+
+    it('is a no-op when the remote already matches the local head', () => {
+      const state = stateWith({
+        commits: { c1: { id: 'c1', message: 'x', parent: null } },
+        branches: { main: 'c1' },
+        remotes: { origin: { main: 'c1' } },
+      })
+      const result = applyCommand(state, parseCommand('git push origin main')!)
+      expect(result.error).toBeUndefined()
+      expect(result.output).toContain('up-to-date')
+      expect(result.state.remotes?.origin.main).toBe('c1')
+    })
+
+    it('fast-forwards the remote when local is ahead', () => {
+      const state = stateWith({
+        commits: {
+          c1: { id: 'c1', message: 'x', parent: null },
+          c2: { id: 'c2', message: 'y', parent: 'c1' },
+        },
+        branches: { main: 'c2' },
+        remotes: { origin: { main: 'c1' } },
+      })
+      const result = applyCommand(state, parseCommand('git push origin main')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.remotes?.origin.main).toBe('c2')
+    })
+
+    it('rejects when the remote has commits the local branch does not', () => {
+      const state = stateWith({
+        commits: {
+          c1: { id: 'c1', message: 'x', parent: null },
+          c2: { id: 'c2', message: 'y', parent: 'c1' },
+        },
+        branches: { main: 'c1' },
+        remotes: { origin: { main: 'c2' } },
+      })
+      const result = applyCommand(state, parseCommand('git push origin main')!)
+      expect(result.error).toBe(true)
+      expect(result.state.remotes?.origin.main).toBe('c2')
+    })
+
+    it('never mutates state', () => {
+      const state = stateWith({
+        commits: { c1: { id: 'c1', message: 'x', parent: null } },
+        branches: { main: 'c1' },
+        remotes: { origin: {} },
+      })
+      applyCommand(state, parseCommand('git push origin main')!)
+      expect(state.remotes?.origin.main).toBeUndefined()
+    })
+  })
+
+  describe('fetch', () => {
+    it('errors when the remote does not exist', () => {
+      const state = stateWith({})
+      const result = applyCommand(state, parseCommand('git fetch origin')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('materializes a local tracking ref per remote branch, without touching local branches', () => {
+      const state = stateWith({
+        branches: { main: 'c1' },
+        remotes: { origin: { main: 'c3', develop: 'c5' } },
+      })
+      const result = applyCommand(state, parseCommand('git fetch origin')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.branches['origin/main']).toBe('c3')
+      expect(result.state.branches['origin/develop']).toBe('c5')
+      expect(result.state.branches['main']).toBe('c1')
+    })
+  })
+
+  describe('pull', () => {
+    it('errors when the remote does not exist', () => {
+      const state = stateWith({ branches: { main: 'c1' } })
+      const result = applyCommand(state, parseCommand('git pull origin main')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('fetches then fast-forwards local main when origin/main is ahead', () => {
+      const state = stateWith({
+        commits: {
+          c1: { id: 'c1', message: 'x', parent: null },
+          c2: { id: 'c2', message: 'y', parent: 'c1' },
+        },
+        branches: { main: 'c1' },
+        remotes: { origin: { main: 'c2' } },
+      })
+      const result = applyCommand(state, parseCommand('git pull origin main')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.branches['main']).toBe('c2')
+      expect(result.state.branches['origin/main']).toBe('c2')
+    })
+
+    it('is a no-op when local already has everything the remote has', () => {
+      const state = stateWith({
+        commits: {
+          c1: { id: 'c1', message: 'x', parent: null },
+          c2: { id: 'c2', message: 'y', parent: 'c1' },
+        },
+        branches: { main: 'c2' },
+        remotes: { origin: { main: 'c1' } },
+      })
+      const result = applyCommand(state, parseCommand('git pull origin main')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.branches['main']).toBe('c2')
+      expect(result.state.branches['origin/main']).toBe('c1')
+    })
+  })
+
   describe('log', () => {
     it('lists commits from the current branch head to the root, most recent first', () => {
       const state = stateWith({
