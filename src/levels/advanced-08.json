@@ -11,7 +11,8 @@
     "logs": []
   },
   "objectives": [
-    { "description": "Silenciá 'high_cpu' por 2 ciclos y avanzá el reloj hasta que el silencio venza", "check": { "type": "alertStatus", "name": "high_cpu", "status": "firing" } }
+    { "description": "Silenciá 'high_cpu' por 2 ciclos", "check": { "type": "commandRan", "verb": "silence", "name": "high_cpu" } },
+    { "description": "Avanzá el reloj hasta que el silencio venza y la alerta vuelva a sonar", "check": { "type": "alertStatus", "name": "high_cpu", "status": "firing" } }
   ],
   "hints": [
     "Probá mon silence high_cpu 2",

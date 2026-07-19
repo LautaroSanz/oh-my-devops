@@ -9,6 +9,7 @@
     "logs": []
   },
   "objectives": [
+    { "description": "Avanzá el reloj durante el período de gracia", "check": { "type": "commandRan", "verb": "tick" } },
     { "description": "Creá 'high_cpu' sobre cpu_usage con umbral 80 y --for 3, y avanzá el reloj hasta que se confirme", "check": { "type": "alertStatus", "name": "high_cpu", "status": "firing" } }
   ],
   "hints": [
