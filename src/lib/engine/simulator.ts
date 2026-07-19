@@ -243,6 +243,15 @@ function handleSloCreate(state: MonitoringState, cmd: ParsedCommand): CommandRes
   if (!cmd.name || !cmd.metric || cmd.target === undefined) {
     return { state, output: '"mon slo create" requires a name, a metric and a target percent.', error: true }
   }
+
+  if (hasOwn(state.slos, cmd.name)) {
+    return { state, output: `Error: SLO "${cmd.name}" already exists.`, error: true }
+  }
+
+  if (!hasOwn(state.metrics, cmd.metric)) {
+    return { state, output: `Error: metric not found: ${cmd.metric}`, error: true }
+  }
+
   const rule: SloRule = { name: cmd.name, metric: cmd.metric, target: cmd.target }
   return {
     state: { ...state, slos: { ...state.slos, [cmd.name]: rule } },

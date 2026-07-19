@@ -279,6 +279,21 @@ describe('applyCommand', () => {
       const result = applyCommand(createMonitoringState(), { verb: 'sloRead', name: 'ghost' })
       expect(result.error).toBe(true)
     })
+
+    it('slo create errors when an SLO with the same name already exists', () => {
+      let state: MonitoringState = { ...createMonitoringState(), metrics: { success_rate: 99.95, other_metric: 50 } }
+      state = applyCommand(state, { verb: 'sloCreate', name: 'checkout_slo', metric: 'success_rate', target: 99.9 }).state
+      const result = applyCommand(state, { verb: 'sloCreate', name: 'checkout_slo', metric: 'other_metric', target: 90 })
+      expect(result.error).toBe(true)
+      expect(result.state.slos.checkout_slo).toEqual({ name: 'checkout_slo', metric: 'success_rate', target: 99.9 })
+    })
+
+    it('slo create errors when the referenced metric does not exist', () => {
+      const state = createMonitoringState()
+      const result = applyCommand(state, { verb: 'sloCreate', name: 'checkout_slo', metric: 'ghost_metric', target: 99.9 })
+      expect(result.error).toBe(true)
+      expect(result.state.slos.checkout_slo).toBeUndefined()
+    })
   })
 
   describe('tick and alert lifecycle', () => {
