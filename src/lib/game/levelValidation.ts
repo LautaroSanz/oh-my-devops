@@ -7,11 +7,17 @@ export class LevelValidationError extends Error {
   }
 }
 
-const VALID_CATEGORIES: ReadonlySet<string> = new Set(['basics', 'challenges'])
-const VALID_ENTRY_TYPES: ReadonlySet<string> = new Set(['file', 'dir'])
+const VALID_CATEGORIES: ReadonlySet<string> = new Set(['basics', 'challenges', 'advanced'])
+const VALID_ENTRY_TYPES: ReadonlySet<string> = new Set(['file', 'dir', 'symlink'])
 const VALID_PROCESS_STATUSES: ReadonlySet<string> = new Set(['running', 'killed'])
-const VALID_VERBS: ReadonlySet<string> = new Set(['ls', 'cd', 'cat', 'chmod', 'ps', 'kill', 'export'])
-const VALID_CHECK_TYPES: ReadonlySet<string> = new Set(['cwdEquals', 'commandRan', 'processStatus', 'envVar'])
+const VALID_VERBS: ReadonlySet<string> = new Set([
+  'ls', 'cd', 'cat', 'chmod', 'ps', 'kill', 'export',
+  'grep', 'find', 'ln', 'echo',
+])
+const VALID_CHECK_TYPES: ReadonlySet<string> = new Set([
+  'cwdEquals', 'commandRan', 'processStatus', 'envVar',
+  'fileContentEquals', 'symlinkTarget',
+])
 const PERMISSIONS_PATTERN = /^[r-][w-][x-][r-][w-][x-][r-][w-][x-]$/
 
 function fail(levelId: string, field: string, reason: string): never {
@@ -56,6 +62,10 @@ function validateFileSystemEntry(value: unknown, levelId: string, path: string):
   const content = entry.content
   if (content !== undefined && typeof content !== 'string') {
     fail(levelId, `${field}.content`, 'must be a string when present')
+  }
+
+  if (type === 'symlink') {
+    requireNonEmptyString(entry.linkTarget, levelId, `${field}.linkTarget`)
   }
 }
 
@@ -137,9 +147,21 @@ function validateObjectiveCheck(value: unknown, levelId: string, index: number):
     return
   }
 
-  // type === 'envVar'
-  if (typeof check.name !== 'string') fail(levelId, `${field}.name`, 'must be a string for envVar')
-  if (typeof check.value !== 'string') fail(levelId, `${field}.value`, 'must be a string for envVar')
+  if (type === 'envVar') {
+    if (typeof check.name !== 'string') fail(levelId, `${field}.name`, 'must be a string for envVar')
+    if (typeof check.value !== 'string') fail(levelId, `${field}.value`, 'must be a string for envVar')
+    return
+  }
+
+  if (type === 'fileContentEquals') {
+    if (typeof check.path !== 'string') fail(levelId, `${field}.path`, 'must be a string for fileContentEquals')
+    if (typeof check.content !== 'string') fail(levelId, `${field}.content`, 'must be a string for fileContentEquals')
+    return
+  }
+
+  // type === 'symlinkTarget'
+  if (typeof check.path !== 'string') fail(levelId, `${field}.path`, 'must be a string for symlinkTarget')
+  if (typeof check.target !== 'string') fail(levelId, `${field}.target`, 'must be a string for symlinkTarget')
 }
 
 function validateObjective(value: unknown, levelId: string, index: number): void {

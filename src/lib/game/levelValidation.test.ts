@@ -132,6 +132,72 @@ describe('validateLevel', () => {
     expect(() => validateLevel(raw, 'test.json')).toThrow(/hints/)
   })
 
+  it('accepts a symlink filesystem entry with a linkTarget', () => {
+    const raw = validRawLevel({
+      initialState: {
+        filesystem: {
+          '/': { type: 'dir', permissions: 'rwxr-xr-x' },
+          '/atajo': { type: 'symlink', permissions: 'rwxrwxrwx', linkTarget: '/real' },
+        },
+        cwd: '/', processes: {}, env: {},
+      },
+    })
+    expect(() => validateLevel(raw, 'test.json')).not.toThrow()
+  })
+
+  it('throws when a symlink entry is missing linkTarget', () => {
+    const raw = validRawLevel({
+      initialState: {
+        filesystem: {
+          '/': { type: 'dir', permissions: 'rwxr-xr-x' },
+          '/atajo': { type: 'symlink', permissions: 'rwxrwxrwx' },
+        },
+        cwd: '/', processes: {}, env: {},
+      },
+    })
+    expect(() => validateLevel(raw, 'test.json')).toThrow(/linkTarget/)
+  })
+
+  it('accepts category "advanced"', () => {
+    const raw = validRawLevel({ category: 'advanced' })
+    expect(() => validateLevel(raw, 'test.json')).not.toThrow()
+  })
+
+  it('accepts a commandRan check referencing the new verbs (grep/find/ln/echo)', () => {
+    for (const verb of ['grep', 'find', 'ln', 'echo']) {
+      const raw = validRawLevel({ objectives: [{ description: 'x', check: { type: 'commandRan', verb } }] })
+      expect(() => validateLevel(raw, 'test.json')).not.toThrow()
+    }
+  })
+
+  it('accepts a fileContentEquals check', () => {
+    const raw = validRawLevel({
+      objectives: [{ description: 'x', check: { type: 'fileContentEquals', path: '/out.txt', content: 'hola' } }],
+    })
+    expect(() => validateLevel(raw, 'test.json')).not.toThrow()
+  })
+
+  it('throws when fileContentEquals is missing content', () => {
+    const raw = validRawLevel({
+      objectives: [{ description: 'x', check: { type: 'fileContentEquals', path: '/out.txt' } }],
+    })
+    expect(() => validateLevel(raw, 'test.json')).toThrow(/content/)
+  })
+
+  it('accepts a symlinkTarget check', () => {
+    const raw = validRawLevel({
+      objectives: [{ description: 'x', check: { type: 'symlinkTarget', path: '/atajo', target: '/real' } }],
+    })
+    expect(() => validateLevel(raw, 'test.json')).not.toThrow()
+  })
+
+  it('throws when symlinkTarget is missing target', () => {
+    const raw = validRawLevel({
+      objectives: [{ description: 'x', check: { type: 'symlinkTarget', path: '/atajo' } }],
+    })
+    expect(() => validateLevel(raw, 'test.json')).toThrow(/target/)
+  })
+
   it('logs the error to the console before throwing', () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
     expect(() => validateLevel(validRawLevel({ id: undefined }), 'test.json')).toThrow()
