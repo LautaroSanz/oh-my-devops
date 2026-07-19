@@ -53,6 +53,10 @@ describe('assertValidLevel', () => {
     expect(() => assertValidLevel(validLevel({ category: 'legendary' }))).toThrow(/category/)
   })
 
+  it('the invalid-category message names every actually-valid category, including advanced', () => {
+    expect(() => assertValidLevel(validLevel({ category: 'legendary' }))).toThrow(/basics\|challenges\|advanced/)
+  })
+
   it('rejects a missing or malformed initialState', () => {
     expect(() => assertValidLevel(validLevel({ initialState: undefined }))).toThrow(/initialState/)
     expect(() =>

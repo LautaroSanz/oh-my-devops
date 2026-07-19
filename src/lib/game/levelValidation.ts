@@ -114,7 +114,7 @@ export function assertValidLevel(data: unknown): asserts data is Level {
   }
 
   if (typeof data.category !== 'string' || !VALID_CATEGORIES.has(data.category)) {
-    fail(id, 'category', `must be one of basics|challenges (got ${JSON.stringify(data.category)})`)
+    fail(id, 'category', `must be one of basics|challenges|advanced (got ${JSON.stringify(data.category)})`)
   }
 
   const initialState = data.initialState
