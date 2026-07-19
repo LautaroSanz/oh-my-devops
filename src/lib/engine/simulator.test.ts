@@ -366,15 +366,41 @@ describe('symlinks', () => {
     expect(result.output).toContain('Not a directory')
   })
 
-  it('chmod refuses to operate on a symlink', () => {
+  it('chmod dereferences a symlink and updates the real target directory permissions', () => {
     const state = stateWith({
       filesystem: {
         ...stateWith().filesystem,
         '/home/user/atajo': { type: 'symlink', permissions: 'rwxrwxrwx', linkTarget: '/home/user/docs' },
       },
     })
-    const result = applyCommand(state, parseCommand('chmod 644 atajo')!)
+    const result = applyCommand(state, parseCommand('chmod 700 atajo')!)
+    expect(result.error).toBeUndefined()
+    expect(result.state.filesystem['/home/user/docs'].permissions).toBe('rwx------')
+    expect(result.state.filesystem['/home/user/atajo'].permissions).toBe('rwxrwxrwx')
+  })
+
+  it('chmod dereferences a symlink and updates the real target file permissions', () => {
+    const state = stateWith({
+      filesystem: {
+        ...stateWith().filesystem,
+        '/home/user/link.txt': { type: 'symlink', permissions: 'rwxrwxrwx', linkTarget: '/home/user/docs/config.txt' },
+      },
+    })
+    const result = applyCommand(state, parseCommand('chmod 600 link.txt')!)
+    expect(result.error).toBeUndefined()
+    expect(result.state.filesystem['/home/user/docs/config.txt'].permissions).toBe('rw-------')
+  })
+
+  it('chmod errors with No such file or directory for a dangling symlink', () => {
+    const state = stateWith({
+      filesystem: {
+        ...stateWith().filesystem,
+        '/home/user/roto': { type: 'symlink', permissions: 'rwxrwxrwx', linkTarget: '/no/existe' },
+      },
+    })
+    const result = applyCommand(state, parseCommand('chmod 644 roto')!)
     expect(result.error).toBe(true)
+    expect(result.output).toContain('No such file or directory')
   })
 })
 

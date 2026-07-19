@@ -155,18 +155,15 @@ function handleChmod(state: LinuxState, cmd: ParsedCommand): CommandResult {
   }
 
   const target = resolvePath(state.cwd, cmd.path)
-  const entry = state.filesystem[target]
-  if (!entry) {
+  const resolved = resolveEntry(state, target)
+  if (!resolved) {
     return { state, output: `chmod: ${cmd.path}: No such file or directory`, error: true }
   }
-  if (entry.type === 'symlink') {
-    return { state, output: `chmod: ${cmd.path}: cannot operate on a symbolic link`, error: true }
-  }
 
-  const updated: FileSystemEntry = { ...entry, permissions }
+  const updated: FileSystemEntry = { ...resolved.entry, permissions }
 
   return {
-    state: { ...state, filesystem: { ...state.filesystem, [target]: updated } },
+    state: { ...state, filesystem: { ...state.filesystem, [resolved.path]: updated } },
     output: '',
   }
 }
