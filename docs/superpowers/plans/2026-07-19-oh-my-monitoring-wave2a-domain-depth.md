@@ -1061,17 +1061,28 @@ git commit -m "feat: mon metrics set and mon record for scripted metric changes 
 pnpm exec vitest run src/lib/engine/simulator.test.ts
 ```
 
-- [ ] **Step 3: Add `handleSloCreate`/`handleSloRead`**
+- [ ] **Step 3: Add `computeSloBudgetRemaining`, `handleSloCreate`/`handleSloRead`**
+
+**Ground truth check (already resolved — do not re-derive):** Task 1 committed `target?: number` as its own distinct field on `ParsedCommand` (not a reuse of `threshold`) — confirmed via `grep -n "sloCreate\|target" src/lib/engine/parser.ts src/lib/engine/monitoring.ts`, which shows `parser.ts`'s `sloCreate` branch already populates `target: Number.isFinite(target) ? target : undefined`. Use `cmd.target` below, not `cmd.threshold`.
+
+Export a standalone budget-computation helper so Task 7 can reuse the exact same formula from `levelManager.ts`'s `checkObjective` (DRY — the formula must not be duplicated):
 
 ```ts
+export function computeSloBudgetRemaining(rule: SloRule, state: MonitoringState): number {
+  const metricValue = hasOwn(state.metrics, rule.metric) ? state.metrics[rule.metric] : 0
+  const errorBudgetAllowed = 100 - rule.target
+  const errorBudgetUsed = 100 - metricValue
+  return errorBudgetAllowed - errorBudgetUsed
+}
+
 function handleSloCreate(state: MonitoringState, cmd: ParsedCommand): CommandResult {
-  if (!cmd.name || !cmd.metric || cmd.threshold === undefined) {
+  if (!cmd.name || !cmd.metric || cmd.target === undefined) {
     return { state, output: '"mon slo create" requires a name, a metric and a target percent.', error: true }
   }
-  const rule: SloRule = { name: cmd.name, metric: cmd.metric, target: cmd.threshold }
+  const rule: SloRule = { name: cmd.name, metric: cmd.metric, target: cmd.target }
   return {
     state: { ...state, slos: { ...state.slos, [cmd.name]: rule } },
-    output: `SLO "${cmd.name}" created on ${cmd.metric} (target ${cmd.threshold}%).`,
+    output: `SLO "${cmd.name}" created on ${cmd.metric} (target ${cmd.target}%).`,
   }
 }
 
@@ -1081,15 +1092,10 @@ function handleSloRead(state: MonitoringState, cmd: ParsedCommand): CommandResul
     return { state, output: `Error: SLO not found: ${cmd.name}`, error: true }
   }
   const rule = state.slos[cmd.name]
-  const metricValue = hasOwn(state.metrics, rule.metric) ? state.metrics[rule.metric] : 0
-  const errorBudgetAllowed = 100 - rule.target
-  const errorBudgetUsed = 100 - metricValue
-  const budgetRemaining = errorBudgetAllowed - errorBudgetUsed
-  return { state, output: `${cmd.name}: budget remaining ${budgetRemaining.toFixed(2)} (target ${rule.target}%, current ${metricValue}%)` }
+  const budgetRemaining = computeSloBudgetRemaining(rule, state)
+  return { state, output: `${cmd.name}: budget remaining ${budgetRemaining.toFixed(2)} (target ${rule.target}%, current ${hasOwn(state.metrics, rule.metric) ? state.metrics[rule.metric] : 0}%)` }
 }
 ```
-
-Note: the plan's `mon slo create` reuses `ParsedCommand.threshold` (not a new field) for the target-percent argument, matching the existing `alert create` field for consistency — the parser step (Task 1) should use `threshold` for `sloCreate`'s target, not introduce a separate `target` field. If Task 1 already introduced a distinct field name, adapt this handler to match whatever `ParsedCommand` shape Task 1 actually produced — read `monitoring.ts` and `parser.ts` yourself to confirm before writing this handler, don't assume.
 
 Replace the `case 'sloCreate':`/`case 'sloRead':` stubs with:
 
@@ -1187,12 +1193,101 @@ git commit -m "feat: mon silence suppresses an alert for N tick cycles"
 
 ## Task 7: The `advanced` levels + registry wiring
 
+**Plan amendment (found by Task 1's implementer, fixed here — read before starting):** Task 1 added the `metricValue`/`sloBudget` `ObjectiveCheck` variants to the type union, which made `levelManager.ts`'s `checkObjective` switch non-exhaustive. No task in the original 8-task plan wired real evaluation logic for them, so Task 1's implementer correctly added temporary `return false` (fail-closed) stubs for both cases to keep the build green, and flagged that whichever task authors levels using these checks (this one) must replace the stubs with real logic first — otherwise advanced-05/advanced-06 below can never be completed by a player. **Step 0 below does that. Do it before authoring any level JSON.**
+
 **Files:**
+- Modify: `src/lib/game/levelManager.ts` (`checkObjective`'s `metricValue`/`sloBudget` cases — replace the Task 1 stubs with real logic)
+- Test: `src/lib/game/levelManager.test.ts`
 - Create: `src/levels/advanced-01.json` through `advanced-10.json` (adjust count during authoring if natural groupings suggest 8-12)
 - Modify: `src/levels/index.ts`
 - Modify: `src/lib/game/objectives.ts`'s `LevelCategory` (add `'advanced'`)
 - Modify: `src/lib/game/levelValidation.ts`'s `VALID_CATEGORIES` (add `'advanced'`)
 - Test: whatever this repo's level-registration/solvability test is (find it — check for a pattern like `oh-my-docker`'s `index.test.ts` SOLUTIONS-replay harness, don't assume one doesn't exist)
+
+- [ ] **Step 0: Wire real `metricValue`/`sloBudget` evaluation into `checkObjective`**
+
+Write the failing tests first, in `src/lib/game/levelManager.test.ts` (match the existing `checkObjective` test style in that file):
+
+```ts
+  it('metricValue objective is satisfied when the metric equals the expected value', () => {
+    const state = { ...createMonitoringState(), metrics: { error_ratio: 0.05 } }
+    const check: ObjectiveCheck = { type: 'metricValue', name: 'error_ratio', value: 0.05 }
+    expect(checkObjective(check, state, [])).toBe(true)
+  })
+
+  it('metricValue objective is not satisfied when the metric differs', () => {
+    const state = { ...createMonitoringState(), metrics: { error_ratio: 0.2 } }
+    const check: ObjectiveCheck = { type: 'metricValue', name: 'error_ratio', value: 0.05 }
+    expect(checkObjective(check, state, [])).toBe(false)
+  })
+
+  it('metricValue objective is not satisfied when the metric does not exist', () => {
+    const state = createMonitoringState()
+    const check: ObjectiveCheck = { type: 'metricValue', name: 'ghost', value: 0.05 }
+    expect(checkObjective(check, state, [])).toBe(false)
+  })
+
+  it('sloBudget objective is satisfied when remaining budget meets the minimum', () => {
+    const state = {
+      ...createMonitoringState(),
+      metrics: { success_rate: 99.95 },
+      slos: { checkout_slo: { name: 'checkout_slo', metric: 'success_rate', target: 99.9 } },
+    }
+    const check: ObjectiveCheck = { type: 'sloBudget', name: 'checkout_slo', minBudget: 0 }
+    expect(checkObjective(check, state, [])).toBe(true)
+  })
+
+  it('sloBudget objective is not satisfied when remaining budget is below the minimum', () => {
+    const state = {
+      ...createMonitoringState(),
+      metrics: { success_rate: 99.5 },
+      slos: { checkout_slo: { name: 'checkout_slo', metric: 'success_rate', target: 99.9 } },
+    }
+    const check: ObjectiveCheck = { type: 'sloBudget', name: 'checkout_slo', minBudget: 0 }
+    expect(checkObjective(check, state, [])).toBe(false)
+  })
+
+  it('sloBudget objective is not satisfied when the slo does not exist', () => {
+    const state = createMonitoringState()
+    const check: ObjectiveCheck = { type: 'sloBudget', name: 'ghost', minBudget: 0 }
+    expect(checkObjective(check, state, [])).toBe(false)
+  })
+```
+
+Run `pnpm exec vitest run src/lib/game/levelManager.test.ts` — the 6 new tests fail (the current stubs always `return false`, so the 2 "satisfied" tests fail).
+
+Replace the Task 1 stub cases in `checkObjective`:
+
+```ts
+    case 'metricValue':
+    case 'sloBudget':
+      // Real evaluation lands in a later task; unreachable from any currently
+      // shipped level, so fail closed rather than silently passing.
+      return false
+```
+
+with:
+
+```ts
+    case 'metricValue': {
+      const metricValue = state.metrics[check.name]
+      return metricValue === check.value
+    }
+    case 'sloBudget': {
+      const rule = state.slos[check.name]
+      if (!rule) return false
+      return computeSloBudgetRemaining(rule, state) >= check.minBudget
+    }
+```
+
+Import `computeSloBudgetRemaining` from `'../engine/simulator'` at the top of `levelManager.ts` (the function Task 5 exports — reuses the exact same budget formula `mon slo` read output uses, so a level's `sloBudget` objective always agrees with what the player sees from running `mon slo <name>` themselves).
+
+Run `pnpm exec vitest run src/lib/game/levelManager.test.ts` again — all tests (existing + 6 new) pass. Commit:
+
+```bash
+git add src/lib/game/levelManager.ts src/lib/game/levelManager.test.ts
+git commit -m "fix: wire real metricValue/sloBudget evaluation into checkObjective"
+```
 
 **Level topics** (one concept-cluster per level; author real, complete JSON — no placeholders; hints in Spanish matching the existing 8 levels' tone):
 
@@ -1243,4 +1338,4 @@ git commit -m "feat: add advanced tier — 10 new levels (labeled metrics, alert
 
 **Type consistency check:** `reevaluateAlert`'s recursive self-call (silenced→ok transition) reuses the exact same function rather than duplicating logic — traced by hand for the silenced+expired+condition-holds case to confirm it correctly falls through to firing/pending, not just `ok`. `ParsedCommand`'s new optional fields (`forCycles`, `value`, `labels`, `metricA`, `metricB`, `op`, `cycles`) are consumed with the exact names Task 1 defines them with, across Tasks 2-6.
 
-**Known open question for the Task 5 implementer:** whether `mon slo create`'s target-percent argument reuses `ParsedCommand.threshold` or needs a distinct field — flagged inline in Task 5, resolve by reading Task 1's actual committed code, not by re-deciding independently.
+**Amendment log:** after Task 1 executed, its implementer found and disclosed two real plan gaps, both fixed in this doc before Task 2 started: (1) `mon slo create`'s target field is `ParsedCommand.target` (Task 1 committed it as a distinct field, not a reuse of `threshold`) — Task 5's `handleSloCreate`/`handleSloRead` above are already updated to use `cmd.target`; (2) `checkObjective` had no task wiring real `metricValue`/`sloBudget` evaluation, only Task 1's fail-closed stubs — Task 7 Step 0 now replaces those stubs with real logic (reusing a new `computeSloBudgetRemaining` export from Task 5) before any level using those checks is authored.
