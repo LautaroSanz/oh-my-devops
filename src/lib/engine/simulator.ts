@@ -266,7 +266,9 @@ function handleSloRead(state: MonitoringState, cmd: ParsedCommand): CommandResul
   }
   const rule = state.slos[cmd.name]
   const budgetRemaining = computeSloBudgetRemaining(rule, state)
-  return { state, output: `${cmd.name}: budget remaining ${budgetRemaining.toFixed(2)} (target ${rule.target}%, current ${hasOwn(state.metrics, rule.metric) ? state.metrics[rule.metric] : 0}%)` }
+  const current = hasOwn(state.metrics, rule.metric) ? state.metrics[rule.metric] : 0
+  const status = budgetRemaining >= 0 ? 'OK' : 'BREACHED'
+  return { state, output: `${cmd.name}: budget remaining ${budgetRemaining.toFixed(2)} (target ${rule.target}%, current ${current.toFixed(2)}%) — ${status}` }
 }
 
 export function applyCommand(state: MonitoringState, cmd: ParsedCommand): CommandResult {

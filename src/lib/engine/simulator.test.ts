@@ -265,6 +265,7 @@ describe('applyCommand', () => {
       state = applyCommand(state, { verb: 'sloCreate', name: 'checkout_slo', metric: 'success_rate', target: 99.9 }).state
       const result = applyCommand(state, { verb: 'sloRead', name: 'checkout_slo' })
       expect(result.output).toContain('0.05')
+      expect(result.output).toContain('OK')
     })
 
     it('slo read reflects a metric change without recreating the SLO', () => {
@@ -273,6 +274,15 @@ describe('applyCommand', () => {
       state = applyCommand(state, { verb: 'metricsSet', name: 'success_rate', value: 99.5 }).state
       const result = applyCommand(state, { verb: 'sloRead', name: 'checkout_slo' })
       expect(result.output).toContain('-0.4')
+      expect(result.output).toContain('BREACHED')
+    })
+
+    it('slo read formats the current metric value with the same precision as the budget figure', () => {
+      let state: MonitoringState = { ...createMonitoringState(), metrics: { success_rate: 99.949999 } }
+      state = applyCommand(state, { verb: 'sloCreate', name: 'checkout_slo', metric: 'success_rate', target: 99.9 }).state
+      const result = applyCommand(state, { verb: 'sloRead', name: 'checkout_slo' })
+      expect(result.output).not.toContain('99.949999')
+      expect(result.output).toContain('99.95')
     })
 
     it('slo read errors when the slo does not exist', () => {
