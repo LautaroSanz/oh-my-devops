@@ -30,11 +30,34 @@ const SOLUTIONS: Record<string, string[]> = {
     'net ping web',
     'net ping api',
   ],
+  'advanced-01': ['net fw allow 8443'],
+  'advanced-02': ['net ping kiosco', 'net route add operator sucursal', 'net ping kiosco'],
+  'advanced-03': [
+    'net ping backup',
+    'net route add operator datos',
+    'net ping backup',
+  ],
+  'advanced-04': ['net route add operator analitica', 'net ping reportes-bi'],
+  'advanced-05': ['net dig portal'],
+  'advanced-06': ['net dig app'],
+  'advanced-07': ['net traceroute core-db'],
+  'advanced-08': [
+    'net traceroute sensor',
+    'net route add operator campo',
+    'net traceroute sensor',
+  ],
+  'advanced-09': ['net ping infectado'],
+  'advanced-10': [
+    'net dig portal',
+    'net route add operator secure',
+    'net traceroute portal-srv',
+    'net ping portal-srv',
+  ],
 }
 
 describe('level content', () => {
-  it('registers exactly 8 levels', () => {
-    expect(getAllLevels().length).toBe(8)
+  it('registers exactly 18 levels', () => {
+    expect(getAllLevels().length).toBe(18)
   })
 
   it('every registered level has a scripted solution to verify against', () => {

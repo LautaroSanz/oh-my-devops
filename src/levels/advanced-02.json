@@ -1,0 +1,25 @@
+{
+  "id": "advanced-02",
+  "title": "Subred sin ruta",
+  "description": "Se acaba de habilitar la sucursal remota con el host 'kiosco' (HTTP, puerto ya abierto en el firewall). Todavía no existe una ruta desde tu subred hacia esa sucursal, así que ni el ping ni el traceroute van a llegar.",
+  "initialState": {
+    "hosts": {
+      "kiosco": { "name": "kiosco", "ip": "10.0.6.5", "port": 80, "protocol": "HTTP", "subnet": "sucursal" }
+    },
+    "firewall": { "80": "allow" },
+    "subnets": {
+      "sucursal": { "name": "sucursal" }
+    },
+    "routes": []
+  },
+  "objectives": [
+    { "description": "Agregá la ruta hacia la sucursal", "check": { "type": "commandRan", "verb": "routeAdd", "from": "operator", "to": "sucursal" } },
+    { "description": "Confirmá que 'kiosco' responde", "check": { "type": "commandRan", "verb": "ping", "host": "kiosco" } }
+  ],
+  "hints": [
+    "Probá net ping kiosco (te va a fallar: sin ruta)",
+    "Agregá la ruta que falta: net route add operator sucursal",
+    "Reintentá net ping kiosco"
+  ],
+  "maxCommands": 3
+}

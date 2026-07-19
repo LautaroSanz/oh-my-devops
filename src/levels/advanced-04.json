@@ -1,0 +1,29 @@
+{
+  "id": "advanced-04",
+  "title": "La excepción específica",
+  "description": "El servicio 'reportes-bi' (HTTPS, 8443) vive en la subred 'analitica'. Hay una regla de alcance general que deniega ese puerto para todo el mundo, pero también existe una excepción específica para tráfico HTTPS que sale de tu subred, que tiene prioridad por ser más específica. Lo único que falta es la ruta.",
+  "initialState": {
+    "hosts": {
+      "reportes-bi": { "name": "reportes-bi", "ip": "10.0.8.15", "port": 8443, "protocol": "HTTPS", "subnet": "analitica" }
+    },
+    "firewall": {},
+    "subnets": {
+      "analitica": { "name": "analitica" }
+    },
+    "routes": [],
+    "scopedFirewall": [
+      { "port": 8443, "action": "deny" },
+      { "port": 8443, "fromSubnet": "operator", "protocol": "HTTPS", "action": "allow" }
+    ]
+  },
+  "objectives": [
+    { "description": "Agregá la ruta hacia 'analitica'", "check": { "type": "commandRan", "verb": "routeAdd", "from": "operator", "to": "analitica" } },
+    { "description": "'reportes-bi' debe quedar alcanzable", "check": { "type": "hostReachable", "host": "reportes-bi", "reachable": true } }
+  ],
+  "hints": [
+    "El servicio está en la subred 'analitica' y todavía no hay ruta: net route add operator analitica",
+    "Ya existe una regla de alcance específica para tu subred y protocolo (HTTPS) que permite este tráfico, aunque la regla general lo deniegue",
+    "Confirmá con net ping reportes-bi"
+  ],
+  "maxCommands": 2
+}

@@ -1,0 +1,33 @@
+{
+  "id": "advanced-10",
+  "title": "El caso completo",
+  "description": "Migración final: 'portal' es un alias que apunta al host real 'portal-srv', que vive en la subred protegida 'secure'. Resolvé el alias, agregá la ruta que falta, confirmá el camino con traceroute y verificá que el servicio queda alcanzable (hay una excepción de firewall específica para tu subred que lo permite, aunque la regla general lo deniegue).",
+  "initialState": {
+    "hosts": {
+      "portal": { "name": "portal", "ip": "10.0.14.5", "port": 443, "protocol": "HTTPS", "cname": "portal-srv" },
+      "portal-srv": { "name": "portal-srv", "ip": "10.0.14.50", "port": 443, "protocol": "HTTPS", "subnet": "secure" }
+    },
+    "firewall": {},
+    "subnets": {
+      "secure": { "name": "secure" }
+    },
+    "routes": [],
+    "scopedFirewall": [
+      { "port": 443, "action": "deny" },
+      { "port": 443, "fromSubnet": "operator", "protocol": "HTTPS", "action": "allow" }
+    ]
+  },
+  "objectives": [
+    { "description": "Resolvé el alias 'portal' con dig", "check": { "type": "commandRan", "verb": "dig", "host": "portal" } },
+    { "description": "Agregá la ruta hacia 'secure'", "check": { "type": "commandRan", "verb": "routeAdd", "from": "operator", "to": "secure" } },
+    { "description": "Confirmá el camino con traceroute", "check": { "type": "commandRan", "verb": "traceroute", "host": "portal-srv" } },
+    { "description": "'portal-srv' debe quedar alcanzable", "check": { "type": "hostReachable", "host": "portal-srv", "reachable": true } }
+  ],
+  "hints": [
+    "Resolvé el alias real: net dig portal",
+    "El servicio final vive en la subred 'secure', y todavía no hay ruta: net route add operator secure",
+    "Confirmá el camino: net traceroute portal-srv",
+    "Ya existe una excepción específica de firewall para tu subred que permite este tráfico HTTPS — confirmá con net ping portal-srv"
+  ],
+  "maxCommands": 4
+}
