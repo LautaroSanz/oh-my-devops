@@ -6,6 +6,7 @@ import {
   loadLevel,
   getAllLevels,
   areAllBasicsComplete,
+  areAllChallengesComplete,
   isLevelUnlocked,
 } from './levelManager'
 import type { PipelineState, ParsedCommand, Stage } from '../engine/resources'
@@ -225,5 +226,45 @@ describe('level unlocking', () => {
     const levels = [basicsLevel('b1'), challengeLevel('c1')]
     const progress = { b1: { completed: true, stars: 1, hintsUsed: 0 } }
     expect(areAllBasicsComplete(levels, progress)).toBe(true)
+  })
+})
+
+describe('checkObjective: artifactExists', () => {
+  it('is true when the named artifact is present', () => {
+    const state: PipelineState = { stages: [], artifacts: { bundle: true } }
+    expect(checkObjective({ type: 'artifactExists', artifact: 'bundle' }, state, [])).toBe(true)
+  })
+
+  it('is false when the artifact is absent', () => {
+    const state: PipelineState = { stages: [], artifacts: {} }
+    expect(checkObjective({ type: 'artifactExists', artifact: 'bundle' }, state, [])).toBe(false)
+  })
+
+  it('is false when state.artifacts itself is absent', () => {
+    expect(checkObjective({ type: 'artifactExists', artifact: 'bundle' }, { stages: [] }, [])).toBe(false)
+  })
+})
+
+describe('advanced-tier unlocking', () => {
+  function levelOf(id: string, category: Level['category']): Level {
+    return { id, title: id, description: '', category, initialState: { stages: [] }, objectives: [], hints: [] }
+  }
+
+  it('advanced levels are locked until every challenges level is complete', () => {
+    const levels = [levelOf('b1', 'basics'), levelOf('c1', 'challenges'), levelOf('a1', 'advanced')]
+    expect(isLevelUnlocked(levels[2], levels, {})).toBe(false)
+
+    const progress = { c1: { completed: true, stars: 1, hintsUsed: 0 } }
+    expect(isLevelUnlocked(levels[2], levels, progress)).toBe(true)
+  })
+
+  it('areAllChallengesComplete is false with no challenges levels at all', () => {
+    expect(areAllChallengesComplete([], {})).toBe(false)
+  })
+
+  it('areAllChallengesComplete ignores basics/advanced levels', () => {
+    const levels = [levelOf('b1', 'basics'), levelOf('c1', 'challenges'), levelOf('a1', 'advanced')]
+    const progress = { c1: { completed: true, stars: 1, hintsUsed: 0 } }
+    expect(areAllChallengesComplete(levels, progress)).toBe(true)
   })
 })

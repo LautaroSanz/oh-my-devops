@@ -18,6 +18,8 @@ export function checkObjective(
       return ranCommands.some(
         (cmd) => cmd.verb === check.verb && (!check.stage || cmd.stage === check.stage),
       )
+    case 'artifactExists':
+      return state.artifacts?.[check.artifact] === true
   }
 }
 
@@ -52,11 +54,20 @@ export function areAllBasicsComplete(
   return basics.length > 0 && basics.every((l) => progress[l.id]?.completed === true)
 }
 
+export function areAllChallengesComplete(
+  levels: Level[],
+  progress: Record<string, LevelProgress>,
+): boolean {
+  const challenges = levels.filter((l) => l.category === 'challenges')
+  return challenges.length > 0 && challenges.every((l) => progress[l.id]?.completed === true)
+}
+
 export function isLevelUnlocked(
   level: Level,
   levels: Level[],
   progress: Record<string, LevelProgress>,
 ): boolean {
-  if (level.category !== 'challenges') return true
-  return areAllBasicsComplete(levels, progress)
+  if (level.category === 'challenges') return areAllBasicsComplete(levels, progress)
+  if (level.category === 'advanced') return areAllChallengesComplete(levels, progress)
+  return true
 }
