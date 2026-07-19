@@ -126,6 +126,20 @@ describe('applyCommand', () => {
       expect(state.firewall).toEqual({ '80': 'allow' })
     })
 
+    it('ping success message reflects UDP transport instead of hardcoding tcp', () => {
+      const state = stateWith({ sensor: host({ name: 'sensor', protocol: 'UDP', port: 161 }) }, { '161': 'allow' })
+      const result = applyCommand(state, parseCommand('net ping sensor')!)
+      expect(result.error).toBeUndefined()
+      expect(result.output).toContain('udp/161')
+      expect(result.output).not.toContain('UDP tcp/')
+    })
+
+    it('ping success message keeps the existing HTTP-over-tcp shape unchanged', () => {
+      const state = stateWith({ web: host() }, { '80': 'allow' })
+      const result = applyCommand(state, parseCommand('net ping web')!)
+      expect(result.output).toContain('HTTP tcp/80')
+    })
+
     it('ping succeeds for a host with no subnet, exactly as before (backward compat)', () => {
       const state = { ...createNetState(), hosts: { web: { name: 'web', ip: '10.0.0.5', port: 80, protocol: 'HTTP' } }, firewall: { '80': 'allow' as const } }
       const result = applyCommand(state, { verb: 'ping', host: 'web' })

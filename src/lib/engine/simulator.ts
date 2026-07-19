@@ -41,6 +41,14 @@ function firewallAction(state: NetState, port: number): FirewallAction {
   return state.firewall[String(port)] ?? 'deny'
 }
 
+const TRANSPORT_PROTOCOLS: ReadonlySet<string> = new Set(['tcp', 'udp'])
+
+function portDescriptor(host: HostState): string {
+  const lower = host.protocol.toLowerCase()
+  if (TRANSPORT_PROTOCOLS.has(lower)) return `${lower}/${host.port}`
+  return `tcp/${host.port}`
+}
+
 function handleDig(state: NetState, cmd: ParsedCommand): CommandResult {
   if (!cmd.host) {
     return { state, output: '"net dig" requiere un host.', error: true }
@@ -95,7 +103,7 @@ function handlePing(state: NetState, cmd: ParsedCommand): CommandResult {
     }
   }
 
-  return { state, output: `${host.name} (${host.ip}) - ${host.protocol} tcp/${host.port}: respuesta OK` }
+  return { state, output: `${host.name} (${host.ip}) - ${host.protocol} ${portDescriptor(host)}: respuesta OK` }
 }
 
 function handleFwAllow(state: NetState, cmd: ParsedCommand): CommandResult {
