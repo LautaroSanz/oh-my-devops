@@ -5,45 +5,102 @@ export function createPipelineState(): PipelineState {
 }
 
 const CANCELLABLE: ReadonlySet<StageStatus> = new Set(['pending', 'running', 'waiting-approval'])
+const DEFAULT_REQUIRED_APPROVALS = 1
 
 function findStage(state: PipelineState, name: string): Stage | undefined {
   return state.stages.find((s) => s.name === name)
 }
 
 function replaceStage(state: PipelineState, name: string, updater: (s: Stage) => Stage): PipelineState {
-  return { stages: state.stages.map((s) => (s.name === name ? updater(s) : s)) }
+  return { ...state, stages: state.stages.map((s) => (s.name === name ? updater(s) : s)) }
 }
 
 function formatStatus(state: PipelineState): string {
   if (state.stages.length === 0) return 'No stages defined.'
-  return state.stages.map((s) => `${s.name.padEnd(12)}${s.status}`).join('\n')
+  return state.stages
+    .map((s) => {
+      const showApprovalProgress =
+        s.status === 'waiting-approval' && s.requiredApprovals !== undefined && s.requiredApprovals > 1
+      const suffix = showApprovalProgress ? ` (${s.approvalsGranted ?? 0}/${s.requiredApprovals} approvals)` : ''
+      return `${s.name.padEnd(12)}${s.status}${suffix}`
+    })
+    .join('\n')
 }
 
-// Advances stages in order starting from the first non-'success' stage.
-// Stops at the first stage that fails, needs approval, or was already
-// cancelled. Every resolution is immediate and deterministic.
+// A stage's effective prerequisite list: its explicit `dependsOn` if declared,
+// otherwise the previous stage in the array (or none, for the first stage) —
+// this reproduces the old strictly-sequential behavior for every level that
+// doesn't opt into explicit dependencies.
+function effectiveDependencies(stage: Stage, index: number, stages: Stage[]): string[] {
+  if (stage.dependsOn) return stage.dependsOn
+  return index === 0 ? [] : [stages[index - 1].name]
+}
+
+function dependenciesSatisfied(stage: Stage, index: number, stages: Stage[]): boolean {
+  return effectiveDependencies(stage, index, stages).every(
+    (depName) => stages.find((s) => s.name === depName)?.status === 'success',
+  )
+}
+
+function missingArtifacts(stage: Stage, artifacts: Record<string, boolean>): string[] {
+  if (!stage.requiresArtifacts) return []
+  return stage.requiresArtifacts.filter((a) => artifacts[a] !== true)
+}
+
+// Repeatedly sweeps the stage array, advancing any stage whose dependencies
+// are satisfied, until a full pass produces no change (bounded by
+// stages.length + 1 passes — sufficient for any acyclic dependency set
+// regardless of declaration order; cycles are undefined behavior, matching
+// the fact that nothing validates DAG-acyclicity at registration time).
+// Every resolution is immediate and deterministic — no timers, no randomness.
 function advance(state: PipelineState): PipelineState {
   const stages = state.stages.map((s) => ({ ...s }))
+  const artifacts: Record<string, boolean> = { ...(state.artifacts ?? {}) }
 
-  for (let i = 0; i < stages.length; i++) {
-    const s = stages[i]
-    if (s.status === 'success') continue
-    if (s.status === 'cancelled') break
+  let changed = true
+  let iterations = 0
+  while (changed && iterations <= stages.length) {
+    changed = false
+    iterations++
 
-    if (s.willFailOnce) {
-      stages[i] = { ...s, status: 'failed' }
-      break
+    for (let i = 0; i < stages.length; i++) {
+      const s = stages[i]
+      if (s.status !== 'pending') continue
+      if (!dependenciesSatisfied(s, i, stages)) continue
+
+      if (s.cached) {
+        stages[i] = { ...s, status: 'success' }
+        if (s.producesArtifact) artifacts[s.producesArtifact] = true
+        changed = true
+        continue
+      }
+
+      const missing = missingArtifacts(s, artifacts)
+      if (missing.length > 0) {
+        stages[i] = { ...s, status: 'failed', logs: [...s.logs, `Missing artifact: ${missing.join(', ')}`] }
+        changed = true
+        continue
+      }
+
+      if (s.willFailOnce) {
+        stages[i] = { ...s, status: 'failed' }
+        changed = true
+        continue
+      }
+
+      if (s.requiresApproval) {
+        stages[i] = { ...s, status: 'waiting-approval' }
+        changed = true
+        continue
+      }
+
+      stages[i] = { ...s, status: 'success' }
+      if (s.producesArtifact) artifacts[s.producesArtifact] = true
+      changed = true
     }
-
-    if (s.requiresApproval) {
-      stages[i] = { ...s, status: 'waiting-approval' }
-      break
-    }
-
-    stages[i] = { ...s, status: 'success' }
   }
 
-  return { stages }
+  return { stages, artifacts }
 }
 
 function handleTrigger(state: PipelineState): CommandResult {
@@ -97,7 +154,23 @@ function handleApprove(state: PipelineState): CommandResult {
   const pending = state.stages.find((s) => s.status === 'waiting-approval')
   if (!pending) return { state, output: 'Error: no stage is waiting for approval.', error: true }
 
-  const approvedState = replaceStage(state, pending.name, (s) => ({ ...s, status: 'pending', requiresApproval: false }))
+  const required = pending.requiredApprovals ?? DEFAULT_REQUIRED_APPROVALS
+  const grantedNow = (pending.approvalsGranted ?? 0) + 1
+
+  if (grantedNow < required) {
+    const partialState = replaceStage(state, pending.name, (s) => ({ ...s, approvalsGranted: grantedNow }))
+    return {
+      state: partialState,
+      output: `Approval ${grantedNow}/${required} recorded for '${pending.name}'. Needs ${required - grantedNow} more.`,
+    }
+  }
+
+  const approvedState = replaceStage(state, pending.name, (s) => ({
+    ...s,
+    status: 'pending',
+    requiresApproval: false,
+    approvalsGranted: grantedNow,
+  }))
   const nextState = advance(approvedState)
   return { state: nextState, output: formatStatus(nextState) }
 }
@@ -107,7 +180,41 @@ function handleCancel(state: PipelineState): CommandResult {
   if (!hasActive) return { state, output: 'Error: nothing to cancel.', error: true }
 
   const stages = state.stages.map((s) => (CANCELLABLE.has(s.status) ? { ...s, status: 'cancelled' as StageStatus } : s))
-  return { state: { stages }, output: 'Pipeline cancelled.' }
+  return { state: { ...state, stages }, output: 'Pipeline cancelled.' }
+}
+
+function handleSkip(state: PipelineState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.stage) return { state, output: '"pipeline skip" requires a stage name.', error: true }
+
+  const stage = findStage(state, cmd.stage)
+  if (!stage) return { state, output: `Error: no such stage: ${cmd.stage}`, error: true }
+
+  if (!stage.optional) {
+    return { state, output: `Error: stage '${cmd.stage}' is not optional and cannot be skipped.`, error: true }
+  }
+  if (stage.status !== 'pending' && stage.status !== 'failed') {
+    return {
+      state,
+      output: `Error: stage '${cmd.stage}' cannot be skipped from its current state (${stage.status}).`,
+      error: true,
+    }
+  }
+
+  const index = state.stages.findIndex((s) => s.name === cmd.stage)
+  if (!dependenciesSatisfied(stage, index, state.stages)) {
+    return { state, output: `Error: stage '${cmd.stage}' still has unmet dependencies.`, error: true }
+  }
+
+  const skippedState = replaceStage(state, cmd.stage, (s) => ({ ...s, status: 'success' }))
+  const nextState = advance(skippedState)
+  return { state: nextState, output: formatStatus(nextState) }
+}
+
+function handleArtifacts(state: PipelineState): CommandResult {
+  const names = Object.entries(state.artifacts ?? {})
+    .filter(([, present]) => present)
+    .map(([name]) => name)
+  return { state, output: names.length === 0 ? 'No artifacts produced yet.' : names.join('\n') }
 }
 
 export function applyCommand(state: PipelineState, cmd: ParsedCommand): CommandResult {
@@ -118,5 +225,7 @@ export function applyCommand(state: PipelineState, cmd: ParsedCommand): CommandR
     case 'retry': return handleRetry(state, cmd)
     case 'approve': return handleApprove(state)
     case 'cancel': return handleCancel(state)
+    case 'skip': return handleSkip(state, cmd)
+    case 'artifacts': return handleArtifacts(state)
   }
 }

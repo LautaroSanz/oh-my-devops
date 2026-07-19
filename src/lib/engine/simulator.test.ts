@@ -167,3 +167,252 @@ describe('applyCommand', () => {
     expect(state).toEqual(before)
   })
 })
+
+describe('Wave 2a: dependsOn (fan-out/fan-in)', () => {
+  it('two independent branches both advance from a shared dependency in one trigger', () => {
+    const state: PipelineState = {
+      stages: [
+        stage({ name: 'build' }),
+        stage({ name: 'testA', dependsOn: ['build'] }),
+        stage({ name: 'testB', dependsOn: ['build'] }),
+      ],
+    }
+    const result = applyCommand(state, parseCommand('pipeline trigger')!)
+    expect(result.state.stages.every((s) => s.status === 'success')).toBe(true)
+  })
+
+  it('a fan-in stage waits for every named dependency', () => {
+    const state: PipelineState = {
+      stages: [
+        stage({ name: 'testA' }),
+        stage({ name: 'testB', willFailOnce: true }),
+        stage({ name: 'deploy', dependsOn: ['testA', 'testB'] }),
+      ],
+    }
+    const result = applyCommand(state, parseCommand('pipeline trigger')!)
+    const [testA, testB, deploy] = result.state.stages
+    expect(testA.status).toBe('success')
+    expect(testB.status).toBe('failed')
+    expect(deploy.status).toBe('pending')
+  })
+
+  it('an independent branch is unaffected by a sibling branch failing', () => {
+    const state: PipelineState = {
+      stages: [
+        stage({ name: 'build' }),
+        stage({ name: 'testA', dependsOn: ['build'], willFailOnce: true }),
+        stage({ name: 'testB', dependsOn: ['build'] }),
+      ],
+    }
+    const result = applyCommand(state, parseCommand('pipeline trigger')!)
+    const [build, testA, testB] = result.state.stages
+    expect(build.status).toBe('success')
+    expect(testA.status).toBe('failed')
+    expect(testB.status).toBe('success')
+  })
+
+  it('resolves an explicit dependency declared before its target appears later in the array', () => {
+    // The multi-pass fixed-point loop's real guarantee: EXPLICIT dependsOn
+    // edges resolve regardless of array order. This is distinct from the
+    // implicit "depends on the previous array item" fallback used for
+    // stages with no dependsOn at all, which assumes natural sequential
+    // order (matching every pre-Wave-2a level) — 'build' here explicitly
+    // declares "no dependency" so it isn't relying on that fallback.
+    const state: PipelineState = {
+      stages: [
+        stage({ name: 'deploy', dependsOn: ['build'] }),
+        stage({ name: 'build', dependsOn: [] }),
+      ],
+    }
+    const result = applyCommand(state, parseCommand('pipeline trigger')!)
+    expect(result.state.stages.every((s) => s.status === 'success')).toBe(true)
+  })
+})
+
+describe('Wave 2a: artifacts', () => {
+  it('a stage that produces an artifact adds it to state.artifacts on success', () => {
+    const state: PipelineState = { stages: [stage({ name: 'build', producesArtifact: 'bundle' })] }
+    const result = applyCommand(state, parseCommand('pipeline trigger')!)
+    expect(result.state.artifacts?.bundle).toBe(true)
+  })
+
+  it('a stage requiring a missing artifact fails with a diagnostic log', () => {
+    const state: PipelineState = {
+      stages: [stage({ name: 'deploy', requiresArtifacts: ['bundle'] })],
+    }
+    const result = applyCommand(state, parseCommand('pipeline trigger')!)
+    expect(result.state.stages[0].status).toBe('failed')
+    expect(result.state.stages[0].logs.some((l) => l.includes('bundle'))).toBe(true)
+  })
+
+  it('a stage succeeds when its required artifact was produced upstream', () => {
+    const state: PipelineState = {
+      stages: [
+        stage({ name: 'build', producesArtifact: 'bundle' }),
+        stage({ name: 'deploy', dependsOn: ['build'], requiresArtifacts: ['bundle'] }),
+      ],
+    }
+    const result = applyCommand(state, parseCommand('pipeline trigger')!)
+    expect(result.state.stages.every((s) => s.status === 'success')).toBe(true)
+  })
+
+  it('cancel preserves accumulated artifacts', () => {
+    const state: PipelineState = {
+      stages: [
+        stage({ name: 'build', status: 'success', producesArtifact: 'bundle' }),
+        stage({ name: 'deploy', status: 'waiting-approval', requiresApproval: true }),
+      ],
+      artifacts: { bundle: true },
+    }
+    const result = applyCommand(state, parseCommand('pipeline cancel')!)
+    expect(result.state.artifacts?.bundle).toBe(true)
+  })
+
+  it('retry preserves accumulated artifacts', () => {
+    const state: PipelineState = {
+      stages: [
+        stage({ name: 'build', status: 'success' }),
+        stage({ name: 'test', status: 'failed', willFailOnce: true }),
+      ],
+      artifacts: { bundle: true },
+    }
+    const result = applyCommand(state, parseCommand('pipeline retry test')!)
+    expect(result.state.artifacts?.bundle).toBe(true)
+  })
+})
+
+describe('Wave 2a: pipeline artifacts verb', () => {
+  it('lists produced artifacts', () => {
+    const state: PipelineState = { stages: [], artifacts: { bundle: true, report: true } }
+    const result = applyCommand(state, parseCommand('pipeline artifacts')!)
+    expect(result.output).toContain('bundle')
+    expect(result.output).toContain('report')
+  })
+
+  it('reports none produced yet', () => {
+    const result = applyCommand({ stages: [] }, parseCommand('pipeline artifacts')!)
+    expect(result.output).toBe('No artifacts produced yet.')
+  })
+})
+
+describe('Wave 2a: N-of-M approvals', () => {
+  it('a single approve still fully clears a gate with no requiredApprovals set', () => {
+    const state: PipelineState = {
+      stages: [stage({ name: 'deploy', status: 'waiting-approval', requiresApproval: true })],
+    }
+    const result = applyCommand(state, parseCommand('pipeline approve')!)
+    expect(result.state.stages[0].status).toBe('success')
+  })
+
+  it('requires exactly N approvals before releasing the gate', () => {
+    const state: PipelineState = {
+      stages: [stage({ name: 'deploy', status: 'waiting-approval', requiresApproval: true, requiredApprovals: 2 })],
+    }
+    const once = applyCommand(state, parseCommand('pipeline approve')!)
+    expect(once.state.stages[0].status).toBe('waiting-approval')
+    expect(once.state.stages[0].approvalsGranted).toBe(1)
+
+    const twice = applyCommand(once.state, parseCommand('pipeline approve')!)
+    expect(twice.state.stages[0].status).toBe('success')
+  })
+})
+
+describe('Wave 2a: cached stages', () => {
+  it('a cached stage succeeds immediately, bypassing willFailOnce', () => {
+    const state: PipelineState = {
+      stages: [stage({ name: 'build', cached: true, willFailOnce: true })],
+    }
+    const result = applyCommand(state, parseCommand('pipeline trigger')!)
+    expect(result.state.stages[0].status).toBe('success')
+  })
+
+  it('a cached stage still produces its declared artifact', () => {
+    const state: PipelineState = {
+      stages: [stage({ name: 'build', cached: true, producesArtifact: 'bundle' })],
+    }
+    const result = applyCommand(state, parseCommand('pipeline trigger')!)
+    expect(result.state.artifacts?.bundle).toBe(true)
+  })
+
+  it('a cached stage still waits for its own unmet dependencies', () => {
+    const state: PipelineState = {
+      stages: [
+        stage({ name: 'build', willFailOnce: true }),
+        stage({ name: 'test', cached: true, dependsOn: ['build'] }),
+      ],
+    }
+    const result = applyCommand(state, parseCommand('pipeline trigger')!)
+    expect(result.state.stages[1].status).toBe('pending')
+  })
+})
+
+describe('Wave 2a: pipeline skip verb', () => {
+  it('skips a pending optional stage straight to success', () => {
+    const state: PipelineState = { stages: [stage({ name: 'lint', optional: true })] }
+    const result = applyCommand(state, parseCommand('pipeline skip lint')!)
+    expect(result.state.stages[0].status).toBe('success')
+  })
+
+  it('skips a failed optional stage', () => {
+    const state: PipelineState = { stages: [stage({ name: 'lint', status: 'failed', optional: true })] }
+    const result = applyCommand(state, parseCommand('pipeline skip lint')!)
+    expect(result.state.stages[0].status).toBe('success')
+  })
+
+  it('does not produce an artifact when skipping', () => {
+    const state: PipelineState = {
+      stages: [stage({ name: 'lint', optional: true, producesArtifact: 'lint-report' })],
+    }
+    const result = applyCommand(state, parseCommand('pipeline skip lint')!)
+    expect(result.state.artifacts?.['lint-report']).toBeUndefined()
+  })
+
+  it('errors when the stage is not optional', () => {
+    const state: PipelineState = { stages: [stage({ name: 'build' })] }
+    const result = applyCommand(state, parseCommand('pipeline skip build')!)
+    expect(result.error).toBe(true)
+  })
+
+  it('errors when the stage does not exist', () => {
+    const result = applyCommand({ stages: [] }, parseCommand('pipeline skip nope')!)
+    expect(result.error).toBe(true)
+  })
+
+  it('errors when the stage is already success', () => {
+    const state: PipelineState = { stages: [stage({ name: 'lint', status: 'success', optional: true })] }
+    const result = applyCommand(state, parseCommand('pipeline skip lint')!)
+    expect(result.error).toBe(true)
+  })
+
+  it('errors when the stage still has unmet dependencies', () => {
+    const state: PipelineState = {
+      stages: [
+        stage({ name: 'build', willFailOnce: true }),
+        stage({ name: 'lint', optional: true, dependsOn: ['build'] }),
+      ],
+    }
+    const result = applyCommand(state, parseCommand('pipeline skip lint')!)
+    expect(result.error).toBe(true)
+  })
+
+  it('requires a stage name', () => {
+    const result = applyCommand({ stages: [] }, parseCommand('pipeline skip')!)
+    expect(result.error).toBe(true)
+  })
+})
+
+describe('Wave 2a: formatStatus approval-progress suffix', () => {
+  it('shows N/M only when requiredApprovals > 1', () => {
+    const state: PipelineState = {
+      stages: [stage({ name: 'deploy', status: 'waiting-approval', requiredApprovals: 3, approvalsGranted: 1 })],
+    }
+    const result = applyCommand(state, parseCommand('pipeline status')!)
+    expect(result.output).toContain('1/3 approvals')
+  })
+
+  it('is unchanged for a plain waiting-approval stage (no requiredApprovals)', () => {
+    const state: PipelineState = { stages: [stage({ name: 'deploy', status: 'waiting-approval' })] }
+    const result = applyCommand(state, parseCommand('pipeline status')!)
+    expect(result.output).toBe('deploy      waiting-approval')
+  })
+})
