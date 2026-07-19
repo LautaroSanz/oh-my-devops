@@ -1,0 +1,21 @@
+{
+  "id": "advanced-05",
+  "title": "Dependencias de charts",
+  "description": "El chart 'wordpress' depende de 'mysql' — no se puede instalar sin que mysql ya esté corriendo. Instalá ambos en el orden correcto.",
+  "category": "advanced",
+  "initialState": {
+    "releases": {},
+    "availableCharts": { "mysql": ["1.0.0"], "wordpress": ["1.0.0"] },
+    "chartDependencies": { "wordpress": ["mysql"] }
+  },
+  "objectives": [
+    { "description": "'db' (mysql) queda instalado", "check": { "type": "releaseStatus", "name": "db", "status": "deployed" } },
+    { "description": "'site' (wordpress) queda instalado", "check": { "type": "releaseStatus", "name": "site", "status": "deployed" } }
+  ],
+  "hints": [
+    "Si instalás wordpress antes que mysql, vas a ver un error de dependencia.",
+    "Instalá primero: helm install db mysql",
+    "Después: helm install site wordpress"
+  ],
+  "maxCommands": 3
+}

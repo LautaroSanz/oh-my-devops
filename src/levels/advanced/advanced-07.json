@@ -1,0 +1,36 @@
+{
+  "id": "advanced-07",
+  "title": "Aislamiento entre namespaces",
+  "description": "Ya tenés 'web' instalado en staging y en production. Desinstalá solamente la copia de staging, sin tocar production.",
+  "category": "advanced",
+  "initialState": {
+    "releases": {
+      "staging/web": {
+        "name": "web",
+        "status": "deployed",
+        "namespace": "staging",
+        "revisions": [
+          { "number": 1, "chart": "nginx-1.0.0", "values": { "version": "1.0.0" }, "status": "deployed" }
+        ]
+      },
+      "production/web": {
+        "name": "web",
+        "status": "deployed",
+        "namespace": "production",
+        "revisions": [
+          { "number": 1, "chart": "nginx-1.0.0", "values": { "version": "1.0.0" }, "status": "deployed" }
+        ]
+      }
+    },
+    "availableCharts": { "nginx": ["1.0.0"] }
+  },
+  "objectives": [
+    { "description": "'web' en staging queda uninstalled", "check": { "type": "releaseStatus", "name": "web", "status": "uninstalled", "namespace": "staging" } },
+    { "description": "'web' en production sigue deployed", "check": { "type": "releaseStatus", "name": "web", "status": "deployed", "namespace": "production" } }
+  ],
+  "hints": [
+    "Especificá el namespace al desinstalar, o vas a afectar el namespace equivocado.",
+    "helm uninstall web -n staging"
+  ],
+  "maxCommands": 2
+}

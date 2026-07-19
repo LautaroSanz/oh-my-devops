@@ -1,0 +1,20 @@
+{
+  "id": "advanced-01",
+  "title": "Tu primer repositorio",
+  "description": "Antes de instalar charts de terceros necesitás agregar su repositorio. Agregá el repo 'bitnami' y confirmá que quedó registrado.",
+  "category": "advanced",
+  "initialState": {
+    "releases": {},
+    "availableCharts": { "nginx": ["1.0.0"] }
+  },
+  "objectives": [
+    { "description": "Agregaste el repositorio 'bitnami'", "check": { "type": "commandRan", "verb": "repoAdd", "name": "bitnami" } },
+    { "description": "Listaste tus repositorios para confirmar", "check": { "type": "commandRan", "verb": "repoList" } }
+  ],
+  "hints": [
+    "Usá helm repo add <nombre> <url> para registrar un repositorio.",
+    "Ejemplo: helm repo add bitnami https://charts.bitnami.com/bitnami",
+    "Confirmá con helm repo list"
+  ],
+  "maxCommands": 3
+}

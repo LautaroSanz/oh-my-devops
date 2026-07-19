@@ -21,11 +21,25 @@ const SOLUTIONS: Record<string, string[]> = {
     'helm rollback billing 1',
     'helm history billing',
   ],
+  'advanced-01': ['helm repo add bitnami https://charts.bitnami.com/bitnami', 'helm repo list'],
+  'advanced-02': ['helm repo add bitnami https://charts.bitnami.com/bitnami', 'helm install web bitnami/nginx'],
+  'advanced-03': ['helm install web nginx --set replicas=3'],
+  'advanced-04': ['helm upgrade web nginx --set replicas=5'],
+  'advanced-05': ['helm install db mysql', 'helm install site wordpress'],
+  'advanced-06': ['helm install web nginx -n staging', 'helm install web nginx -n production'],
+  'advanced-07': ['helm uninstall web -n staging'],
+  'advanced-08': ['helm install cache redis'],
+  'advanced-09': ['helm upgrade web nginx'],
+  'advanced-10': [
+    'helm repo add bitnami https://charts.bitnami.com/bitnami',
+    'helm install db bitnami/mysql -n prod',
+    'helm install site bitnami/wordpress -n prod --set replicas=2',
+  ],
 }
 
 describe('level content', () => {
-  it('registers exactly 8 levels', () => {
-    expect(getAllLevels().length).toBe(8)
+  it('registers exactly 18 levels', () => {
+    expect(getAllLevels().length).toBe(18)
   })
 
   it('every registered level has a scripted solution to verify against', () => {
@@ -52,10 +66,12 @@ describe('level content', () => {
     })
   }
 
-  it('has exactly 4 basics levels and 4 challenges levels', () => {
+  it('has exactly 4 basics levels, 4 challenges levels, and 10 advanced levels', () => {
     const basics = getAllLevels().filter((l) => l.category === 'basics')
     const challenges = getAllLevels().filter((l) => l.category === 'challenges')
+    const advanced = getAllLevels().filter((l) => l.category === 'advanced')
     expect(basics.length).toBe(4)
     expect(challenges.length).toBe(4)
+    expect(advanced.length).toBe(10)
   })
 })

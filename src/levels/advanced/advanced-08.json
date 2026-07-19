@@ -1,0 +1,20 @@
+{
+  "id": "advanced-08",
+  "title": "Hook de pre-instalación",
+  "description": "El chart 'redis' tiene un hook que corre automáticamente antes de terminar la instalación. Instalá redis como release 'cache' y observá el hook.",
+  "category": "advanced",
+  "initialState": {
+    "releases": {},
+    "availableCharts": { "redis": ["1.0.0"] },
+    "chartHooks": { "redis": { "preInstall": "Ejecutando hook: creando backup previo..." } }
+  },
+  "objectives": [
+    { "description": "El hook de pre-instalación se ejecutó", "check": { "type": "hookRan", "name": "cache", "hook": "pre-install" } },
+    { "description": "'cache' queda deployed", "check": { "type": "releaseStatus", "name": "cache", "status": "deployed" } }
+  ],
+  "hints": [
+    "Instalá normalmente — el hook se dispara solo, no necesitás un comando aparte.",
+    "helm install cache redis"
+  ],
+  "maxCommands": 2
+}
