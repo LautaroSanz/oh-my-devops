@@ -3,8 +3,8 @@ import type { HelmState, HelmVerb, ReleaseStatus } from '../engine/releases'
 export type LevelCategory = 'basics' | 'challenges' | 'advanced'
 
 export type ObjectiveCheck =
-  | { type: 'releaseStatus'; name: string; status: ReleaseStatus }
-  | { type: 'releaseRevision'; name: string; revision: number }
+  | { type: 'releaseStatus'; name: string; status: ReleaseStatus; namespace?: string }
+  | { type: 'releaseRevision'; name: string; revision: number; namespace?: string }
   | { type: 'commandRan'; verb: HelmVerb; name?: string }
 
 export interface Objective {

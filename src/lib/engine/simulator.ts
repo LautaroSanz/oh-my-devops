@@ -8,6 +8,10 @@ function currentRevision(release: ReleaseState): Revision {
   return release.revisions[release.revisions.length - 1]
 }
 
+export function releaseKey(name: string, namespace: string): string {
+  return namespace === 'default' ? name : `${namespace}/${name}`
+}
+
 function resolveChartRef(
   chartName: string | undefined,
   availableCharts: Record<string, string[]>,
@@ -28,7 +32,9 @@ function handleInstall(state: HelmState, cmd: ParsedCommand): CommandResult {
     return { state, output: '"helm install" requires a release name and a chart.', error: true }
   }
 
-  const existing = state.releases[cmd.name]
+  const namespace = cmd.namespace ?? 'default'
+  const key = releaseKey(cmd.name, namespace)
+  const existing = state.releases[key]
   if (existing && existing.status === 'deployed') {
     return { state, output: `Error: release "${cmd.name}" already exists.`, error: true }
   }
@@ -42,10 +48,11 @@ function handleInstall(state: HelmState, cmd: ParsedCommand): CommandResult {
     name: cmd.name,
     status: 'deployed',
     revisions: [{ number: 1, chart: resolved.ref, values: { version: resolved.version }, status: 'deployed' }],
+    ...(namespace !== 'default' ? { namespace } : {}),
   }
 
   return {
-    state: { ...state, releases: { ...state.releases, [cmd.name]: release } },
+    state: { ...state, releases: { ...state.releases, [key]: release } },
     output: `Release "${cmd.name}" installed (${resolved.ref}, revision 1).`,
   }
 }
@@ -55,7 +62,9 @@ function handleUpgrade(state: HelmState, cmd: ParsedCommand): CommandResult {
     return { state, output: '"helm upgrade" requires a release name and a chart.', error: true }
   }
 
-  const existing = state.releases[cmd.name]
+  const namespace = cmd.namespace ?? 'default'
+  const key = releaseKey(cmd.name, namespace)
+  const existing = state.releases[key]
   if (!existing || existing.status !== 'deployed') {
     return { state, output: `Error: release "${cmd.name}" is not installed. Use install first.`, error: true }
   }
@@ -74,7 +83,7 @@ function handleUpgrade(state: HelmState, cmd: ParsedCommand): CommandResult {
   const release: ReleaseState = { ...existing, revisions }
 
   return {
-    state: { ...state, releases: { ...state.releases, [cmd.name]: release } },
+    state: { ...state, releases: { ...state.releases, [key]: release } },
     output: `Release "${cmd.name}" upgraded to ${resolved.ref} (revision ${nextNumber}).`,
   }
 }
@@ -84,7 +93,9 @@ function handleRollback(state: HelmState, cmd: ParsedCommand): CommandResult {
     return { state, output: '"helm rollback" requires a release name and a revision number.', error: true }
   }
 
-  const existing = state.releases[cmd.name]
+  const namespace = cmd.namespace ?? 'default'
+  const key = releaseKey(cmd.name, namespace)
+  const existing = state.releases[key]
   if (!existing || existing.status !== 'deployed') {
     return { state, output: `Error: release "${cmd.name}" is not installed.`, error: true }
   }
@@ -103,7 +114,7 @@ function handleRollback(state: HelmState, cmd: ParsedCommand): CommandResult {
   const release: ReleaseState = { ...existing, revisions }
 
   return {
-    state: { ...state, releases: { ...state.releases, [cmd.name]: release } },
+    state: { ...state, releases: { ...state.releases, [key]: release } },
     output: `Rolled back "${cmd.name}" to revision ${cmd.revision} (new revision ${nextNumber}).`,
   }
 }
@@ -113,7 +124,9 @@ function handleUninstall(state: HelmState, cmd: ParsedCommand): CommandResult {
     return { state, output: '"helm uninstall" requires a release name.', error: true }
   }
 
-  const existing = state.releases[cmd.name]
+  const namespace = cmd.namespace ?? 'default'
+  const key = releaseKey(cmd.name, namespace)
+  const existing = state.releases[key]
   if (!existing || existing.status !== 'deployed') {
     return { state, output: `Error: release "${cmd.name}" is not installed.`, error: true }
   }
@@ -121,17 +134,23 @@ function handleUninstall(state: HelmState, cmd: ParsedCommand): CommandResult {
   const release: ReleaseState = { ...existing, status: 'uninstalled' }
 
   return {
-    state: { ...state, releases: { ...state.releases, [cmd.name]: release } },
+    state: { ...state, releases: { ...state.releases, [key]: release } },
     output: `Release "${cmd.name}" uninstalled.`,
   }
 }
 
-function handleList(state: HelmState): CommandResult {
-  const deployed = Object.values(state.releases).filter((r) => r.status === 'deployed')
+function handleList(state: HelmState, cmd: ParsedCommand): CommandResult {
+  const namespace = cmd.namespace ?? 'default'
+  const deployed = Object.values(state.releases).filter(
+    (r) => r.status === 'deployed' && (cmd.allNamespaces || (r.namespace ?? 'default') === namespace),
+  )
   if (deployed.length === 0) return { state, output: 'No releases deployed.' }
 
   const lines = deployed.map((r) => {
     const current = currentRevision(r)
+    if (cmd.allNamespaces) {
+      return `${r.name.padEnd(20)}${(r.namespace ?? 'default').padEnd(15)}${current.chart.padEnd(20)}revision ${current.number}`
+    }
     return `${r.name.padEnd(20)}${current.chart.padEnd(20)}revision ${current.number}`
   })
   return { state, output: lines.join('\n') }
@@ -142,7 +161,9 @@ function handleHistory(state: HelmState, cmd: ParsedCommand): CommandResult {
     return { state, output: '"helm history" requires a release name.', error: true }
   }
 
-  const existing = state.releases[cmd.name]
+  const namespace = cmd.namespace ?? 'default'
+  const key = releaseKey(cmd.name, namespace)
+  const existing = state.releases[key]
   if (!existing) {
     return { state, output: `Error: release "${cmd.name}" not found.`, error: true }
   }
@@ -157,7 +178,7 @@ export function applyCommand(state: HelmState, cmd: ParsedCommand): CommandResul
     case 'upgrade': return handleUpgrade(state, cmd)
     case 'rollback': return handleRollback(state, cmd)
     case 'uninstall': return handleUninstall(state, cmd)
-    case 'list': return handleList(state)
+    case 'list': return handleList(state, cmd)
     case 'history': return handleHistory(state, cmd)
     case 'repoAdd': return { state, output: 'not yet implemented', error: true }
     case 'repoList': return { state, output: 'not yet implemented', error: true }

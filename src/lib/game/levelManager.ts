@@ -1,4 +1,5 @@
 import type { HelmState, ParsedCommand } from '../engine/releases'
+import { releaseKey } from '../engine/simulator'
 import type { Level, LevelProgress, ObjectiveCheck } from './objectives'
 
 export function checkObjective(
@@ -8,11 +9,11 @@ export function checkObjective(
 ): boolean {
   switch (check.type) {
     case 'releaseStatus': {
-      const release = state.releases[check.name]
+      const release = state.releases[releaseKey(check.name, check.namespace ?? 'default')]
       return release?.status === check.status
     }
     case 'releaseRevision': {
-      const release = state.releases[check.name]
+      const release = state.releases[releaseKey(check.name, check.namespace ?? 'default')]
       if (!release || release.status !== 'deployed') return false
       const current = release.revisions[release.revisions.length - 1]
       return current.number === check.revision

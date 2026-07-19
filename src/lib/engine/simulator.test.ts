@@ -200,4 +200,46 @@ describe('applyCommand', () => {
   it('createHelmState returns an empty releases map and catalog', () => {
     expect(createHelmState()).toEqual({ releases: {}, availableCharts: {} })
   })
+
+  describe('namespaces', () => {
+    it('installs the same release name into two different namespaces independently', () => {
+      let state = stateWith({})
+      state = applyCommand(state, parseCommand('helm install web nginx -n staging')!).state
+      state = applyCommand(state, parseCommand('helm install web nginx -n production')!).state
+
+      expect(state.releases['staging/web'].status).toBe('deployed')
+      expect(state.releases['production/web'].status).toBe('deployed')
+    })
+
+    it('uninstalling a release in one namespace does not affect the same name in another', () => {
+      let state = stateWith({})
+      state = applyCommand(state, parseCommand('helm install web nginx -n staging')!).state
+      state = applyCommand(state, parseCommand('helm install web nginx -n production')!).state
+      state = applyCommand(state, parseCommand('helm uninstall web -n staging')!).state
+
+      expect(state.releases['staging/web'].status).toBe('uninstalled')
+      expect(state.releases['production/web'].status).toBe('deployed')
+    })
+
+    it('a release installed without -n uses the plain name as its key, unchanged from today', () => {
+      const state = stateWith({})
+      const result = applyCommand(state, parseCommand('helm install web nginx')!)
+      expect(result.state.releases['web']).toBeDefined()
+      expect(result.state.releases['web'].namespace).toBeUndefined()
+    })
+
+    it('helm list only shows the current namespace by default', () => {
+      const state = applyCommand(stateWith({}), parseCommand('helm install web nginx -n staging')!).state
+      const result = applyCommand(state, parseCommand('helm list -n staging')!)
+      expect(result.output).toContain('web')
+      const productionResult = applyCommand(state, parseCommand('helm list -n production')!)
+      expect(productionResult.output).not.toContain('web')
+    })
+
+    it('helm list --all-namespaces shows releases across every namespace', () => {
+      const state = applyCommand(stateWith({}), parseCommand('helm install web nginx -n staging')!).state
+      const result = applyCommand(state, parseCommand('helm list --all-namespaces')!)
+      expect(result.output).toContain('web')
+    })
+  })
 })

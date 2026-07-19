@@ -43,6 +43,9 @@ function validateObjectiveCheck(check: unknown, levelId: string, index: number):
         `must be one of deployed|uninstalled (got ${JSON.stringify(check.status)})`,
       )
     }
+    if (check.namespace !== undefined && (typeof check.namespace !== 'string' || check.namespace.length === 0)) {
+      fail(levelId, `objectives[${index}].check.namespace`, 'must be a non-empty string when present')
+    }
   }
 
   if (type === 'releaseRevision') {
@@ -51,6 +54,9 @@ function validateObjectiveCheck(check: unknown, levelId: string, index: number):
     }
     if (typeof check.revision !== 'number') {
       fail(levelId, `objectives[${index}].check.revision`, `must be a number (got ${JSON.stringify(check.revision)})`)
+    }
+    if (check.namespace !== undefined && (typeof check.namespace !== 'string' || check.namespace.length === 0)) {
+      fail(levelId, `objectives[${index}].check.namespace`, 'must be a non-empty string when present')
     }
   }
 

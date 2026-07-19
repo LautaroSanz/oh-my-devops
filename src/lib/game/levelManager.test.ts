@@ -47,6 +47,15 @@ describe('checkObjective', () => {
     expect(checkObjective({ type: 'releaseRevision', name: 'web', revision: 1 }, missing, [])).toBe(false)
   })
 
+  it('releaseStatus is namespace-scoped when a namespace is given', () => {
+    const state: HelmState = {
+      releases: { 'staging/web': release({ namespace: 'staging' }) },
+      availableCharts: {},
+    }
+    expect(checkObjective({ type: 'releaseStatus', name: 'web', status: 'deployed', namespace: 'staging' }, state, [])).toBe(true)
+    expect(checkObjective({ type: 'releaseStatus', name: 'web', status: 'deployed' }, state, [])).toBe(false)
+  })
+
   it('commandRan matches a successfully-run verb, optionally scoped by name', () => {
     const ranCommands: ParsedCommand[] = [{ verb: 'uninstall', name: 'web' }]
     expect(checkObjective({ type: 'commandRan', verb: 'uninstall' }, { releases: {}, availableCharts: {} }, ranCommands)).toBe(true)
