@@ -41,6 +41,19 @@ function firewallAction(state: NetState, port: number): FirewallAction {
   return state.firewall[String(port)] ?? 'deny'
 }
 
+export function isRouteReachable(state: NetState, host: HostState): boolean {
+  return host.subnet === undefined || hasRoute(state, OPERATOR_SUBNET, host.subnet)
+}
+
+export function isFirewallAllowed(state: NetState, host: HostState): boolean {
+  const scoped = matchScopedFirewall(state, host.port, host.protocol)
+  return (scoped ?? firewallAction(state, host.port)) === 'allow'
+}
+
+export function isHostReachable(state: NetState, host: HostState): boolean {
+  return isRouteReachable(state, host) && isFirewallAllowed(state, host)
+}
+
 const TRANSPORT_PROTOCOLS: ReadonlySet<string> = new Set(['tcp', 'udp'])
 
 function portDescriptor(host: HostState): string {
@@ -89,13 +102,11 @@ function handlePing(state: NetState, cmd: ParsedCommand): CommandResult {
     return { state, output: `Error: no se pudo resolver "${cmd.host}" (unknown host)`, error: true }
   }
 
-  if (host.subnet !== undefined && !hasRoute(state, OPERATOR_SUBNET, host.subnet)) {
+  if (!isRouteReachable(state, host)) {
     return { state, output: `Error: sin ruta a ${host.name} (no route)`, error: true }
   }
 
-  const scoped = matchScopedFirewall(state, host.port, host.protocol)
-  const action = scoped ?? firewallAction(state, host.port)
-  if (action !== 'allow') {
+  if (!isFirewallAllowed(state, host)) {
     return {
       state,
       output: `Error: ${host.name} (${host.ip}) puerto ${host.port} bloqueado por el firewall (blocked by firewall)`,

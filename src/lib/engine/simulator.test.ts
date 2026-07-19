@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { createNetState, applyCommand, hasRoute, matchScopedFirewall } from './simulator'
+import { createNetState, applyCommand, hasRoute, matchScopedFirewall, isHostReachable } from './simulator'
 import { parseCommand } from './parser'
 import type { NetState, HostState } from './network'
 
@@ -242,6 +242,36 @@ describe('applyCommand', () => {
         scopedFirewall: [{ port: 80, protocol: 'http', action: 'deny' as const }],
       }
       expect(matchScopedFirewall(state, 80, 'HTTP')).toBe('deny')
+    })
+  })
+
+  describe('isHostReachable', () => {
+    it('is true when there is a route and the firewall allows the port', () => {
+      const state = {
+        ...createNetState(),
+        hosts: { web: { name: 'web', ip: '10.0.1.5', port: 80, protocol: 'HTTP', subnet: 'dmz' } },
+        firewall: { '80': 'allow' as const },
+        routes: [{ from: 'operator', to: 'dmz' }],
+      }
+      expect(isHostReachable(state, state.hosts.web)).toBe(true)
+    })
+
+    it('is false when there is no route to the host subnet', () => {
+      const state = {
+        ...createNetState(),
+        hosts: { web: { name: 'web', ip: '10.0.1.5', port: 80, protocol: 'HTTP', subnet: 'dmz' } },
+        firewall: { '80': 'allow' as const },
+      }
+      expect(isHostReachable(state, state.hosts.web)).toBe(false)
+    })
+
+    it('is false when the firewall blocks the port even with a route', () => {
+      const state = {
+        ...createNetState(),
+        hosts: { web: { name: 'web', ip: '10.0.1.5', port: 80, protocol: 'HTTP' } },
+        firewall: {},
+      }
+      expect(isHostReachable(state, state.hosts.web)).toBe(false)
     })
   })
 

@@ -1,6 +1,6 @@
 import type { NetState, ParsedCommand } from '../engine/network'
 import type { Level, ObjectiveCheck } from './objectives'
-import { hasRoute, matchScopedFirewall, protocolsMatch, OPERATOR_SUBNET } from '../engine/simulator'
+import { protocolsMatch, isHostReachable } from '../engine/simulator'
 
 export function checkObjective(
   check: ObjectiveCheck,
@@ -36,11 +36,7 @@ export function checkObjective(
     case 'hostReachable': {
       const host = state.hosts[check.host]
       if (!host) return false
-      const hasRouteToHost = host.subnet === undefined || hasRoute(state, OPERATOR_SUBNET, host.subnet)
-      const scoped = matchScopedFirewall(state, host.port, host.protocol)
-      const action = scoped ?? (state.firewall[String(host.port)] ?? 'deny')
-      const reachable = hasRouteToHost && action === 'allow'
-      return reachable === check.reachable
+      return isHostReachable(state, host) === check.reachable
     }
   }
 }
