@@ -52,7 +52,7 @@ const ACHIEVEMENTS: Achievement[] = [
 export function checkAchievements(
   progress: Record<string, LevelProgress>,
   stats: PlayerStats,
-  totalLevels: number = 8,
+  totalLevels: number = 17,
 ): string[] {
   return ACHIEVEMENTS.filter((a) => a.check(progress, stats, totalLevels)).map((a) => a.id)
 }

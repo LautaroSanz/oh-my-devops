@@ -12,6 +12,20 @@ describe('checkAchievements', () => {
     expect(checkAchievements({}, stats(), 8)).toEqual([])
   })
 
+  it('defaults totalLevels to the current total level count (17) when omitted', () => {
+    const almostAll: Record<string, LevelProgress> = {}
+    for (let i = 0; i < 16; i++) {
+      almostAll[`level-${i}`] = { completed: true, stars: 1, hintsUsed: 0 }
+    }
+    expect(checkAchievements(almostAll, stats())).not.toContain('all-levels-complete')
+
+    const all: Record<string, LevelProgress> = {}
+    for (let i = 0; i < 17; i++) {
+      all[`level-${i}`] = { completed: true, stars: 1, hintsUsed: 0 }
+    }
+    expect(checkAchievements(all, stats())).toContain('all-levels-complete')
+  })
+
   it('unlocks first-cat after reading one file', () => {
     expect(checkAchievements({}, stats({ filesRead: 1 }), 8)).toContain('first-cat')
   })
