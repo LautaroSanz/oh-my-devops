@@ -1,6 +1,7 @@
 import type { BucketState, CloudState, InstanceState, IamGrant, ParsedCommand, CommandResult, StorageClass } from './cloud'
 import { STORAGE_CLASSES } from './cloud'
 import { SIZE_COST_PER_HOUR, estimateHourlyCost } from './cost'
+import { evaluateIamAccess } from './iamPolicy'
 
 const DEFAULT_INSTANCE_SIZE = 'small'
 const VALID_STORAGE_CLASSES: ReadonlySet<string> = new Set(STORAGE_CLASSES)
@@ -188,6 +189,35 @@ function handleClockTick(state: CloudState): CommandResult {
   return { state: { ...state, buckets, autoscale }, output: 'Tick advanced.' }
 }
 
+function handleIamDeny(state: CloudState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.principal || !cmd.role) {
+    return { state, output: '"cloud iam deny" requires a principal and a role.', error: true }
+  }
+
+  const alreadyDenied = state.iamGrants.some(
+    (g) => g.principal === cmd.principal && g.role === cmd.role && g.effect === 'deny',
+  )
+  if (alreadyDenied) {
+    return { state, output: `Error: "${cmd.principal}" already has role "${cmd.role}" denied.`, error: true }
+  }
+
+  const grant: IamGrant = { principal: cmd.principal, role: cmd.role, effect: 'deny' }
+
+  return {
+    state: { ...state, iamGrants: [...state.iamGrants, grant] },
+    output: `Denied "${cmd.role}" for "${cmd.principal}".`,
+  }
+}
+
+function handleIamCheck(state: CloudState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.principal || !cmd.action) {
+    return { state, output: '"cloud iam check" requires a principal and an action.', error: true }
+  }
+
+  const allowed = evaluateIamAccess(state, cmd.principal, cmd.action)
+  return { state, output: `${cmd.principal} ${allowed ? 'CAN' : 'CANNOT'} perform "${cmd.action}".` }
+}
+
 function handleLoadSet(state: CloudState, cmd: ParsedCommand): CommandResult {
   if (cmd.load === undefined) {
     return { state, output: '"cloud load set" requires a value.', error: true }
@@ -239,5 +269,7 @@ export function applyCommand(state: CloudState, cmd: ParsedCommand): CommandResu
     case 'instance-resize': return handleInstanceResize(state, cmd)
     case 'cost-estimate': return handleCostEstimate(state)
     case 'load-set': return handleLoadSet(state, cmd)
+    case 'iam-deny': return handleIamDeny(state, cmd)
+    case 'iam-check': return handleIamCheck(state, cmd)
   }
 }

@@ -13,6 +13,7 @@ const VALID_CHECK_TYPES: ReadonlySet<string> = new Set([
   'bucketStorageClass',
   'costUnderBudget',
   'autoscaleCurrentInstances',
+  'iamAccessCheck',
 ])
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -66,6 +67,9 @@ function validateIamGrant(id: string, index: number, value: unknown, errors: str
   }
   if (typeof value.principal !== 'string') errors.push(`level '${id}': iamGrants[${index}].principal must be a string`)
   if (typeof value.role !== 'string') errors.push(`level '${id}': iamGrants[${index}].role must be a string`)
+  if (value.effect !== undefined && value.effect !== 'allow' && value.effect !== 'deny') {
+    errors.push(`level '${id}': iamGrants[${index}].effect must be 'allow' or 'deny' when present`)
+  }
 }
 
 function validateInitialState(id: string, value: unknown, errors: string[]): void {
@@ -158,6 +162,11 @@ function validateObjectiveCheck(id: string, index: number, check: unknown, error
       if (typeof check.count !== 'number') {
         errors.push(`level '${id}': objectives[${index}].check.count must be a number`)
       }
+      break
+    case 'iamAccessCheck':
+      if (typeof check.principal !== 'string') errors.push(`level '${id}': objectives[${index}].check.principal must be a string`)
+      if (typeof check.action !== 'string') errors.push(`level '${id}': objectives[${index}].check.action must be a string`)
+      if (typeof check.expected !== 'boolean') errors.push(`level '${id}': objectives[${index}].check.expected must be a boolean`)
       break
   }
 }

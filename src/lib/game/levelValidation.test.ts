@@ -223,6 +223,50 @@ describe('collectLevelErrors', () => {
     expect(collectLevelErrors(level)).toEqual([])
   })
 
+  it('flags an iamGrants entry with an invalid effect', () => {
+    const level = validLevel()
+    ;(level.initialState as Record<string, unknown>).iamGrants = [{ principal: 'maria', role: 'viewer', effect: 'maybe' }]
+    expect(collectLevelErrors(level).some((e) => e.includes('effect'))).toBe(true)
+  })
+
+  it('accepts an iamGrants entry with a valid effect', () => {
+    const level = validLevel()
+    ;(level.initialState as Record<string, unknown>).iamGrants = [{ principal: 'maria', role: 'viewer', effect: 'deny' }]
+    expect(collectLevelErrors(level)).toEqual([])
+  })
+
+  it('accepts an iamGrants entry with no effect at all', () => {
+    const level = validLevel()
+    ;(level.initialState as Record<string, unknown>).iamGrants = [{ principal: 'maria', role: 'viewer' }]
+    expect(collectLevelErrors(level)).toEqual([])
+  })
+
+  it('flags an iamAccessCheck with a non-string action or non-boolean expected', () => {
+    const level = {
+      ...validLevel(),
+      objectives: [{ description: 'x', check: { type: 'iamAccessCheck', principal: 'maria', action: 1, expected: 'yes' } }],
+    }
+    const errors = collectLevelErrors(level)
+    expect(errors.some((e) => e.includes('check.action'))).toBe(true)
+    expect(errors.some((e) => e.includes('check.expected'))).toBe(true)
+  })
+
+  it('accepts a well-formed iamAccessCheck', () => {
+    const level = {
+      ...validLevel(),
+      objectives: [{ description: 'x', check: { type: 'iamAccessCheck', principal: 'maria', action: 'write', expected: false } }],
+    }
+    expect(collectLevelErrors(level)).toEqual([])
+  })
+
+  it('accepts a commandRan check referencing the new iam-deny and iam-check verbs', () => {
+    const level = {
+      ...validLevel(),
+      objectives: [{ description: 'x', check: { type: 'commandRan', verb: 'iam-deny' } }],
+    }
+    expect(collectLevelErrors(level)).toEqual([])
+  })
+
   it('flags an autoscaleConfig check missing max', () => {
     const level = {
       ...validLevel(),

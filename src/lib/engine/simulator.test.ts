@@ -439,6 +439,70 @@ describe('applyCommand', () => {
     })
   })
 
+  describe('iam deny', () => {
+    it('adds a new deny grant', () => {
+      const state = stateWith()
+      const result = applyCommand(state, parseCommand('cloud iam deny maria admin')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.iamGrants).toEqual([{ principal: 'maria', role: 'admin', effect: 'deny' }])
+    })
+
+    it('errors when the principal or role is missing', () => {
+      const state = stateWith()
+      const result = applyCommand(state, parseCommand('cloud iam deny maria')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('errors when that exact deny grant already exists', () => {
+      const state = stateWith({ iamGrants: [{ principal: 'maria', role: 'admin', effect: 'deny' }] })
+      const result = applyCommand(state, parseCommand('cloud iam deny maria admin')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('does not conflict with an existing allow grant for the same principal/role', () => {
+      const state = stateWith({ iamGrants: [{ principal: 'maria', role: 'admin' }] })
+      const result = applyCommand(state, parseCommand('cloud iam deny maria admin')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.iamGrants).toEqual([
+        { principal: 'maria', role: 'admin' },
+        { principal: 'maria', role: 'admin', effect: 'deny' },
+      ])
+    })
+
+    it('never mutates state', () => {
+      const state = stateWith()
+      applyCommand(state, parseCommand('cloud iam deny maria admin')!)
+      expect(state.iamGrants).toEqual([])
+    })
+  })
+
+  describe('iam check', () => {
+    it('reports CAN when the principal has access', () => {
+      const state = stateWith({ iamGrants: [{ principal: 'maria', role: 'viewer' }] })
+      const result = applyCommand(state, parseCommand('cloud iam check maria read')!)
+      expect(result.error).toBeUndefined()
+      expect(result.output).toContain('CAN')
+    })
+
+    it('reports CANNOT when the principal lacks access', () => {
+      const state = stateWith()
+      const result = applyCommand(state, parseCommand('cloud iam check maria read')!)
+      expect(result.output).toContain('CANNOT')
+    })
+
+    it('is a read-only command', () => {
+      const state = stateWith({ iamGrants: [{ principal: 'maria', role: 'viewer' }] })
+      const result = applyCommand(state, parseCommand('cloud iam check maria read')!)
+      expect(result.state).toEqual(state)
+    })
+
+    it('errors when the principal or action is missing', () => {
+      const state = stateWith()
+      const result = applyCommand(state, parseCommand('cloud iam check maria')!)
+      expect(result.error).toBe(true)
+    })
+  })
+
   it('createCloudState returns an empty state', () => {
     expect(createCloudState()).toEqual({ instances: {}, buckets: {}, iamGrants: [], autoscale: null })
   })

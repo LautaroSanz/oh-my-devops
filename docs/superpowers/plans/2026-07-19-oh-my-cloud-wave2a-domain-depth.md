@@ -118,7 +118,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
 }
 export function evaluateIamAccess(state: CloudState, principal: string, action: string): boolean
 ```
-Deny-wins: any `deny` grant covering `action` → `false`; else `true` iff some `allow`/absent-effect grant covers `action`. `iam-check` command and `iamAccessCheck` objective both call this one function — no duplicated evaluation logic.
+Role-scoped deny: a `deny` grant for role R cancels only R's own contribution for that principal (a separately granted, non-denied role's permissions still apply); `true` iff some allow/absent-effect grant for a non-denied role covers `action`. `iam-check` command and `iamAccessCheck` objective both call this one function — no duplicated evaluation logic.
 
 - [ ] **Step 1 — RED:** `iamPolicy.test.ts` (pure function tests: no grants → false; allow-only → matches role's permissions; deny overrides a broader allow for the same action; deny of an unrelated action doesn't block; unknown role → no permissions). Parser/simulator tests for `iam-deny`/`iam-check` (including the duplicate-deny error, mirroring `iam-grant`'s existing "errors when that exact grant already exists" test). `levelManager`/`levelValidation` tests. Run `pnpm test` — confirm failures.
 - [ ] **Step 2 — GREEN:** Implement `iamPolicy.ts`, wire the rest. Run `pnpm test && pnpm check` until green.

@@ -1,5 +1,6 @@
 import type { CloudState, ParsedCommand } from '../engine/cloud'
 import { estimateHourlyCost } from '../engine/cost'
+import { evaluateIamAccess } from '../engine/iamPolicy'
 import type { Level, LevelProgress, ObjectiveCheck } from './objectives'
 
 export function checkObjective(
@@ -26,6 +27,8 @@ export function checkObjective(
       return estimateHourlyCost(state) <= check.maxHourlyCost
     case 'autoscaleCurrentInstances':
       return state.autoscale?.currentInstances === check.count
+    case 'iamAccessCheck':
+      return evaluateIamAccess(state, check.principal, check.action) === check.expected
   }
 }
 

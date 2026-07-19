@@ -22,9 +22,12 @@ export interface BucketState {
   lifecycleRule?: BucketLifecycleRule
 }
 
+export type IamEffect = 'allow' | 'deny'
+
 export interface IamGrant {
   principal: string
   role: string
+  effect?: IamEffect
 }
 
 export interface AutoscaleConfig {
@@ -54,6 +57,8 @@ export type CloudVerb =
   | 'instance-resize'
   | 'cost-estimate'
   | 'load-set'
+  | 'iam-deny'
+  | 'iam-check'
 
 export interface ParsedCommand {
   verb: CloudVerb
@@ -68,6 +73,7 @@ export interface ParsedCommand {
   ticks?: number
   size?: string
   load?: number
+  action?: string
 }
 
 export interface CommandResult {

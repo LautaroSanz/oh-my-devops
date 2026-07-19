@@ -102,4 +102,12 @@ describe('parseCommand', () => {
   it('parses "cloud load set" with a non-numeric value as undefined', () => {
     expect(parseCommand('cloud load set high')).toEqual({ verb: 'load-set', load: undefined })
   })
+
+  it('parses "cloud iam deny" with a principal and a role', () => {
+    expect(parseCommand('cloud iam deny maria admin')).toEqual({ verb: 'iam-deny', principal: 'maria', role: 'admin' })
+  })
+
+  it('parses "cloud iam check" with a principal and an action', () => {
+    expect(parseCommand('cloud iam check maria write')).toEqual({ verb: 'iam-check', principal: 'maria', action: 'write' })
+  })
 })

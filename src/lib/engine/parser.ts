@@ -5,6 +5,7 @@ export const VALID_VERBS: ReadonlySet<string> = new Set([
   'storage-create', 'iam-grant', 'autoscale-set',
   'storage-set-class', 'storage-lifecycle', 'clock-tick',
   'instance-resize', 'cost-estimate', 'load-set',
+  'iam-deny', 'iam-check',
 ])
 
 export function parseCommand(input: string): ParsedCommand | null {
@@ -45,6 +46,10 @@ export function parseCommand(input: string): ParsedCommand | null {
       return { verb: 'cost-estimate' }
     case 'load-set':
       return { verb: 'load-set', load: parseIntOrUndefined(rest[0]) }
+    case 'iam-deny':
+      return { verb: 'iam-deny', principal: rest[0], role: rest[1] }
+    case 'iam-check':
+      return { verb: 'iam-check', principal: rest[0], action: rest[1] }
   }
 }
 

@@ -8,6 +8,7 @@ export type ObjectiveCheck =
   | { type: 'bucketStorageClass'; name: string; storageClass: StorageClass }
   | { type: 'costUnderBudget'; maxHourlyCost: number }
   | { type: 'autoscaleCurrentInstances'; count: number }
+  | { type: 'iamAccessCheck'; principal: string; action: string; expected: boolean }
 
 export interface Objective {
   description: string

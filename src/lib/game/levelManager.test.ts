@@ -91,6 +91,13 @@ describe('checkObjective', () => {
     const state = emptyState({ autoscale: { min: 2, max: 10 } })
     expect(checkObjective({ type: 'autoscaleCurrentInstances', count: 6 }, state, [])).toBe(false)
   })
+
+  it('iamAccessCheck matches the evaluated access decision', () => {
+    const state = emptyState({ iamGrants: [{ principal: 'maria', role: 'viewer' }] })
+    expect(checkObjective({ type: 'iamAccessCheck', principal: 'maria', action: 'read', expected: true }, state, [])).toBe(true)
+    expect(checkObjective({ type: 'iamAccessCheck', principal: 'maria', action: 'write', expected: true }, state, [])).toBe(false)
+    expect(checkObjective({ type: 'iamAccessCheck', principal: 'maria', action: 'write', expected: false }, state, [])).toBe(true)
+  })
 })
 
 describe('checkAllObjectives', () => {
