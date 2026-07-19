@@ -108,7 +108,7 @@ function handleTrigger(state: PipelineState): CommandResult {
   if (blocked) {
     return {
       state,
-      output: 'Pipeline is waiting on a failed or pending stage. Use retry or approve.',
+      output: 'Pipeline is waiting on a failed or waiting-approval stage. Use retry or approve.',
       error: true,
     }
   }

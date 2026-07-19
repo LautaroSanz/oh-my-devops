@@ -66,6 +66,13 @@ describe('applyCommand', () => {
       expect(result.error).toBe(true)
     })
 
+    it('blocked message names the guard it actually checks (waiting-approval), not "pending"', () => {
+      const state: PipelineState = { stages: [stage({ status: 'failed' })] }
+      const result = applyCommand(state, parseCommand('pipeline trigger')!)
+      expect(result.output).toContain('waiting-approval')
+      expect(result.output).not.toContain('pending')
+    })
+
     it('errors when the pipeline already fully succeeded', () => {
       const state: PipelineState = { stages: [stage({ status: 'success' })] }
       const result = applyCommand(state, parseCommand('pipeline trigger')!)
