@@ -48,6 +48,11 @@ describe('collectLevelErrors', () => {
     expect(collectLevelErrors(level).some((e) => e.includes("'category'"))).toBe(true)
   })
 
+  it('accepts the expert category', () => {
+    const level = { ...validLevel(), category: 'expert' }
+    expect(collectLevelErrors(level)).toEqual([])
+  })
+
   it('flags a non-positive maxCommands', () => {
     const level = { ...validLevel(), maxCommands: 0 }
     expect(collectLevelErrors(level).some((e) => e.includes("'maxCommands'"))).toBe(true)

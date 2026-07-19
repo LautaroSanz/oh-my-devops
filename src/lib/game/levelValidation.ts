@@ -1,8 +1,9 @@
 import { STORAGE_CLASSES } from '../engine/cloud'
 import { VALID_VERBS } from '../engine/parser'
+import { LEVEL_CATEGORIES } from './objectives'
 import type { Level, ObjectiveCheck } from './objectives'
 
-const VALID_CATEGORIES: ReadonlySet<string> = new Set(['basics', 'challenges'])
+const VALID_CATEGORIES: ReadonlySet<string> = new Set(LEVEL_CATEGORIES)
 const VALID_INSTANCE_STATUSES: ReadonlySet<string> = new Set(['running', 'stopped'])
 const VALID_STORAGE_CLASSES: ReadonlySet<string> = new Set(STORAGE_CLASSES)
 const VALID_CHECK_TYPES: ReadonlySet<string> = new Set([
@@ -235,7 +236,7 @@ export function collectLevelErrors(data: unknown): string[] {
     errors.push(`level '${id}': 'description' must be a string`)
   }
   if (typeof data.category !== 'string' || !VALID_CATEGORIES.has(data.category)) {
-    errors.push(`level '${id}': 'category' must be 'basics' or 'challenges'`)
+    errors.push(`level '${id}': 'category' must be one of ${LEVEL_CATEGORIES.join(', ')}`)
   }
   if (data.maxCommands !== undefined && (typeof data.maxCommands !== 'number' || data.maxCommands <= 0)) {
     errors.push(`level '${id}': 'maxCommands' must be a positive number when present`)

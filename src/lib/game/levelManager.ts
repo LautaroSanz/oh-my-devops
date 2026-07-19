@@ -1,7 +1,7 @@
 import type { CloudState, ParsedCommand } from '../engine/cloud'
 import { estimateHourlyCost } from '../engine/cost'
 import { evaluateIamAccess } from '../engine/iamPolicy'
-import type { Level, LevelProgress, ObjectiveCheck } from './objectives'
+import type { Level, LevelCategory, LevelProgress, ObjectiveCheck } from './objectives'
 
 export function checkObjective(
   check: ObjectiveCheck,
@@ -58,9 +58,21 @@ export function getAllLevels(): Level[] {
   return Object.values(LEVEL_REGISTRY)
 }
 
+function areCategoryComplete(
+  category: LevelCategory,
+  progress: Record<string, LevelProgress>,
+  levels: Level[],
+): boolean {
+  const inCategory = levels.filter((l) => l.category === category)
+  return inCategory.length > 0 && inCategory.every((l) => progress[l.id]?.completed === true)
+}
+
 export function areBasicsComplete(progress: Record<string, LevelProgress>, levels: Level[]): boolean {
-  const basics = levels.filter((l) => l.category === 'basics')
-  return basics.length > 0 && basics.every((l) => progress[l.id]?.completed === true)
+  return areCategoryComplete('basics', progress, levels)
+}
+
+export function areChallengesComplete(progress: Record<string, LevelProgress>, levels: Level[]): boolean {
+  return areCategoryComplete('challenges', progress, levels)
 }
 
 export function isLevelUnlocked(
@@ -69,5 +81,6 @@ export function isLevelUnlocked(
   progress: Record<string, LevelProgress>,
 ): boolean {
   if (level.category === 'basics') return true
-  return areBasicsComplete(progress, levels)
+  if (level.category === 'challenges') return areBasicsComplete(progress, levels)
+  return areChallengesComplete(progress, levels)
 }

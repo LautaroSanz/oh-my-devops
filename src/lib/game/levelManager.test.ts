@@ -6,10 +6,11 @@ import {
   loadLevel,
   getAllLevels,
   areBasicsComplete,
+  areChallengesComplete,
   isLevelUnlocked,
 } from './levelManager'
 import type { CloudState, ParsedCommand, InstanceState } from '../engine/cloud'
-import type { Level } from './objectives'
+import type { Level, LevelCategory } from './objectives'
 
 function instance(overrides: Partial<InstanceState> = {}): InstanceState {
   return { name: 'web', zone: 'us-east1', size: 'small', status: 'running', ...overrides }
@@ -182,8 +183,39 @@ describe('areBasicsComplete', () => {
   })
 })
 
-describe('isLevelUnlocked', () => {
+describe('areChallengesComplete', () => {
   function level(id: string, category: 'basics' | 'challenges'): Level {
+    return { id, title: id, description: '', category, initialState: emptyState(), objectives: [], hints: [] }
+  }
+
+  it('is false when there are no challenges levels at all', () => {
+    expect(areChallengesComplete({}, [level('basics-01', 'basics')])).toBe(false)
+  })
+
+  it('is false when some challenges levels are not completed', () => {
+    const levels = [level('challenges-01', 'challenges'), level('challenges-02', 'challenges')]
+    const progress = { 'challenges-01': { completed: true, stars: 1, hintsUsed: 0 } }
+    expect(areChallengesComplete(progress, levels)).toBe(false)
+  })
+
+  it('is true once every challenges level is completed', () => {
+    const levels = [level('challenges-01', 'challenges'), level('challenges-02', 'challenges')]
+    const progress = {
+      'challenges-01': { completed: true, stars: 1, hintsUsed: 0 },
+      'challenges-02': { completed: true, stars: 2, hintsUsed: 0 },
+    }
+    expect(areChallengesComplete(progress, levels)).toBe(true)
+  })
+
+  it('ignores basics levels when checking completion', () => {
+    const levels = [level('basics-01', 'basics'), level('challenges-01', 'challenges')]
+    const progress = { 'challenges-01': { completed: true, stars: 1, hintsUsed: 0 } }
+    expect(areChallengesComplete(progress, levels)).toBe(true)
+  })
+})
+
+describe('isLevelUnlocked', () => {
+  function level(id: string, category: LevelCategory): Level {
     return { id, title: id, description: '', category, initialState: emptyState(), objectives: [], hints: [] }
   }
 
@@ -201,5 +233,20 @@ describe('isLevelUnlocked', () => {
     const levels = [level('basics-01', 'basics'), level('challenges-01', 'challenges')]
     const progress = { 'basics-01': { completed: true, stars: 1, hintsUsed: 0 } }
     expect(isLevelUnlocked(level('challenges-01', 'challenges'), levels, progress)).toBe(true)
+  })
+
+  it('locks expert levels until all challenges are completed', () => {
+    const levels = [level('basics-01', 'basics'), level('challenges-01', 'challenges'), level('expert-01', 'expert')]
+    const progress = { 'basics-01': { completed: true, stars: 1, hintsUsed: 0 } }
+    expect(isLevelUnlocked(level('expert-01', 'expert'), levels, progress)).toBe(false)
+  })
+
+  it('unlocks expert levels once all challenges are completed', () => {
+    const levels = [level('basics-01', 'basics'), level('challenges-01', 'challenges'), level('expert-01', 'expert')]
+    const progress = {
+      'basics-01': { completed: true, stars: 1, hintsUsed: 0 },
+      'challenges-01': { completed: true, stars: 1, hintsUsed: 0 },
+    }
+    expect(isLevelUnlocked(level('expert-01', 'expert'), levels, progress)).toBe(true)
   })
 })

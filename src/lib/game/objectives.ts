@@ -16,7 +16,8 @@ export interface Objective {
   check: ObjectiveCheck
 }
 
-export type LevelCategory = 'basics' | 'challenges'
+export const LEVEL_CATEGORIES = ['basics', 'challenges', 'expert'] as const
+export type LevelCategory = (typeof LEVEL_CATEGORIES)[number]
 
 export interface Level {
   id: string
