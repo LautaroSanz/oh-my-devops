@@ -54,6 +54,12 @@ describe('checkObjective', () => {
     expect(checkObjective(check, state, [])).toBe(false)
   })
 
+  it('scopedFirewallRule objective matches protocol case-insensitively against the rule', () => {
+    const state = { ...createNetState(), scopedFirewall: [{ port: 80, protocol: 'HTTPS', action: 'allow' as const }] }
+    const check: ObjectiveCheck = { type: 'scopedFirewallRule', port: 80, protocol: 'https', action: 'allow' }
+    expect(checkObjective(check, state, [])).toBe(true)
+  })
+
   it('hostReachable objective is satisfied when the host is currently reachable', () => {
     const state = {
       ...createNetState(),

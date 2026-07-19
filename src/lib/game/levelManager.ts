@@ -1,6 +1,6 @@
 import type { NetState, ParsedCommand } from '../engine/network'
 import type { Level, ObjectiveCheck } from './objectives'
-import { hasRoute, matchScopedFirewall, OPERATOR_SUBNET } from '../engine/simulator'
+import { hasRoute, matchScopedFirewall, protocolsMatch, OPERATOR_SUBNET } from '../engine/simulator'
 
 export function checkObjective(
   check: ObjectiveCheck,
@@ -30,7 +30,7 @@ export function checkObjective(
         (r) =>
           r.port === check.port &&
           r.fromSubnet === check.fromSubnet &&
-          r.protocol === check.protocol &&
+          protocolsMatch(r.protocol, check.protocol) &&
           r.action === check.action,
       )
     case 'hostReachable': {

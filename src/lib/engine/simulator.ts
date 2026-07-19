@@ -15,12 +15,17 @@ function specificity(rule: ScopedFirewallRule): number {
   return (rule.fromSubnet !== undefined ? 2 : 0) + (rule.protocol !== undefined ? 1 : 0)
 }
 
+export function protocolsMatch(a: string | undefined, b: string | undefined): boolean {
+  if (a === undefined || b === undefined) return a === b
+  return a.toLowerCase() === b.toLowerCase()
+}
+
 export function matchScopedFirewall(state: NetState, port: number, protocol: string): FirewallAction | undefined {
   const candidates = state.scopedFirewall.filter(
     (r) =>
       r.port === port &&
       (r.fromSubnet === undefined || r.fromSubnet === OPERATOR_SUBNET) &&
-      (r.protocol === undefined || r.protocol.toLowerCase() === protocol.toLowerCase()),
+      (r.protocol === undefined || protocolsMatch(r.protocol, protocol)),
   )
   if (candidates.length === 0) return undefined
   const best = candidates.reduce((a, b) => (specificity(b) > specificity(a) ? b : a))

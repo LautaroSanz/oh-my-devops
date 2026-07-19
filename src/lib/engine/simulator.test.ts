@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { createNetState, applyCommand, hasRoute } from './simulator'
+import { createNetState, applyCommand, hasRoute, matchScopedFirewall } from './simulator'
 import { parseCommand } from './parser'
 import type { NetState, HostState } from './network'
 
@@ -218,6 +218,16 @@ describe('applyCommand', () => {
       }
       const result = applyCommand(state, { verb: 'ping', host: 'web' })
       expect(result.error).toBe(true)
+    })
+  })
+
+  describe('matchScopedFirewall', () => {
+    it('matches a scoped rule protocol case-insensitively', () => {
+      const state = {
+        ...createNetState(),
+        scopedFirewall: [{ port: 80, protocol: 'http', action: 'deny' as const }],
+      }
+      expect(matchScopedFirewall(state, 80, 'HTTP')).toBe('deny')
     })
   })
 
