@@ -8,7 +8,7 @@ function testLevel(overrides: Partial<Level> = {}): Level {
     title: 'Test',
     description: '',
     category: 'basics',
-    initialState: { metrics: {}, alerts: {}, logs: [] },
+    initialState: { metrics: {}, labeledMetrics: [], alerts: {}, slos: {}, logs: [], tick: 0 },
     objectives: [{ description: 'do thing', check: { type: 'alertStatus', name: 'x', status: 'firing' } }],
     hints: ['hint1', 'hint2'],
     maxCommands: 5,

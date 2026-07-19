@@ -9,7 +9,7 @@ function hasOwn(record: object, key: string): boolean {
 }
 
 export function createMonitoringState(): MonitoringState {
-  return { metrics: {}, alerts: {}, logs: [] }
+  return { metrics: {}, labeledMetrics: [], alerts: {}, slos: {}, logs: [], tick: 0 }
 }
 
 function handleMetrics(state: MonitoringState, cmd: ParsedCommand): CommandResult {
@@ -106,5 +106,11 @@ export function applyCommand(state: MonitoringState, cmd: ParsedCommand): Comman
     case 'alertCreate': return handleAlertCreate(state, cmd)
     case 'alertList': return handleAlertList(state)
     case 'ack': return handleAck(state, cmd)
+    case 'metricsSet': return { state, output: 'not yet implemented', error: true }
+    case 'tick': return { state, output: 'not yet implemented', error: true }
+    case 'record': return { state, output: 'not yet implemented', error: true }
+    case 'sloCreate': return { state, output: 'not yet implemented', error: true }
+    case 'sloRead': return { state, output: 'not yet implemented', error: true }
+    case 'silence': return { state, output: 'not yet implemented', error: true }
   }
 }

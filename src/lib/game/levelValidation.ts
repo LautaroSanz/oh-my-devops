@@ -1,9 +1,19 @@
 import type { Level, Objective, ObjectiveCheck, LevelCategory } from './objectives'
-import type { MonitoringState, AlertRule, LogLine, MonVerb, AlertStatus } from '../engine/monitoring'
+import type {
+  MonitoringState,
+  AlertRule,
+  LogLine,
+  MonVerb,
+  AlertStatus,
+  MetricType,
+  LabeledMetric,
+  SloRule,
+  AlertCondition,
+} from '../engine/monitoring'
 
 const VALID_CATEGORIES: ReadonlySet<string> = new Set(['basics', 'challenges'])
 const VALID_VERBS: ReadonlySet<string> = new Set(['metrics', 'logs', 'alertCreate', 'alertList', 'ack'])
-const VALID_ALERT_STATUSES: ReadonlySet<string> = new Set(['ok', 'firing', 'acked'])
+const VALID_ALERT_STATUSES: ReadonlySet<string> = new Set(['ok', 'pending', 'firing', 'acked', 'resolved', 'silenced'])
 
 function fail(levelId: string, field: string, reason: string): never {
   const message = `Invalid level "${levelId}": field "${field}" ${reason}`
@@ -47,6 +57,13 @@ function validateMetrics(value: unknown, levelId: string, field: string): Record
   return value as Record<string, number>
 }
 
+function validateAlertCondition(value: unknown, levelId: string, field: string): AlertCondition {
+  if (!isRecord(value)) fail(levelId, field, 'must be an object')
+  const metric = requireNonEmptyString(value.metric, levelId, `${field}.metric`)
+  if (typeof value.threshold !== 'number') fail(levelId, `${field}.threshold`, 'must be a number')
+  return { metric, threshold: value.threshold }
+}
+
 function validateAlertRule(value: unknown, levelId: string, field: string): AlertRule {
   if (!isRecord(value)) fail(levelId, field, 'must be an object')
   const name = requireNonEmptyString(value.name, levelId, `${field}.name`)
@@ -54,7 +71,27 @@ function validateAlertRule(value: unknown, levelId: string, field: string): Aler
   if (typeof value.threshold !== 'number') fail(levelId, `${field}.threshold`, 'must be a number')
   const threshold = value.threshold as number
   const status = requireAlertStatus(value.status, levelId, `${field}.status`)
-  return { name, metric, threshold, status }
+
+  const rule: AlertRule = { name, metric, threshold, status }
+
+  if (value.additionalConditions !== undefined) {
+    if (!Array.isArray(value.additionalConditions)) fail(levelId, `${field}.additionalConditions`, 'must be an array when present')
+    rule.additionalConditions = value.additionalConditions.map((c, i) => validateAlertCondition(c, levelId, `${field}.additionalConditions[${i}]`))
+  }
+  if (value.forCycles !== undefined) {
+    if (typeof value.forCycles !== 'number') fail(levelId, `${field}.forCycles`, 'must be a number when present')
+    rule.forCycles = value.forCycles
+  }
+  if (value.pendingSince !== undefined) {
+    if (typeof value.pendingSince !== 'number') fail(levelId, `${field}.pendingSince`, 'must be a number when present')
+    rule.pendingSince = value.pendingSince
+  }
+  if (value.silencedUntil !== undefined) {
+    if (typeof value.silencedUntil !== 'number') fail(levelId, `${field}.silencedUntil`, 'must be a number when present')
+    rule.silencedUntil = value.silencedUntil
+  }
+
+  return rule
 }
 
 function validateAlerts(value: unknown, levelId: string, field: string): Record<string, AlertRule> {
@@ -78,13 +115,59 @@ function validateLogs(value: unknown, levelId: string, field: string): LogLine[]
   return value.map((entry, i) => validateLogLine(entry, levelId, `${field}[${i}]`))
 }
 
+const VALID_METRIC_TYPES: ReadonlySet<string> = new Set(['counter', 'gauge', 'histogram'])
+
+function validateLabeledMetric(value: unknown, levelId: string, field: string): LabeledMetric {
+  if (!isRecord(value)) fail(levelId, field, 'must be an object')
+  const name = requireNonEmptyString(value.name, levelId, `${field}.name`)
+  const allowedTypes = `must be one of: ${[...VALID_METRIC_TYPES].join(', ')}`
+  if (typeof value.type !== 'string' || !VALID_METRIC_TYPES.has(value.type)) fail(levelId, `${field}.type`, allowedTypes)
+  if (!isRecord(value.labels)) fail(levelId, `${field}.labels`, 'must be an object of string to string')
+  const labels: Record<string, string> = {}
+  for (const [k, v] of Object.entries(value.labels)) {
+    if (typeof v !== 'string') fail(levelId, `${field}.labels.${k}`, 'must be a string')
+    labels[k] = v
+  }
+  if (typeof value.value !== 'number') fail(levelId, `${field}.value`, 'must be a number')
+  return { name, type: value.type as MetricType, labels, value: value.value }
+}
+
+function validateLabeledMetrics(value: unknown, levelId: string, field: string): LabeledMetric[] {
+  if (value === undefined) return []
+  if (!Array.isArray(value)) fail(levelId, field, 'must be an array when present')
+  return value.map((entry, i) => validateLabeledMetric(entry, levelId, `${field}[${i}]`))
+}
+
+function validateSloRule(value: unknown, levelId: string, field: string): SloRule {
+  if (!isRecord(value)) fail(levelId, field, 'must be an object')
+  const name = requireNonEmptyString(value.name, levelId, `${field}.name`)
+  const metric = requireNonEmptyString(value.metric, levelId, `${field}.metric`)
+  if (typeof value.target !== 'number') fail(levelId, `${field}.target`, 'must be a number')
+  return { name, metric, target: value.target }
+}
+
+function validateSlos(value: unknown, levelId: string, field: string): Record<string, SloRule> {
+  if (value === undefined) return {}
+  if (!isRecord(value)) fail(levelId, field, 'must be an object of slo name to SloRule when present')
+  const slos: Record<string, SloRule> = {}
+  for (const [key, rule] of Object.entries(value)) {
+    slos[key] = validateSloRule(rule, levelId, `${field}.${key}`)
+  }
+  return slos
+}
+
 function validateInitialState(value: unknown, levelId: string): MonitoringState {
   const field = 'initialState'
   if (!isRecord(value)) fail(levelId, field, 'must be an object')
+  const tick = value.tick
+  if (tick !== undefined && typeof tick !== 'number') fail(levelId, `${field}.tick`, 'must be a number when present')
   return {
     metrics: validateMetrics(value.metrics, levelId, `${field}.metrics`),
+    labeledMetrics: validateLabeledMetrics(value.labeledMetrics, levelId, `${field}.labeledMetrics`),
     alerts: validateAlerts(value.alerts, levelId, `${field}.alerts`),
+    slos: validateSlos(value.slos, levelId, `${field}.slos`),
     logs: validateLogs(value.logs, levelId, `${field}.logs`),
+    tick: typeof tick === 'number' ? tick : 0,
   }
 }
 
@@ -107,7 +190,19 @@ function validateObjectiveCheck(value: unknown, levelId: string, field: string):
     return { type: 'alertStatus', name, status }
   }
 
-  return fail(levelId, `${field}.type`, 'must be one of: commandRan, alertStatus')
+  if (value.type === 'metricValue') {
+    const name = requireNonEmptyString(value.name, levelId, `${field}.name`)
+    if (typeof value.value !== 'number') fail(levelId, `${field}.value`, 'must be a number')
+    return { type: 'metricValue', name, value: value.value }
+  }
+
+  if (value.type === 'sloBudget') {
+    const name = requireNonEmptyString(value.name, levelId, `${field}.name`)
+    if (typeof value.minBudget !== 'number') fail(levelId, `${field}.minBudget`, 'must be a number')
+    return { type: 'sloBudget', name, minBudget: value.minBudget }
+  }
+
+  return fail(levelId, `${field}.type`, 'must be one of: commandRan, alertStatus, metricValue, sloBudget')
 }
 
 function validateObjective(value: unknown, levelId: string, field: string): Objective {

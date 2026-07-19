@@ -21,8 +21,11 @@ function testLevel(overrides: Partial<Level> = {}): Level {
     category: 'basics',
     initialState: {
       metrics: { cpu_usage: 92 },
+      labeledMetrics: [],
       alerts: {},
+      slos: {},
       logs: [],
+      tick: 0,
     },
     objectives: [{ description: 'succeed', check: { type: 'alertStatus', name: 'high_cpu', status: 'firing' } }],
     hints: ['Probá mon alert create high_cpu cpu_usage 80'],
@@ -50,8 +53,11 @@ describe('startLevel', () => {
       id: 'other-level',
       initialState: {
         metrics: { checkout_latency_ms: 1450 },
+        labeledMetrics: [],
         alerts: {},
+        slos: {},
         logs: [{ service: 'checkout', message: 'ERROR retry exhausted' }],
+        tick: 0,
       },
     }
     startLevel(otherLevel)

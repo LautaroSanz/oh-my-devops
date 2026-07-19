@@ -12,7 +12,7 @@ function stateWith(
   alerts: Record<string, AlertRule> = {},
   logs: MonitoringState['logs'] = [],
 ): MonitoringState {
-  return { metrics, alerts, logs }
+  return { metrics, labeledMetrics: [], alerts, slos: {}, logs, tick: 0 }
 }
 
 describe('applyCommand', () => {
@@ -140,6 +140,13 @@ describe('applyCommand', () => {
   })
 
   it('createMonitoringState returns empty metrics, alerts and logs', () => {
-    expect(createMonitoringState()).toEqual({ metrics: {}, alerts: {}, logs: [] })
+    expect(createMonitoringState()).toEqual({
+      metrics: {},
+      labeledMetrics: [],
+      alerts: {},
+      slos: {},
+      logs: [],
+      tick: 0,
+    })
   })
 })

@@ -63,4 +63,50 @@ describe('parseCommand', () => {
   it('handles quoted names', () => {
     expect(parseCommand('mon logs "checkout service"')).toEqual({ verb: 'logs', name: 'checkout service' })
   })
+
+  it('parses alert create with an optional --for flag', () => {
+    const cmd = parseCommand('mon alert create slow_burn error_rate 5 --for 3')
+    expect(cmd).toEqual({ verb: 'alertCreate', name: 'slow_burn', metric: 'error_rate', threshold: 5, forCycles: 3 })
+  })
+
+  it('alert create without --for has forCycles undefined', () => {
+    const cmd = parseCommand('mon alert create high_cpu cpu_usage 80')
+    expect(cmd?.forCycles).toBeUndefined()
+  })
+
+  it('parses mon tick', () => {
+    expect(parseCommand('mon tick')).toEqual({ verb: 'tick' })
+  })
+
+  it('parses metrics set', () => {
+    const cmd = parseCommand('mon metrics set cpu_usage 42')
+    expect(cmd).toEqual({ verb: 'metricsSet', name: 'cpu_usage', value: 42 })
+  })
+
+  it('parses a labeled metric query', () => {
+    const cmd = parseCommand('mon metrics http_requests_total{status=500}')
+    expect(cmd?.verb).toBe('metrics')
+    expect(cmd?.name).toBe('http_requests_total')
+    expect(cmd?.labels).toEqual({ status: '500' })
+  })
+
+  it('parses record', () => {
+    const cmd = parseCommand('mon record error_ratio http_errors_total / http_requests_total')
+    expect(cmd).toEqual({ verb: 'record', name: 'error_ratio', metricA: 'http_errors_total', op: '/', metricB: 'http_requests_total' })
+  })
+
+  it('parses slo create', () => {
+    const cmd = parseCommand('mon slo create checkout_slo success_rate 99.9')
+    expect(cmd).toEqual({ verb: 'sloCreate', name: 'checkout_slo', metric: 'success_rate', target: 99.9 })
+  })
+
+  it('parses slo read', () => {
+    const cmd = parseCommand('mon slo checkout_slo')
+    expect(cmd).toEqual({ verb: 'sloRead', name: 'checkout_slo' })
+  })
+
+  it('parses silence', () => {
+    const cmd = parseCommand('mon silence noisy_check 5')
+    expect(cmd).toEqual({ verb: 'silence', name: 'noisy_check', cycles: 5 })
+  })
 })

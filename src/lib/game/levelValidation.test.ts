@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { validateLevel } from './levelValidation'
+import type { Level } from './objectives'
 
 function validRawLevel(overrides: Record<string, unknown> = {}): unknown {
   return {
@@ -24,8 +25,15 @@ function validRawLevel(overrides: Record<string, unknown> = {}): unknown {
 
 describe('validateLevel', () => {
   it('returns the level unchanged when every field is valid', () => {
-    const raw = validRawLevel()
-    expect(validateLevel(raw)).toEqual(raw)
+    const raw = validRawLevel() as Level
+    // initialState is normalized: labeledMetrics/slos/tick are always present in
+    // the returned MonitoringState, defaulted here since the fixture omits them
+    // (mirroring how the 8 shipped level JSON files omit them too).
+    const { initialState, ...rest } = raw
+    expect(validateLevel(raw)).toEqual({
+      ...rest,
+      initialState: { ...initialState, labeledMetrics: [], slos: {}, tick: 0 },
+    })
   })
 
   it('accepts a level without maxCommands', () => {
@@ -117,5 +125,70 @@ describe('validateLevel', () => {
 
   it('throws when the level itself is not an object', () => {
     expect(() => validateLevel('not an object')).toThrow(/expected an object/)
+  })
+
+  it('accepts an alert rule with the new optional lifecycle fields', () => {
+    const level = validateLevel({
+      id: 'x', title: 't', description: 'd', category: 'basics',
+      initialState: {
+        metrics: { m: 1 },
+        alerts: { a: { name: 'a', metric: 'm', threshold: 0, status: 'pending', forCycles: 3, pendingSince: 0 } },
+        logs: [],
+      },
+      objectives: [{ description: 'd', check: { type: 'commandRan', verb: 'metrics' } }],
+      hints: [],
+    })
+    expect(level.initialState.alerts.a.forCycles).toBe(3)
+    expect(level.initialState.alerts.a.pendingSince).toBe(0)
+  })
+
+  it('defaults tick to 0 when absent from initialState', () => {
+    const level = validateLevel({
+      id: 'x', title: 't', description: 'd', category: 'basics',
+      initialState: { metrics: {}, alerts: {}, logs: [] },
+      objectives: [{ description: 'd', check: { type: 'commandRan', verb: 'metrics' } }],
+      hints: [],
+    })
+    expect(level.initialState.tick).toBe(0)
+  })
+
+  it('defaults labeledMetrics to an empty array when absent', () => {
+    const level = validateLevel({
+      id: 'x', title: 't', description: 'd', category: 'basics',
+      initialState: { metrics: {}, alerts: {}, logs: [] },
+      objectives: [{ description: 'd', check: { type: 'commandRan', verb: 'metrics' } }],
+      hints: [],
+    })
+    expect(level.initialState.labeledMetrics).toEqual([])
+  })
+
+  it('accepts the new alertStatus values (pending/resolved/silenced)', () => {
+    const level = validateLevel({
+      id: 'x', title: 't', description: 'd', category: 'basics',
+      initialState: { metrics: {}, alerts: {}, logs: [] },
+      objectives: [{ description: 'd', check: { type: 'alertStatus', name: 'a', status: 'silenced' } }],
+      hints: [],
+    })
+    expect(level.objectives[0].check).toEqual({ type: 'alertStatus', name: 'a', status: 'silenced' })
+  })
+
+  it('accepts a metricValue objective check', () => {
+    const level = validateLevel({
+      id: 'x', title: 't', description: 'd', category: 'basics',
+      initialState: { metrics: {}, alerts: {}, logs: [] },
+      objectives: [{ description: 'd', check: { type: 'metricValue', name: 'error_ratio', value: 0.5 } }],
+      hints: [],
+    })
+    expect(level.objectives[0].check).toEqual({ type: 'metricValue', name: 'error_ratio', value: 0.5 })
+  })
+
+  it('accepts a sloBudget objective check', () => {
+    const level = validateLevel({
+      id: 'x', title: 't', description: 'd', category: 'basics',
+      initialState: { metrics: {}, alerts: {}, logs: [] },
+      objectives: [{ description: 'd', check: { type: 'sloBudget', name: 'checkout_slo', minBudget: 0 } }],
+      hints: [],
+    })
+    expect(level.objectives[0].check).toEqual({ type: 'sloBudget', name: 'checkout_slo', minBudget: 0 })
   })
 })

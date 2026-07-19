@@ -5,6 +5,8 @@ export type LevelCategory = 'basics' | 'challenges'
 export type ObjectiveCheck =
   | { type: 'commandRan'; verb: MonVerb; name?: string }
   | { type: 'alertStatus'; name: string; status: AlertStatus }
+  | { type: 'metricValue'; name: string; value: number }
+  | { type: 'sloBudget'; name: string; minBudget: number }
 
 export interface Objective {
   description: string

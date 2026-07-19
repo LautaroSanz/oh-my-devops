@@ -10,7 +10,7 @@ function alertRule(overrides: Partial<AlertRule> = {}): AlertRule {
 describe('checkObjective', () => {
   it('commandRan matches a successfully-run verb, optionally scoped by name', () => {
     const ranCommands: ParsedCommand[] = [{ verb: 'logs', name: 'checkout' }]
-    const state: MonitoringState = { metrics: {}, alerts: {}, logs: [] }
+    const state: MonitoringState = { metrics: {}, labeledMetrics: [], alerts: {}, slos: {}, logs: [], tick: 0 }
     expect(checkObjective({ type: 'commandRan', verb: 'logs' }, state, ranCommands)).toBe(true)
     expect(checkObjective({ type: 'commandRan', verb: 'logs', name: 'checkout' }, state, ranCommands)).toBe(true)
     expect(checkObjective({ type: 'commandRan', verb: 'logs', name: 'auth' }, state, ranCommands)).toBe(false)
@@ -18,13 +18,13 @@ describe('checkObjective', () => {
   })
 
   it('alertStatus matches a rule in the expected status', () => {
-    const state: MonitoringState = { metrics: {}, alerts: { high_cpu: alertRule({ status: 'firing' }) }, logs: [] }
+    const state: MonitoringState = { metrics: {}, labeledMetrics: [], alerts: { high_cpu: alertRule({ status: 'firing' }) }, slos: {}, logs: [], tick: 0 }
     expect(checkObjective({ type: 'alertStatus', name: 'high_cpu', status: 'firing' }, state, [])).toBe(true)
     expect(checkObjective({ type: 'alertStatus', name: 'high_cpu', status: 'acked' }, state, [])).toBe(false)
   })
 
   it('alertStatus is false when the rule does not exist', () => {
-    const state: MonitoringState = { metrics: {}, alerts: {}, logs: [] }
+    const state: MonitoringState = { metrics: {}, labeledMetrics: [], alerts: {}, slos: {}, logs: [], tick: 0 }
     expect(checkObjective({ type: 'alertStatus', name: 'high_cpu', status: 'firing' }, state, [])).toBe(false)
   })
 })
@@ -33,7 +33,7 @@ describe('checkAllObjectives', () => {
   it('returns a boolean per objective in order', () => {
     const level: Level = {
       id: 'test-level', title: 'Test', description: '', category: 'basics',
-      initialState: { metrics: {}, alerts: { high_cpu: alertRule({ status: 'firing' }) }, logs: [] },
+      initialState: { metrics: {}, labeledMetrics: [], alerts: { high_cpu: alertRule({ status: 'firing' }) }, slos: {}, logs: [], tick: 0 },
       objectives: [
         { description: 'a', check: { type: 'alertStatus', name: 'high_cpu', status: 'firing' } },
         { description: 'b', check: { type: 'alertStatus', name: 'high_cpu', status: 'acked' } },
@@ -49,7 +49,7 @@ describe('level registry', () => {
   it('registers and loads a level by id', () => {
     const level: Level = {
       id: 'registry-test', title: 'RT', description: '', category: 'basics',
-      initialState: { metrics: {}, alerts: {}, logs: [] }, objectives: [], hints: [],
+      initialState: { metrics: {}, labeledMetrics: [], alerts: {}, slos: {}, logs: [], tick: 0 }, objectives: [], hints: [],
     }
     registerLevel(level)
     expect(loadLevel('registry-test')).toEqual(level)
@@ -62,7 +62,7 @@ describe('level registry', () => {
   it('getAllLevels includes every registered level', () => {
     const level: Level = {
       id: 'registry-test-2', title: 'RT2', description: '', category: 'basics',
-      initialState: { metrics: {}, alerts: {}, logs: [] }, objectives: [], hints: [],
+      initialState: { metrics: {}, labeledMetrics: [], alerts: {}, slos: {}, logs: [], tick: 0 }, objectives: [], hints: [],
     }
     registerLevel(level)
     expect(getAllLevels().some((l) => l.id === 'registry-test-2')).toBe(true)

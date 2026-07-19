@@ -15,6 +15,11 @@ export function checkObjective(
       const rule = state.alerts[check.name]
       return rule?.status === check.status
     }
+    case 'metricValue':
+    case 'sloBudget':
+      // Real evaluation lands in a later task; unreachable from any currently
+      // shipped level, so fail closed rather than silently passing.
+      return false
   }
 }
 
