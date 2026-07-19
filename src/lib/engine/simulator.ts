@@ -65,6 +65,9 @@ function handleRun(state: DockerState, cmd: ParsedCommand): CommandResult {
   const mounts: { volume: string; path: string }[] = []
   for (const value of mountValues) {
     const [volumeName, path] = value.split(':')
+    if (!volumeName || !path) {
+      return { state, output: `docker: Error response from daemon: invalid volume specification: '${value}'`, error: true }
+    }
     if (!state.volumes[volumeName]) {
       return { state, output: `docker: Error response from daemon: volume ${volumeName} not found`, error: true }
     }

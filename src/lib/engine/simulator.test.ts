@@ -84,6 +84,27 @@ describe('applyCommand', () => {
       })
       expect(result.error).toBe(true)
     })
+
+    it('run -v rejects a mount value with no target path', () => {
+      let state = createDockerState()
+      state = { ...state, images: { 'nginx:latest': { name: 'nginx', tag: 'latest', id: 'abc' } }, volumes: { data: { name: 'data' } } }
+      const result = applyCommand(state, {
+        verb: 'run', name: 'web', image: 'nginx', flags: {}, repeatedFlags: { volume: ['data'] }, args: ['nginx'],
+      })
+      expect(result.error).toBe(true)
+      expect(result.output).toContain('invalid volume specification')
+      expect(result.state.containers['web']).toBeUndefined()
+    })
+
+    it('run -v rejects a mount value with an empty target path', () => {
+      let state = createDockerState()
+      state = { ...state, images: { 'nginx:latest': { name: 'nginx', tag: 'latest', id: 'abc' } }, volumes: { data: { name: 'data' } } }
+      const result = applyCommand(state, {
+        verb: 'run', name: 'web', image: 'nginx', flags: {}, repeatedFlags: { volume: ['data:'] }, args: ['nginx'],
+      })
+      expect(result.error).toBe(true)
+      expect(result.output).toContain('invalid volume specification')
+    })
   })
 
   describe('ps', () => {
