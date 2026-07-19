@@ -8,6 +8,8 @@ export type ObjectiveCheck =
   | { type: 'currentBranch'; name: string }
   | { type: 'branchHead'; name: string; commitId: string }
   | { type: 'commandRan'; verb: GitVerb; name?: string }
+  | { type: 'tagExists'; name: string }
+  | { type: 'tagPoints'; name: string; commitId: string }
 
 export interface Objective {
   description: string

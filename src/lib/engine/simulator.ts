@@ -1,4 +1,4 @@
-import type { GitState, Commit, ParsedCommand, CommandResult } from './repo'
+import type { GitState, Commit, Tag, ParsedCommand, CommandResult } from './repo'
 
 export function createGitState(): GitState {
   return { files: {}, commits: {}, branches: {}, currentBranch: 'main' }
@@ -136,6 +136,30 @@ function handleMerge(state: GitState, cmd: ParsedCommand): CommandResult {
   }
 }
 
+function handleTag(state: GitState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name) {
+    return { state, output: '"git tag" requires a tag name.', error: true }
+  }
+
+  const head = state.branches[state.currentBranch]
+  if (head === undefined) {
+    return { state, output: 'Error: no commits yet on the current branch.', error: true }
+  }
+
+  if (state.tags?.[cmd.name] !== undefined) {
+    return { state, output: `Error: tag "${cmd.name}" already exists.`, error: true }
+  }
+
+  const tag: Tag = cmd.annotated
+    ? { name: cmd.name, commitId: head, message: cmd.message }
+    : { name: cmd.name, commitId: head }
+
+  return {
+    state: { ...state, tags: { ...state.tags, [cmd.name]: tag } },
+    output: `Tag "${cmd.name}" created at ${head}.`,
+  }
+}
+
 function handleLog(state: GitState): CommandResult {
   const head = state.branches[state.currentBranch]
   if (head === undefined) {
@@ -162,5 +186,6 @@ export function applyCommand(state: GitState, cmd: ParsedCommand): CommandResult
     case 'checkout': return handleCheckout(state, cmd)
     case 'merge': return handleMerge(state, cmd)
     case 'log': return handleLog(state)
+    case 'tag': return handleTag(state, cmd)
   }
 }

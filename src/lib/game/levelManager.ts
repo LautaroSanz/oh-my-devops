@@ -20,6 +20,10 @@ export function checkObjective(
       return ranCommands.some(
         (cmd) => cmd.verb === check.verb && (!check.name || cmd.name === check.name),
       )
+    case 'tagExists':
+      return state.tags?.[check.name] !== undefined
+    case 'tagPoints':
+      return state.tags?.[check.name]?.commitId === check.commitId
   }
 }
 

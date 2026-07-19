@@ -198,6 +198,50 @@ describe('applyCommand', () => {
     })
   })
 
+  describe('tag', () => {
+    it('errors when there is no tag name', () => {
+      const state = stateWith({ commits: { c1: { id: 'c1', message: 'x', parent: null } }, branches: { main: 'c1' } })
+      const result = applyCommand(state, parseCommand('git tag')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('errors when there are no commits yet', () => {
+      const state = stateWith({})
+      const result = applyCommand(state, parseCommand('git tag v1.0')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('errors when the tag name already exists', () => {
+      const state = stateWith({
+        commits: { c1: { id: 'c1', message: 'x', parent: null } },
+        branches: { main: 'c1' },
+        tags: { 'v1.0': { name: 'v1.0', commitId: 'c1' } },
+      })
+      const result = applyCommand(state, parseCommand('git tag v1.0')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('creates a lightweight tag at the current branch head, with no message field', () => {
+      const state = stateWith({ commits: { c1: { id: 'c1', message: 'x', parent: null } }, branches: { main: 'c1' } })
+      const result = applyCommand(state, parseCommand('git tag v1.0')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.tags?.['v1.0']).toEqual({ name: 'v1.0', commitId: 'c1' })
+    })
+
+    it('creates an annotated tag with a message', () => {
+      const state = stateWith({ commits: { c1: { id: 'c1', message: 'x', parent: null } }, branches: { main: 'c1' } })
+      const result = applyCommand(state, parseCommand('git tag -a v1.0 -m "Release 1.0"')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.tags?.['v1.0']).toEqual({ name: 'v1.0', commitId: 'c1', message: 'Release 1.0' })
+    })
+
+    it('never mutates state', () => {
+      const state = stateWith({ commits: { c1: { id: 'c1', message: 'x', parent: null } }, branches: { main: 'c1' } })
+      applyCommand(state, parseCommand('git tag v1.0')!)
+      expect(state.tags).toBeUndefined()
+    })
+  })
+
   describe('log', () => {
     it('lists commits from the current branch head to the root, most recent first', () => {
       const state = stateWith({

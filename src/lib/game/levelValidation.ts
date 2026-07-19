@@ -15,6 +15,7 @@ const VALID_VERBS: ReadonlySet<GitVerb> = new Set([
   'checkout',
   'merge',
   'log',
+  'tag',
 ])
 const VALID_CHECK_TYPES: ReadonlySet<string> = new Set([
   'fileStatus',
@@ -22,6 +23,8 @@ const VALID_CHECK_TYPES: ReadonlySet<string> = new Set([
   'currentBranch',
   'branchHead',
   'commandRan',
+  'tagExists',
+  'tagPoints',
 ])
 
 export class LevelValidationError extends Error {
@@ -80,6 +83,18 @@ function validateGitState(raw: unknown, levelId: string): void {
   if (!isNonEmptyString(raw.currentBranch)) {
     fail(levelId, 'initialState.currentBranch', 'must be a non-empty string')
   }
+
+  if (raw.tags !== undefined) {
+    if (!isRecord(raw.tags)) fail(levelId, 'initialState.tags', 'must be an object when present')
+    for (const [name, tag] of Object.entries(raw.tags)) {
+      if (!isRecord(tag) || !isNonEmptyString(tag.name) || !isNonEmptyString(tag.commitId)) {
+        fail(levelId, `initialState.tags["${name}"]`, 'must be a Tag object ({ name, commitId, message? })')
+      }
+      if (tag.message !== undefined && typeof tag.message !== 'string') {
+        fail(levelId, `initialState.tags["${name}"].message`, 'must be a string when present')
+      }
+    }
+  }
 }
 
 function validateObjectiveCheck(raw: unknown, levelId: string, index: number): void {
@@ -113,6 +128,13 @@ function validateObjectiveCheck(raw: unknown, levelId: string, index: number): v
       if (raw.name !== undefined && typeof raw.name !== 'string') {
         fail(levelId, `${field}.name`, 'must be a string when present')
       }
+      return
+    case 'tagExists':
+      if (!isNonEmptyString(raw.name)) fail(levelId, `${field}.name`, 'must be a non-empty string')
+      return
+    case 'tagPoints':
+      if (!isNonEmptyString(raw.name)) fail(levelId, `${field}.name`, 'must be a non-empty string')
+      if (!isNonEmptyString(raw.commitId)) fail(levelId, `${field}.commitId`, 'must be a non-empty string')
       return
   }
 }

@@ -38,6 +38,28 @@ describe('checkObjective', () => {
     expect(checkObjective({ type: 'branchHead', name: 'main', commitId: 'c1' }, state, [])).toBe(false)
   })
 
+  it('tagExists matches an existing tag', () => {
+    const state: GitState = { files: {}, commits: {}, branches: {}, currentBranch: 'main', tags: { 'v1.0': { name: 'v1.0', commitId: 'c1' } } }
+    expect(checkObjective({ type: 'tagExists', name: 'v1.0' }, state, [])).toBe(true)
+    expect(checkObjective({ type: 'tagExists', name: 'v2.0' }, state, [])).toBe(false)
+  })
+
+  it('tagExists is false when there are no tags at all', () => {
+    const state: GitState = { files: {}, commits: {}, branches: {}, currentBranch: 'main' }
+    expect(checkObjective({ type: 'tagExists', name: 'v1.0' }, state, [])).toBe(false)
+  })
+
+  it('tagPoints matches the commit id a tag points to', () => {
+    const state: GitState = { files: {}, commits: {}, branches: {}, currentBranch: 'main', tags: { 'v1.0': { name: 'v1.0', commitId: 'c2' } } }
+    expect(checkObjective({ type: 'tagPoints', name: 'v1.0', commitId: 'c2' }, state, [])).toBe(true)
+    expect(checkObjective({ type: 'tagPoints', name: 'v1.0', commitId: 'c1' }, state, [])).toBe(false)
+  })
+
+  it('tagPoints is false when the tag does not exist', () => {
+    const state: GitState = { files: {}, commits: {}, branches: {}, currentBranch: 'main' }
+    expect(checkObjective({ type: 'tagPoints', name: 'v1.0', commitId: 'c1' }, state, [])).toBe(false)
+  })
+
   it('commandRan matches a successfully-run verb, optionally scoped by name', () => {
     const ranCommands: ParsedCommand[] = [{ verb: 'checkout', name: 'feature' }]
     const state: GitState = { files: {}, commits: {}, branches: {}, currentBranch: 'main' }

@@ -100,4 +100,46 @@ describe('assertValidLevel', () => {
     data.maxCommands = 'five'
     expect(() => assertValidLevel(data)).toThrow(/field "maxCommands"/)
   })
+
+  it('accepts a commandRan check for the tag verb', () => {
+    const data = validLevelData()
+    const objectives = data.objectives as Record<string, unknown>[]
+    objectives[0].check = { type: 'commandRan', verb: 'tag' }
+    expect(() => assertValidLevel(data)).not.toThrow()
+  })
+
+  it('accepts a tagExists check', () => {
+    const data = validLevelData()
+    const objectives = data.objectives as Record<string, unknown>[]
+    objectives[0].check = { type: 'tagExists', name: 'v1.0' }
+    expect(() => assertValidLevel(data)).not.toThrow()
+  })
+
+  it('accepts a tagPoints check', () => {
+    const data = validLevelData()
+    const objectives = data.objectives as Record<string, unknown>[]
+    objectives[0].check = { type: 'tagPoints', name: 'v1.0', commitId: 'c1' }
+    expect(() => assertValidLevel(data)).not.toThrow()
+  })
+
+  it('throws when a tagPoints check is missing commitId', () => {
+    const data = validLevelData()
+    const objectives = data.objectives as Record<string, unknown>[]
+    objectives[0].check = { type: 'tagPoints', name: 'v1.0' }
+    expect(() => assertValidLevel(data)).toThrow(/field "objectives\[0\]\.check\.commitId"/)
+  })
+
+  it('accepts a well-formed initialState.tags', () => {
+    const data = validLevelData()
+    const initialState = data.initialState as Record<string, unknown>
+    initialState.tags = { 'v1.0': { name: 'v1.0', commitId: 'c1' } }
+    expect(() => assertValidLevel(data)).not.toThrow()
+  })
+
+  it('throws when initialState.tags has a malformed entry', () => {
+    const data = validLevelData()
+    const initialState = data.initialState as Record<string, unknown>
+    initialState.tags = { 'v1.0': { name: 'v1.0' } }
+    expect(() => assertValidLevel(data)).toThrow(/field "initialState\.tags\["v1\.0"\]"/)
+  })
 })

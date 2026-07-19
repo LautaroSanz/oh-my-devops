@@ -56,4 +56,16 @@ describe('parseCommand', () => {
   it('handles quoted paths with spaces', () => {
     expect(parseCommand('git add "release notes.md"')).toEqual({ verb: 'add', path: 'release notes.md' })
   })
+
+  it('parses a lightweight git tag', () => {
+    expect(parseCommand('git tag v1.0')).toEqual({
+      verb: 'tag', name: 'v1.0', annotated: false, message: undefined,
+    })
+  })
+
+  it('parses an annotated git tag', () => {
+    expect(parseCommand('git tag -a v1.0 -m "Release 1.0"')).toEqual({
+      verb: 'tag', name: 'v1.0', annotated: true, message: 'Release 1.0',
+    })
+  })
 })
