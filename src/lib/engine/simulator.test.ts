@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { createNetState, applyCommand } from './simulator'
+import { createNetState, applyCommand, hasRoute } from './simulator'
 import { parseCommand } from './parser'
 import type { NetState, HostState } from './network'
 
@@ -234,5 +234,23 @@ describe('applyCommand', () => {
 
   it('createNetState returns empty hosts, firewall, subnets, routes, and scoped firewall collections', () => {
     expect(createNetState()).toEqual({ hosts: {}, firewall: {}, subnets: {}, routes: [], scopedFirewall: [] })
+  })
+
+  describe('route add', () => {
+    it('route add appends a directional route', () => {
+      const result = applyCommand(createNetState(), { verb: 'routeAdd', from: 'operator', to: 'dmz' })
+      expect(result.error).toBeFalsy()
+      expect(result.state.routes).toEqual([{ from: 'operator', to: 'dmz' }])
+    })
+
+    it('route add does not grant the reverse direction', () => {
+      const result = applyCommand(createNetState(), { verb: 'routeAdd', from: 'operator', to: 'dmz' })
+      expect(hasRoute(result.state, 'dmz', 'operator')).toBe(false)
+    })
+
+    it('route add requires both subnets', () => {
+      const result = applyCommand(createNetState(), { verb: 'routeAdd', from: 'operator', to: undefined })
+      expect(result.error).toBe(true)
+    })
   })
 })

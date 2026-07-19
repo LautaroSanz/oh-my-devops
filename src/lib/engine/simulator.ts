@@ -108,6 +108,16 @@ function handleFwList(state: NetState): CommandResult {
   return { state, output: lines.join('\n') }
 }
 
+function handleRouteAdd(state: NetState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.from || !cmd.to) {
+    return { state, output: '"net route add" requiere una subred de origen y una de destino.', error: true }
+  }
+  return {
+    state: { ...state, routes: [...state.routes, { from: cmd.from, to: cmd.to }] },
+    output: `Ruta agregada: ${cmd.from} -> ${cmd.to}`,
+  }
+}
+
 export function applyCommand(state: NetState, cmd: ParsedCommand): CommandResult {
   switch (cmd.verb) {
     case 'dig': return handleDig(state, cmd)
@@ -115,7 +125,7 @@ export function applyCommand(state: NetState, cmd: ParsedCommand): CommandResult
     case 'fwAllow': return handleFwAllow(state, cmd)
     case 'fwDeny': return handleFwDeny(state, cmd)
     case 'fwList': return handleFwList(state)
-    case 'routeAdd': return { state, output: 'not yet implemented', error: true }
+    case 'routeAdd': return handleRouteAdd(state, cmd)
     case 'traceroute': return { state, output: 'not yet implemented', error: true }
   }
 }
