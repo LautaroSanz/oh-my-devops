@@ -21,7 +21,9 @@ export function checkObjective(
         (cmd) =>
           cmd.verb === check.verb &&
           (check.host === undefined || cmd.host === check.host) &&
-          (check.port === undefined || cmd.port === check.port),
+          (check.port === undefined || cmd.port === check.port) &&
+          (check.from === undefined || cmd.from === check.from) &&
+          (check.to === undefined || cmd.to === check.to),
       )
     case 'scopedFirewallRule':
       return state.scopedFirewall.some(

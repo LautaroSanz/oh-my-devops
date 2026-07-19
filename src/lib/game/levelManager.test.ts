@@ -33,6 +33,15 @@ describe('checkObjective', () => {
     expect(checkObjective({ type: 'commandRan', verb: 'dig' }, state, ranCommands)).toBe(false)
   })
 
+  it('commandRan optionally scopes by from/to for routeAdd', () => {
+    const ranCommands: ParsedCommand[] = [{ verb: 'routeAdd', from: 'operator', to: 'dmz' }]
+    const state: NetState = { hosts: {}, firewall: {}, subnets: {}, routes: [], scopedFirewall: [] }
+    expect(checkObjective({ type: 'commandRan', verb: 'routeAdd' }, state, ranCommands)).toBe(true)
+    expect(checkObjective({ type: 'commandRan', verb: 'routeAdd', from: 'operator', to: 'dmz' }, state, ranCommands)).toBe(true)
+    expect(checkObjective({ type: 'commandRan', verb: 'routeAdd', from: 'operator', to: 'datos' }, state, ranCommands)).toBe(false)
+    expect(checkObjective({ type: 'commandRan', verb: 'routeAdd', from: 'dmz', to: 'operator' }, state, ranCommands)).toBe(false)
+  })
+
   it('scopedFirewallRule objective is satisfied when a matching rule with that action exists', () => {
     const state = { ...createNetState(), scopedFirewall: [{ port: 80, fromSubnet: 'operator', action: 'allow' as const }] }
     const check: ObjectiveCheck = { type: 'scopedFirewallRule', port: 80, fromSubnet: 'operator', action: 'allow' }
