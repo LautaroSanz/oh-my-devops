@@ -192,6 +192,33 @@ function handleCherryPick(state: GitState, cmd: ParsedCommand): CommandResult {
   }
 }
 
+function handleReset(state: GitState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.commitId) {
+    return { state, output: '"git reset" requires a commit id.', error: true }
+  }
+
+  const currentHead = state.branches[state.currentBranch]
+  if (!state.commits[cmd.commitId] || !isAncestor(state.commits, cmd.commitId, currentHead ?? '')) {
+    return {
+      state,
+      output: `error: "${cmd.commitId}" is not an ancestor of the current branch — reset only supports moving backward in history in this simulator.`,
+      error: true,
+    }
+  }
+
+  const mode = cmd.mode ?? 'mixed'
+  const files = { ...state.files }
+  for (const [path, status] of Object.entries(files)) {
+    if (mode === 'mixed' && status === 'staged') files[path] = 'modified'
+    if (mode === 'hard' && (status === 'staged' || status === 'modified')) files[path] = 'committed'
+  }
+
+  return {
+    state: { ...state, files, branches: { ...state.branches, [state.currentBranch]: cmd.commitId } },
+    output: `HEAD is now at ${cmd.commitId} (${mode} reset).`,
+  }
+}
+
 function handleLog(state: GitState): CommandResult {
   const head = state.branches[state.currentBranch]
   if (head === undefined) {
@@ -220,5 +247,6 @@ export function applyCommand(state: GitState, cmd: ParsedCommand): CommandResult
     case 'log': return handleLog(state)
     case 'tag': return handleTag(state, cmd)
     case 'cherry-pick': return handleCherryPick(state, cmd)
+    case 'reset': return handleReset(state, cmd)
   }
 }

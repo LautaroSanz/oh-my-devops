@@ -72,4 +72,20 @@ describe('parseCommand', () => {
   it('parses git cherry-pick with a commit id', () => {
     expect(parseCommand('git cherry-pick c2')).toEqual({ verb: 'cherry-pick', commitId: 'c2' })
   })
+
+  it('parses git reset --soft', () => {
+    expect(parseCommand('git reset --soft c1')).toEqual({ verb: 'reset', mode: 'soft', commitId: 'c1' })
+  })
+
+  it('parses git reset --mixed', () => {
+    expect(parseCommand('git reset --mixed c1')).toEqual({ verb: 'reset', mode: 'mixed', commitId: 'c1' })
+  })
+
+  it('parses git reset --hard', () => {
+    expect(parseCommand('git reset --hard c1')).toEqual({ verb: 'reset', mode: 'hard', commitId: 'c1' })
+  })
+
+  it('parses a bare git reset as mixed mode', () => {
+    expect(parseCommand('git reset c1')).toEqual({ verb: 'reset', mode: 'mixed', commitId: 'c1' })
+  })
 })

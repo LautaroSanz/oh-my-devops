@@ -115,6 +115,13 @@ describe('assertValidLevel', () => {
     expect(() => assertValidLevel(data)).not.toThrow()
   })
 
+  it('accepts a commandRan check for the reset verb', () => {
+    const data = validLevelData()
+    const objectives = data.objectives as Record<string, unknown>[]
+    objectives[0].check = { type: 'commandRan', verb: 'reset' }
+    expect(() => assertValidLevel(data)).not.toThrow()
+  })
+
   it('accepts a tagExists check', () => {
     const data = validLevelData()
     const objectives = data.objectives as Record<string, unknown>[]

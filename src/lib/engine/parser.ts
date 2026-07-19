@@ -2,7 +2,7 @@ import type { ParsedCommand, GitVerb } from './repo'
 
 const VALID_VERBS: ReadonlySet<string> = new Set([
   'add', 'commit', 'branch', 'checkout', 'merge', 'log',
-  'tag', 'cherry-pick',
+  'tag', 'cherry-pick', 'reset',
 ])
 
 export function parseCommand(input: string): ParsedCommand | null {
@@ -44,6 +44,15 @@ export function parseCommand(input: string): ParsedCommand | null {
     }
     case 'cherry-pick':
       return { verb: 'cherry-pick', commitId: rest[0] }
+    case 'reset': {
+      const modeFlags: Record<string, 'soft' | 'mixed' | 'hard'> = {
+        '--soft': 'soft', '--mixed': 'mixed', '--hard': 'hard',
+      }
+      const flagToken = rest.find((t) => t in modeFlags)
+      const mode = flagToken ? modeFlags[flagToken] : 'mixed'
+      const commitId = rest.find((t) => !(t in modeFlags))
+      return { verb: 'reset', mode, commitId }
+    }
   }
 }
 

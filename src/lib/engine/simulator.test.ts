@@ -304,6 +304,82 @@ describe('applyCommand', () => {
     })
   })
 
+  describe('reset', () => {
+    function twoCommitState(overrides: Partial<GitState> = {}): GitState {
+      return stateWith({
+        commits: {
+          c1: { id: 'c1', message: 'first', parent: null },
+          c2: { id: 'c2', message: 'second', parent: 'c1' },
+        },
+        branches: { main: 'c2' },
+        ...overrides,
+      })
+    }
+
+    it('errors when there is no commit id', () => {
+      const result = applyCommand(twoCommitState(), parseCommand('git reset --soft')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('errors when the commit id does not exist', () => {
+      const result = applyCommand(twoCommitState(), parseCommand('git reset --soft c9')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('errors when the commit id is not an ancestor of the current head', () => {
+      const state = twoCommitState({
+        commits: {
+          c1: { id: 'c1', message: 'first', parent: null },
+          c2: { id: 'c2', message: 'second', parent: 'c1' },
+          c3: { id: 'c3', message: 'sibling', parent: 'c1' },
+        },
+        branches: { main: 'c2' },
+      })
+      const result = applyCommand(state, parseCommand('git reset --soft c3')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('--soft moves the branch pointer and leaves a staged file staged', () => {
+      const state = twoCommitState({ files: { 'a.txt': 'staged' } })
+      const result = applyCommand(state, parseCommand('git reset --soft c1')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.branches['main']).toBe('c1')
+      expect(result.state.files['a.txt']).toBe('staged')
+    })
+
+    it('--mixed unstages a staged file, leaving committed files untouched', () => {
+      const state = twoCommitState({ files: { 'a.txt': 'staged', 'b.txt': 'committed' } })
+      const result = applyCommand(state, parseCommand('git reset --mixed c1')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.branches['main']).toBe('c1')
+      expect(result.state.files['a.txt']).toBe('modified')
+      expect(result.state.files['b.txt']).toBe('committed')
+    })
+
+    it('bare reset (default mixed) unstages a staged file', () => {
+      const state = twoCommitState({ files: { 'a.txt': 'staged' } })
+      const result = applyCommand(state, parseCommand('git reset c1')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.files['a.txt']).toBe('modified')
+    })
+
+    it('--hard moves the pointer and discards staged and modified changes', () => {
+      const state = twoCommitState({ files: { 'a.txt': 'staged', 'b.txt': 'modified' } })
+      const result = applyCommand(state, parseCommand('git reset --hard c1')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.branches['main']).toBe('c1')
+      expect(result.state.files['a.txt']).toBe('committed')
+      expect(result.state.files['b.txt']).toBe('committed')
+    })
+
+    it('never mutates state', () => {
+      const state = twoCommitState({ files: { 'a.txt': 'staged' } })
+      applyCommand(state, parseCommand('git reset --hard c1')!)
+      expect(state.branches['main']).toBe('c2')
+      expect(state.files['a.txt']).toBe('staged')
+    })
+  })
+
   describe('log', () => {
     it('lists commits from the current branch head to the root, most recent first', () => {
       const state = stateWith({
