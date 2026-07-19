@@ -97,9 +97,11 @@ function handleLs(state: LinuxState): CommandResult {
   const lines = children.map((path) => {
     const entry = state.filesystem[path]
     const name = path.slice(path.lastIndexOf('/') + 1)
-    if (entry.type === 'symlink') return `${entry.permissions}  ${name} -> ${entry.linkTarget}`
+    const typeChar = entry.type === 'dir' ? 'd' : entry.type === 'symlink' ? 'l' : '-'
+    const perms = `${typeChar}${entry.permissions}`
+    if (entry.type === 'symlink') return `${perms}  ${name} -> ${entry.linkTarget}`
     const label = entry.type === 'dir' ? `${name}/` : name
-    return `${entry.permissions}  ${label}`
+    return `${perms}  ${label}`
   })
 
   return { state, output: lines.join('\n') }

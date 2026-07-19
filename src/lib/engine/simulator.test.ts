@@ -29,13 +29,13 @@ describe('applyCommand', () => {
       const state = stateWith()
       const result = applyCommand(state, parseCommand('ls')!)
       expect(result.error).toBeUndefined()
-      expect(result.output).toBe('rwxr-xr-x  docs/\n---r--r--  secreto.txt')
+      expect(result.output).toBe('drwxr-xr-x  docs/\n----r--r--  secreto.txt')
     })
 
     it('lists only the direct children, not deeper descendants', () => {
       const state = stateWith({ cwd: '/home/user/docs' })
       const result = applyCommand(state, parseCommand('ls')!)
-      expect(result.output).toBe('rw-r--r--  config.txt')
+      expect(result.output).toBe('-rw-r--r--  config.txt')
     })
 
     it('never mutates state', () => {
