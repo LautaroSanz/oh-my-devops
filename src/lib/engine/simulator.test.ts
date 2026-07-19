@@ -394,4 +394,20 @@ describe('applyCommand', () => {
     expect(result.output).toContain('Name:')
     expect(result.output).toContain('web')
   })
+
+  it('inspect shows a volume by name', () => {
+    let state = createDockerState()
+    state = { ...state, volumes: { data: { name: 'data' } } }
+    const result = applyCommand(state, { verb: 'inspect', name: 'data', flags: {}, repeatedFlags: {}, args: [] })
+    expect(result.error).toBeUndefined()
+    expect(result.output).toContain('Name:')
+    expect(result.output).toContain('data')
+  })
+
+  it('inspect still reports not found for a genuinely nonexistent name', () => {
+    const state = createDockerState()
+    const result = applyCommand(state, { verb: 'inspect', name: 'ghost', flags: {}, repeatedFlags: {}, args: [] })
+    expect(result.error).toBe(true)
+    expect(result.output).toContain('No such object')
+  })
 })

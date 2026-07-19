@@ -329,6 +329,10 @@ function handleInspect(state: DockerState, cmd: ParsedCommand): CommandResult {
   if (image) {
     return { state, output: [`Repository: ${image.name}`, `Tag:        ${image.tag}`, `Id:         ${image.id}`].join('\n') }
   }
+  const volume = state.volumes[cmd.name]
+  if (volume) {
+    return { state, output: `Name:        ${volume.name}` }
+  }
   return { state, output: `Error: No such object: ${cmd.name}`, error: true }
 }
 
