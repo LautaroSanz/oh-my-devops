@@ -62,9 +62,15 @@ export function getAllLevels(): Level[] {
 export function getUnlockedLevels(progress: Record<string, LevelProgress>): string[] {
   const allLevels = getAllLevels()
   const basics = allLevels.filter((l) => l.category === 'basics')
+  const challenges = allLevels.filter((l) => l.category === 'challenges')
   const allBasicsComplete = basics.length > 0 && basics.every((l) => progress[l.id]?.completed === true)
+  const allChallengesComplete = challenges.length > 0 && challenges.every((l) => progress[l.id]?.completed === true)
 
   return allLevels
-    .filter((l) => l.category === 'basics' || allBasicsComplete)
+    .filter((l) => {
+      if (l.category === 'basics') return true
+      if (l.category === 'challenges') return allBasicsComplete
+      return allBasicsComplete && allChallengesComplete
+    })
     .map((l) => l.id)
 }

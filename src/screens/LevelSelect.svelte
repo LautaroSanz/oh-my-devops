@@ -37,7 +37,11 @@
           </span>
           <span class="desc">{level.description}</span>
           {#if !isUnlocked}
-            <span class="lock">🔒 Completá todos los niveles básicos para desbloquear</span>
+            <span class="lock">
+              🔒 {level.category === 'advanced'
+                ? 'Completá todos los niveles de challenges para desbloquear'
+                : 'Completá todos los niveles básicos para desbloquear'}
+            </span>
           {/if}
         </button>
       </li>
