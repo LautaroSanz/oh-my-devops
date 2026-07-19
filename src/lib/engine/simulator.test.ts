@@ -35,6 +35,33 @@ describe('applyCommand', () => {
       applyCommand(state, parseCommand('mon metrics cpu_usage')!)
       expect(state.metrics.cpu_usage).toBe(92)
     })
+
+    it('reads a labeled metric by exact label match', () => {
+      const state = { ...createMonitoringState(), labeledMetrics: [
+        { name: 'http_requests_total', type: 'counter' as const, labels: { status: '500' }, value: 12 },
+        { name: 'http_requests_total', type: 'counter' as const, labels: { status: '200' }, value: 943 },
+      ] }
+      const result = applyCommand(state, { verb: 'metrics', name: 'http_requests_total', labels: { status: '500' } })
+      expect(result.error).toBeFalsy()
+      expect(result.output).toContain('12')
+    })
+
+    it('errors when no labeled series matches', () => {
+      const state = { ...createMonitoringState(), labeledMetrics: [
+        { name: 'http_requests_total', type: 'counter' as const, labels: { status: '200' }, value: 943 },
+      ] }
+      const result = applyCommand(state, { verb: 'metrics', name: 'http_requests_total', labels: { status: '500' } })
+      expect(result.error).toBe(true)
+    })
+
+    it('errors when more than one labeled series matches (ambiguous selector)', () => {
+      const state = { ...createMonitoringState(), labeledMetrics: [
+        { name: 'http_requests_total', type: 'counter' as const, labels: { status: '500', method: 'GET' }, value: 5 },
+        { name: 'http_requests_total', type: 'counter' as const, labels: { status: '500', method: 'POST' }, value: 7 },
+      ] }
+      const result = applyCommand(state, { verb: 'metrics', name: 'http_requests_total', labels: { status: '500' } })
+      expect(result.error).toBe(true)
+    })
   })
 
   describe('logs', () => {

@@ -8,6 +8,10 @@ function hasOwn(record: object, key: string): boolean {
   return Object.prototype.hasOwnProperty.call(record, key)
 }
 
+function formatLabels(labels: Record<string, string>): string {
+  return Object.entries(labels).map(([k, v]) => `${k}="${v}"`).join(',')
+}
+
 export function createMonitoringState(): MonitoringState {
   return { metrics: {}, labeledMetrics: [], alerts: {}, slos: {}, logs: [], tick: 0 }
 }
@@ -15,6 +19,19 @@ export function createMonitoringState(): MonitoringState {
 function handleMetrics(state: MonitoringState, cmd: ParsedCommand): CommandResult {
   if (!cmd.name) {
     return { state, output: '"mon metrics" requires a metric name.', error: true }
+  }
+
+  if (cmd.labels) {
+    const matches = state.labeledMetrics.filter(
+      (m) => m.name === cmd.name && Object.entries(cmd.labels!).every(([k, v]) => m.labels[k] === v),
+    )
+    if (matches.length === 0) {
+      return { state, output: `Error: no series found for ${cmd.name}{${formatLabels(cmd.labels)}}`, error: true }
+    }
+    if (matches.length > 1) {
+      return { state, output: `Error: ambiguous selector, ${matches.length} series match ${cmd.name}{${formatLabels(cmd.labels)}}`, error: true }
+    }
+    return { state, output: `${cmd.name}{${formatLabels(matches[0].labels)}} = ${matches[0].value}` }
   }
 
   if (!hasOwn(state.metrics, cmd.name)) {
