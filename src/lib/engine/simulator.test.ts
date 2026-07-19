@@ -23,17 +23,70 @@ describe('applyCommand', () => {
       expect(result.output).toContain('10.0.0.5')
     })
 
-    it('errors with "unknown host" when the host does not exist', () => {
+    it('errors with "NXDOMAIN" when the host does not exist', () => {
       const state = stateWith({})
       const result = applyCommand(state, parseCommand('net dig ghost')!)
       expect(result.error).toBe(true)
-      expect(result.output).toContain('unknown host')
+      expect(result.output).toContain('NXDOMAIN')
     })
 
     it('never mutates state', () => {
       const state = stateWith({ web: host() })
       applyCommand(state, parseCommand('net dig web')!)
       expect(state.hosts['web']).toEqual(host())
+    })
+
+    it('dig on an unknown host reports NXDOMAIN explicitly', () => {
+      const result = applyCommand(createNetState(), { verb: 'dig', host: 'ghost' })
+      expect(result.error).toBe(true)
+      expect(result.output).toContain('NXDOMAIN')
+    })
+
+    it('dig on a plain A record resolves directly, unchanged from before', () => {
+      const state = { ...createNetState(), hosts: { web: { name: 'web', ip: '10.0.0.5', port: 80, protocol: 'HTTP' } } }
+      const result = applyCommand(state, { verb: 'dig', host: 'web' })
+      expect(result.error).toBeFalsy()
+      expect(result.output).toContain('10.0.0.5')
+    })
+
+    it('dig follows a single CNAME hop to the final A record', () => {
+      const state = {
+        ...createNetState(),
+        hosts: {
+          alias: { name: 'alias', ip: '', port: 80, protocol: 'HTTP', cname: 'web' },
+          web: { name: 'web', ip: '10.0.0.5', port: 80, protocol: 'HTTP' },
+        },
+      }
+      const result = applyCommand(state, { verb: 'dig', host: 'alias' })
+      expect(result.error).toBeFalsy()
+      expect(result.output).toContain('web')
+      expect(result.output).toContain('10.0.0.5')
+    })
+
+    it('dig follows a multi-hop CNAME chain', () => {
+      const state = {
+        ...createNetState(),
+        hosts: {
+          a: { name: 'a', ip: '', port: 80, protocol: 'HTTP', cname: 'b' },
+          b: { name: 'b', ip: '', port: 80, protocol: 'HTTP', cname: 'c' },
+          c: { name: 'c', ip: '10.0.0.9', port: 80, protocol: 'HTTP' },
+        },
+      }
+      const result = applyCommand(state, { verb: 'dig', host: 'a' })
+      expect(result.error).toBeFalsy()
+      expect(result.output).toContain('10.0.0.9')
+    })
+
+    it('dig detects a CNAME cycle without hanging', () => {
+      const state = {
+        ...createNetState(),
+        hosts: {
+          a: { name: 'a', ip: '', port: 80, protocol: 'HTTP', cname: 'b' },
+          b: { name: 'b', ip: '', port: 80, protocol: 'HTTP', cname: 'a' },
+        },
+      }
+      const result = applyCommand(state, { verb: 'dig', host: 'a' })
+      expect(result.error).toBe(true)
     })
   })
 

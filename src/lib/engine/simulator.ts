@@ -41,12 +41,29 @@ function handleDig(state: NetState, cmd: ParsedCommand): CommandResult {
     return { state, output: '"net dig" requiere un host.', error: true }
   }
 
-  const host = resolveHost(state, cmd.host)
-  if (!host) {
-    return { state, output: `Error: no se pudo resolver "${cmd.host}" (unknown host)`, error: true }
-  }
+  const chain: string[] = []
+  let current = cmd.host
+  const visited = new Set<string>()
 
-  return { state, output: `${host.name} resuelve a ${host.ip}` }
+  while (true) {
+    if (visited.has(current)) {
+      return { state, output: `Error: ciclo de CNAME detectado en la cadena ${chain.join(' -> ')}`, error: true }
+    }
+    visited.add(current)
+
+    const host = resolveHost(state, current)
+    if (!host) {
+      return { state, output: `Error: NXDOMAIN: no existe el host "${current}"`, error: true }
+    }
+
+    if (host.cname === undefined) {
+      const lines = [...chain.map((name) => `${name} es un CNAME de`), `${host.name} resuelve a ${host.ip}`]
+      return { state, output: lines.join(' ') }
+    }
+
+    chain.push(host.name)
+    current = host.cname
+  }
 }
 
 function handlePing(state: NetState, cmd: ParsedCommand): CommandResult {
