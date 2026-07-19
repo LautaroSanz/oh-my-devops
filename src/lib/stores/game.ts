@@ -1,8 +1,8 @@
 import { writable, derived, get } from 'svelte/store'
 import type { Level } from '../game/objectives'
 import type { CommandResult, ParsedCommand, LinuxVerb } from '../engine/filesystem'
-import { parseCommand } from '../engine/parser'
-import { applyCommand } from '../engine/simulator'
+import { parseCommandLine } from '../engine/parser'
+import { applyCommandLine } from '../engine/simulator'
 import { checkAllObjectives } from '../game/levelManager'
 import { calculateScore } from '../game/scoring'
 import { linuxState, resetLinuxState } from './linux'
@@ -67,19 +67,21 @@ export function executeCommand(input: string): CommandResult | null {
     return { state: get(linuxState), output: '\x1b[2J\x1b[H', clear: true }
   }
 
-  const cmd = parseCommand(input)
-  if (!cmd) return null
+  const line = parseCommandLine(input)
+  if (!line) return null
 
   const state = get(linuxState)
-  const result = applyCommand(state, cmd)
+  const result = applyCommandLine(state, line)
   linuxState.set(result.state)
 
   if (!result.error) {
-    STAT_INCREMENTERS[cmd.verb]?.()
+    for (const stage of line.stages) {
+      STAT_INCREMENTERS[stage.verb]?.()
+    }
   }
 
   gameState.update((g) => {
-    const ranCommands = result.error ? g.ranCommands : [...g.ranCommands, cmd]
+    const ranCommands = result.error ? g.ranCommands : [...g.ranCommands, ...line.stages]
     const objectiveResults = g.currentLevel
       ? checkAllObjectives(g.currentLevel, result.state, ranCommands)
       : g.objectiveResults

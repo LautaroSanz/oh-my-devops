@@ -211,6 +211,33 @@ describe('executeCommand', () => {
     executeCommand('export FOO=bar')
     expect(get(playerSave).stats.envVarsSet).toBe(1)
   })
+
+  it('supports a pipe: filters ls output through grep', () => {
+    startLevel(testLevel({
+      initialState: {
+        filesystem: {
+          '/': { type: 'dir', permissions: 'rwxr-xr-x' },
+          '/payments-old': { type: 'dir', permissions: 'rwxr-xr-x' },
+          '/payments-live': { type: 'dir', permissions: 'rwxr-xr-x' },
+        },
+        cwd: '/', processes: {}, env: {},
+      },
+    }))
+    const result = executeCommand('ls | grep live')
+
+    expect(result?.output).toContain('payments-live')
+    expect(get(gameState).ranCommands.map((c) => c.verb)).toEqual(['ls', 'grep'])
+  })
+
+  it('supports redirection: echo writes a new file', () => {
+    executeCommand('echo hola > out.txt')
+    expect(get(linuxState).filesystem['/out.txt']?.content).toBe('hola')
+  })
+
+  it('does not add any stage to ranCommands when the pipeline errors', () => {
+    executeCommand('cat nope.txt | grep x')
+    expect(get(gameState).ranCommands).toEqual([])
+  })
 })
 
 describe('revealHint', () => {
