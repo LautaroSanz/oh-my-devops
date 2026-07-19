@@ -43,6 +43,10 @@ function handlePlan(state: IacState): CommandResult {
 }
 
 function handleApply(state: IacState): CommandResult {
+  if (state.lock) {
+    return { state, output: `Error: state is locked (held by ${state.lock.holder}). Run "iac state unlock" first.`, error: true }
+  }
+
   const toApply = Object.values(state.resources).filter((r) => r.status === 'planned' || r.status === 'drifted')
   if (toApply.length === 0) return { state, output: 'Nothing to apply.', error: true }
 
@@ -74,6 +78,9 @@ function handleApply(state: IacState): CommandResult {
 }
 
 function handleDestroy(state: IacState, cmd: ParsedCommand): CommandResult {
+  if (state.lock) {
+    return { state, output: `Error: state is locked (held by ${state.lock.holder}). Run "iac state unlock" first.`, error: true }
+  }
   if (!cmd.name) return { state, output: '"iac destroy" requires a resource name.', error: true }
 
   const resource = state.resources[cmd.name]
@@ -113,6 +120,9 @@ function handleShow(state: IacState, cmd: ParsedCommand): CommandResult {
 }
 
 function handleImport(state: IacState, cmd: ParsedCommand): CommandResult {
+  if (state.lock) {
+    return { state, output: `Error: state is locked (held by ${state.lock.holder}). Run "iac state unlock" first.`, error: true }
+  }
   if (!cmd.name) return { state, output: '"iac import" requires a resource name.', error: true }
 
   const resource = state.resources[cmd.name]
@@ -203,6 +213,25 @@ function handleWorkspaceList(state: IacState): CommandResult {
   return { state, output: lines.join('\n') }
 }
 
+function handleStateLock(state: IacState): CommandResult {
+  if (state.lock) return { state, output: `Error: state is already locked (held by ${state.lock.holder}).`, error: true }
+  return { state: { ...state, lock: { holder: 'you' } }, output: 'State locked.' }
+}
+
+function handleStateUnlock(state: IacState, cmd: ParsedCommand): CommandResult {
+  if (!state.lock) return { state, output: 'Error: state is not locked.', error: true }
+
+  const force = cmd.flags['force'] === true
+  if (state.lock.holder !== 'you' && !force) {
+    return {
+      state,
+      output: `Error: state is locked by "${state.lock.holder}". Use "iac state unlock --force" to override.`,
+      error: true,
+    }
+  }
+  return { state: { ...state, lock: null }, output: 'State unlocked.' }
+}
+
 export function applyCommand(state: IacState, cmd: ParsedCommand): CommandResult {
   switch (cmd.verb) {
     case 'plan': return handlePlan(state)
@@ -216,9 +245,7 @@ export function applyCommand(state: IacState, cmd: ParsedCommand): CommandResult
     case 'workspaceNew': return handleWorkspaceNew(state, cmd)
     case 'workspaceSelect': return handleWorkspaceSelect(state, cmd)
     case 'workspaceList': return handleWorkspaceList(state)
-    // stateLock/stateUnlock are wired in task-by-task below (Wave 2a) — this
-    // default keeps the switch exhaustive (satisfies the TS return-type checker)
-    // between tasks.
-    default: return { state, output: `Error: "${cmd.verb}" is not implemented yet.`, error: true }
+    case 'stateLock': return handleStateLock(state)
+    case 'stateUnlock': return handleStateUnlock(state, cmd)
   }
 }

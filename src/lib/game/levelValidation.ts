@@ -99,6 +99,14 @@ function validateInitialState(value: unknown, errors: string[]): void {
     errors.push('initialState.currentWorkspace must be a non-empty string when present')
   }
   validateWorkspaces(value.workspaces, errors)
+  validateLock(value.lock, errors)
+}
+
+function validateLock(value: unknown, errors: string[]): void {
+  if (value === undefined || value === null) return
+  if (!isRecord(value) || typeof value.holder !== 'string' || value.holder === '') {
+    errors.push('initialState.lock must be null or { holder: string } when present')
+  }
 }
 
 function validateWorkspaces(value: unknown, errors: string[]): void {

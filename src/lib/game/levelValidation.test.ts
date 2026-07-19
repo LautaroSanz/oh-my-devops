@@ -207,6 +207,27 @@ describe('validateLevel', () => {
     expect(validateLevel(level).some((e) => e.includes('currentWorkspace'))).toBe(true)
   })
 
+  it('accepts a level with a pre-seeded lock', () => {
+    const level = validLevel()
+    const state = level.initialState as Record<string, unknown>
+    state.lock = { holder: 'ci-pipeline' }
+    expect(validateLevel(level)).toEqual([])
+  })
+
+  it('accepts a level with an explicit null lock', () => {
+    const level = validLevel()
+    const state = level.initialState as Record<string, unknown>
+    state.lock = null
+    expect(validateLevel(level)).toEqual([])
+  })
+
+  it('flags a malformed lock', () => {
+    const level = validLevel()
+    const state = level.initialState as Record<string, unknown>
+    state.lock = { holder: 42 }
+    expect(validateLevel(level).some((e) => e.includes('lock'))).toBe(true)
+  })
+
   it('accepts a variableEquals check', () => {
     const level = validLevel()
     const objectives = level.objectives as Record<string, unknown>[]

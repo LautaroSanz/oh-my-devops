@@ -342,4 +342,55 @@ describe('applyCommand', () => {
       expect(result.output).toContain('staging')
     })
   })
+
+  describe('state locking', () => {
+    it('state lock locks unlocked state as "you"', () => {
+      const state = stateWith(resource())
+      const result = applyCommand(state, parseCommand('iac state lock')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.lock).toEqual({ holder: 'you' })
+    })
+
+    it('state lock errors when already locked', () => {
+      const state: IacState = { ...stateWith(resource()), lock: { holder: 'you' } }
+      const result = applyCommand(state, parseCommand('iac state lock')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('state unlock releases your own lock without --force', () => {
+      const state: IacState = { ...stateWith(resource()), lock: { holder: 'you' } }
+      const result = applyCommand(state, parseCommand('iac state unlock')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.lock).toBeNull()
+    })
+
+    it('state unlock errors when not locked', () => {
+      const state = stateWith(resource())
+      const result = applyCommand(state, parseCommand('iac state unlock')!)
+      expect(result.error).toBe(true)
+    })
+
+    it("state unlock requires --force for someone else's lock", () => {
+      const state: IacState = { ...stateWith(resource()), lock: { holder: 'ci-pipeline' } }
+      const blocked = applyCommand(state, parseCommand('iac state unlock')!)
+      expect(blocked.error).toBe(true)
+
+      const forced = applyCommand(state, parseCommand('iac state unlock --force')!)
+      expect(forced.error).toBeUndefined()
+      expect(forced.state.lock).toBeNull()
+    })
+
+    it('apply/destroy/import are blocked while state is locked', () => {
+      const locked: IacState = { ...stateWith(resource({ status: 'planned' })), lock: { holder: 'ci-pipeline' } }
+      expect(applyCommand(locked, parseCommand('iac apply')!).error).toBe(true)
+      expect(applyCommand(locked, parseCommand('iac destroy instance.web')!).error).toBe(true)
+      expect(applyCommand(locked, parseCommand('iac import instance.web')!).error).toBe(true)
+    })
+
+    it('plan and state stay usable while locked', () => {
+      const locked: IacState = { ...stateWith(resource({ status: 'planned' })), lock: { holder: 'ci-pipeline' } }
+      expect(applyCommand(locked, parseCommand('iac plan')!).error).toBeUndefined()
+      expect(applyCommand(locked, parseCommand('iac state')!).error).toBeUndefined()
+    })
+  })
 })
