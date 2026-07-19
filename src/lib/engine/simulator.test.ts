@@ -410,4 +410,23 @@ describe('applyCommand', () => {
     expect(result.error).toBe(true)
     expect(result.output).toContain('No such object')
   })
+
+  it('inspect shows a network by name with no connected containers', () => {
+    let state = createDockerState()
+    state = { ...state, networks: { appnet: { name: 'appnet' } } }
+    const result = applyCommand(state, { verb: 'inspect', name: 'appnet', flags: {}, repeatedFlags: {}, args: [] })
+    expect(result.error).toBeUndefined()
+    expect(result.output).toContain('Name:')
+    expect(result.output).toContain('Containers:  <none>')
+  })
+
+  it("inspect shows a network's real connected containers", () => {
+    let state = createDockerState()
+    state = { ...state, images: { 'nginx:latest': { name: 'nginx', tag: 'latest', id: 'abc' } } }
+    state = applyCommand(state, { verb: 'networkCreate', name: 'appnet', flags: {}, repeatedFlags: {}, args: [] }).state
+    state = applyCommand(state, { verb: 'run', name: 'web', image: 'nginx', flags: {}, repeatedFlags: {}, args: ['nginx'] }).state
+    state = applyCommand(state, { verb: 'networkConnect', flags: {}, repeatedFlags: {}, args: ['appnet', 'web'] }).state
+    const result = applyCommand(state, { verb: 'inspect', name: 'appnet', flags: {}, repeatedFlags: {}, args: [] })
+    expect(result.output).toContain('Containers:  web')
+  })
 })

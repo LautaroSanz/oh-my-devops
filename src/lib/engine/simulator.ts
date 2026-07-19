@@ -333,6 +333,15 @@ function handleInspect(state: DockerState, cmd: ParsedCommand): CommandResult {
   if (volume) {
     return { state, output: `Name:        ${volume.name}` }
   }
+  const network = state.networks[cmd.name]
+  if (network) {
+    const connected = Object.values(state.containers).filter((c) => c.networks.includes(network.name))
+    const containerList = connected.length > 0 ? connected.map((c) => c.name).join(', ') : '<none>'
+    return {
+      state,
+      output: [`Name:        ${network.name}`, `Containers:  ${containerList}`].join('\n'),
+    }
+  }
   return { state, output: `Error: No such object: ${cmd.name}`, error: true }
 }
 
