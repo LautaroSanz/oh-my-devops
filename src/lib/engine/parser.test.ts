@@ -51,4 +51,49 @@ describe('parseCommand', () => {
     const cmd = parseCommand('iac show "instance.web prod"')
     expect(cmd?.name).toBe('instance.web prod')
   })
+
+  it('parses iac var set with name and value', () => {
+    expect(parseCommand('iac var set size large')).toEqual({
+      verb: 'varSet', name: 'size', value: 'large', flags: {}, args: ['size', 'large'],
+    })
+  })
+
+  it('parses iac var list', () => {
+    expect(parseCommand('iac var list')).toEqual({ verb: 'varList', flags: {}, args: [] })
+  })
+
+  it('parses iac workspace new with a name', () => {
+    const cmd = parseCommand('iac workspace new prod')
+    expect(cmd?.verb).toBe('workspaceNew')
+    expect(cmd?.name).toBe('prod')
+  })
+
+  it('parses iac workspace select with a name', () => {
+    const cmd = parseCommand('iac workspace select prod')
+    expect(cmd?.verb).toBe('workspaceSelect')
+    expect(cmd?.name).toBe('prod')
+  })
+
+  it('parses iac workspace list', () => {
+    expect(parseCommand('iac workspace list')).toEqual({ verb: 'workspaceList', flags: {}, args: [] })
+  })
+
+  it('parses iac state lock', () => {
+    expect(parseCommand('iac state lock')).toEqual({ verb: 'stateLock', flags: {}, args: [] })
+  })
+
+  it('parses iac state unlock with --force', () => {
+    const cmd = parseCommand('iac state unlock --force')
+    expect(cmd?.verb).toBe('stateUnlock')
+    expect(cmd?.flags['force']).toBe(true)
+  })
+
+  it('plain iac state (no subcommand) still parses as the state verb', () => {
+    expect(parseCommand('iac state')).toEqual({ verb: 'state', flags: {}, args: [] })
+  })
+
+  it('rejects "iac var" and "iac workspace" with no subcommand', () => {
+    expect(parseCommand('iac var')).toBeNull()
+    expect(parseCommand('iac workspace')).toBeNull()
+  })
 })

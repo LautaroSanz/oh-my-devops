@@ -1,7 +1,27 @@
 import type { ParsedCommand, IacVerb } from './resources'
 
-const VALID_VERBS: ReadonlySet<string> = new Set(['plan', 'apply', 'destroy', 'state', 'show', 'import'])
+const SINGLE_WORD_VERBS: ReadonlySet<string> = new Set(['plan', 'apply', 'destroy', 'state', 'show', 'import'])
 const VERBS_WITH_NAME_ARG: ReadonlySet<string> = new Set(['destroy', 'show', 'import'])
+
+interface VerbMatch {
+  verb: IacVerb
+  nextIndex: number
+}
+
+function matchVerb(tokens: string[]): VerbMatch | null {
+  const first = tokens[1]
+
+  if (first === 'var' && tokens[2] === 'set') return { verb: 'varSet', nextIndex: 3 }
+  if (first === 'var' && tokens[2] === 'list') return { verb: 'varList', nextIndex: 3 }
+  if (first === 'workspace' && tokens[2] === 'new') return { verb: 'workspaceNew', nextIndex: 3 }
+  if (first === 'workspace' && tokens[2] === 'select') return { verb: 'workspaceSelect', nextIndex: 3 }
+  if (first === 'workspace' && tokens[2] === 'list') return { verb: 'workspaceList', nextIndex: 3 }
+  if (first === 'state' && tokens[2] === 'lock') return { verb: 'stateLock', nextIndex: 3 }
+  if (first === 'state' && tokens[2] === 'unlock') return { verb: 'stateUnlock', nextIndex: 3 }
+  if (SINGLE_WORD_VERBS.has(first)) return { verb: first as IacVerb, nextIndex: 2 }
+
+  return null
+}
 
 export function parseCommand(input: string): ParsedCommand | null {
   const trimmed = input.trim()
@@ -11,13 +31,14 @@ export function parseCommand(input: string): ParsedCommand | null {
   if (tokens[0] !== 'iac') return null
   if (tokens.length < 2) return null
 
-  const verb = tokens[1]
-  if (!VALID_VERBS.has(verb)) return null
+  const match = matchVerb(tokens)
+  if (!match) return null
 
+  const { verb } = match
   const flags: Record<string, string | boolean> = {}
   const positional: string[] = []
 
-  let i = 2
+  let i = match.nextIndex
   while (i < tokens.length) {
     const token = tokens[i]
 
@@ -47,9 +68,14 @@ export function parseCommand(input: string): ParsedCommand | null {
     i++
   }
 
-  const cmd: ParsedCommand = { verb: verb as IacVerb, flags, args: positional }
+  const cmd: ParsedCommand = { verb, flags, args: positional }
 
   if (VERBS_WITH_NAME_ARG.has(verb)) {
+    cmd.name = positional[0]
+  } else if (verb === 'varSet') {
+    cmd.name = positional[0]
+    cmd.value = positional[1]
+  } else if (verb === 'workspaceNew' || verb === 'workspaceSelect') {
     cmd.name = positional[0]
   }
 

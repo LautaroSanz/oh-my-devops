@@ -86,5 +86,9 @@ export function applyCommand(state: IacState, cmd: ParsedCommand): CommandResult
     case 'state': return handleState(state)
     case 'show': return handleShow(state, cmd)
     case 'import': return handleImport(state, cmd)
+    // varSet/varList/workspaceNew/workspaceSelect/workspaceList/stateLock/stateUnlock
+    // are wired in task-by-task below (Wave 2a) — this default keeps the switch
+    // exhaustive (satisfies the TS return-type checker) between tasks.
+    default: return { state, output: `Error: "${cmd.verb}" is not implemented yet.`, error: true }
   }
 }
