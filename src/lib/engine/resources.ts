@@ -28,6 +28,10 @@ export interface DockerState {
   containers: Record<string, ContainerState>
   volumes: Record<string, VolumeState>
   networks: Record<string, NetworkState>
+  // A deterministic tick counter (simulated seconds), never a wall clock —
+  // advanced by a single, explicit increment point in applyCommand, gated
+  // to mutating verbs only. See the Wave 2b-ii design doc.
+  time: number
 }
 
 // A service pre-declared by a level's "compose file" — no real YAML parsing,

@@ -292,6 +292,33 @@ describe('applyCommand', () => {
     })
   })
 
+  describe('state.time', () => {
+    it('starts at 0', () => {
+      expect(createDockerState().time).toBe(0)
+    })
+
+    it('advances by 30 on a mutating verb', () => {
+      const result = applyCommand(state, parseCommand('docker run --name web -d nginx')!)
+      expect(result.state.time).toBe(30)
+    })
+
+    it('does not advance on a read-only verb', () => {
+      const ran = applyCommand(state, parseCommand('docker run --name web -d nginx')!)
+      const result = applyCommand(ran.state, parseCommand('docker ps')!)
+      expect(result.state.time).toBe(ran.state.time)
+    })
+
+    it('does not advance on inspect, logs, images, or exec', () => {
+      let s = applyCommand(state, parseCommand('docker run --name web -d nginx')!).state
+      const before = s.time
+      s = applyCommand(s, parseCommand('docker inspect web')!).state
+      s = applyCommand(s, parseCommand('docker logs web')!).state
+      s = applyCommand(s, parseCommand('docker images')!).state
+      s = applyCommand(s, { verb: 'exec', name: 'web', flags: {}, repeatedFlags: {}, args: ['ls'] }).state
+      expect(s.time).toBe(before)
+    })
+  })
+
   describe('network create', () => {
     it('creates a network', () => {
       const dockerState = createDockerState()

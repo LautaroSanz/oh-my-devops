@@ -1,8 +1,28 @@
-import type { DockerState, ParsedCommand, CommandResult, ContainerState, ComposeService } from './resources'
+import type { DockerState, ParsedCommand, CommandResult, ContainerState, ComposeService, DockerVerb } from './resources'
 
 export function createDockerState(): DockerState {
-  return { images: {}, containers: {}, volumes: {}, networks: {} }
+  return { images: {}, containers: {}, volumes: {}, networks: {}, time: 0 }
 }
+
+// Verbs whose handler can construct a genuinely new state object (as opposed
+// to `ps`/`images`/`logs`/`exec`/`inspect`, which only ever read and reformat
+// what's already there). Gates the single simulated-time tick point below —
+// see the Wave 2b-ii design doc for why `exec` is grouped with the read-only
+// verbs despite performing an action inside a container.
+const MUTATING_VERBS: ReadonlySet<DockerVerb> = new Set([
+  'run',
+  'stop',
+  'rm',
+  'build',
+  'volumeCreate',
+  'composeUp',
+  'composeDown',
+  'networkCreate',
+  'networkConnect',
+  'rmi',
+  'pull',
+])
+const TICK_SECONDS = 30
 
 let containerCounter = 0
 let imageIdCounter = 0
@@ -350,22 +370,27 @@ export function applyCommand(
   cmd: ParsedCommand,
   composeServices: ComposeService[] = [],
 ): CommandResult {
+  // Single, explicit, synchronous tick point: a deterministic counter, not a
+  // wall clock — advances only for verbs whose handler can actually change
+  // the world, before any verb-specific dispatch runs. See Wave 2b-ii.
+  const tickedState = MUTATING_VERBS.has(cmd.verb) ? { ...state, time: state.time + TICK_SECONDS } : state
+
   switch (cmd.verb) {
-    case 'run': return handleRun(state, cmd)
-    case 'ps': return handlePs(state, cmd)
-    case 'stop': return handleStop(state, cmd)
-    case 'rm': return handleRm(state, cmd)
-    case 'logs': return handleLogs(state, cmd)
-    case 'images': return handleImages(state)
-    case 'build': return handleBuild(state, cmd)
-    case 'volumeCreate': return handleVolumeCreate(state, cmd)
-    case 'composeUp': return handleComposeUp(state, composeServices)
-    case 'networkCreate': return handleNetworkCreate(state, cmd)
-    case 'networkConnect': return handleNetworkConnect(state, cmd)
-    case 'exec': return handleExec(state, cmd)
-    case 'rmi': return handleRmi(state, cmd)
-    case 'pull': return handlePull(state, cmd)
-    case 'inspect': return handleInspect(state, cmd)
-    case 'composeDown': return handleComposeDown(state, composeServices)
+    case 'run': return handleRun(tickedState, cmd)
+    case 'ps': return handlePs(tickedState, cmd)
+    case 'stop': return handleStop(tickedState, cmd)
+    case 'rm': return handleRm(tickedState, cmd)
+    case 'logs': return handleLogs(tickedState, cmd)
+    case 'images': return handleImages(tickedState)
+    case 'build': return handleBuild(tickedState, cmd)
+    case 'volumeCreate': return handleVolumeCreate(tickedState, cmd)
+    case 'composeUp': return handleComposeUp(tickedState, composeServices)
+    case 'networkCreate': return handleNetworkCreate(tickedState, cmd)
+    case 'networkConnect': return handleNetworkConnect(tickedState, cmd)
+    case 'exec': return handleExec(tickedState, cmd)
+    case 'rmi': return handleRmi(tickedState, cmd)
+    case 'pull': return handlePull(tickedState, cmd)
+    case 'inspect': return handleInspect(tickedState, cmd)
+    case 'composeDown': return handleComposeDown(tickedState, composeServices)
   }
 }

@@ -11,7 +11,7 @@ import { applyCommand, createDockerState } from '../engine/simulator'
 import type { DockerState, ParsedCommand } from '../engine/resources'
 import type { Level, ObjectiveCheck } from './objectives'
 
-const emptyState: DockerState = { images: {}, containers: {}, volumes: {}, networks: {} }
+const emptyState: DockerState = { images: {}, containers: {}, volumes: {}, networks: {}, time: 0 }
 
 describe('checkObjective', () => {
   it('containerRunning is true when the container exists and is running', () => {
@@ -20,6 +20,7 @@ describe('checkObjective', () => {
       containers: { web: { name: 'web', image: 'nginx:latest', status: 'running', logs: [], networks: [], env: {}, ports: [], mounts: [] } },
       volumes: {},
       networks: {},
+      time: 0,
     }
     expect(checkObjective({ type: 'containerRunning', name: 'web' }, state, [])).toBe(true)
   })
@@ -30,6 +31,7 @@ describe('checkObjective', () => {
       containers: { web: { name: 'web', image: 'nginx:latest', status: 'exited', logs: [], networks: [], env: {}, ports: [], mounts: [] } },
       volumes: {},
       networks: {},
+      time: 0,
     }
     expect(checkObjective({ type: 'containerRunning', name: 'web' }, state, [])).toBe(false)
   })
@@ -48,6 +50,7 @@ describe('checkObjective', () => {
       containers: { web: { name: 'web', image: 'nginx:latest', status: 'running', logs: [], networks: [], env: {}, ports: [], mounts: [] } },
       volumes: {},
       networks: {},
+      time: 0,
     }
     expect(checkObjective({ type: 'containerNotExists', name: 'web' }, state, [])).toBe(false)
   })
@@ -61,6 +64,7 @@ describe('checkObjective', () => {
       },
       volumes: {},
       networks: {},
+      time: 0,
     }
     expect(checkObjective({ type: 'containerCount', count: 2 }, state, [])).toBe(true)
   })
@@ -74,6 +78,7 @@ describe('checkObjective', () => {
       },
       volumes: {},
       networks: {},
+      time: 0,
     }
     expect(checkObjective({ type: 'containerCount', status: 'running', count: 1 }, state, [])).toBe(true)
     expect(checkObjective({ type: 'containerCount', status: 'running', count: 2 }, state, [])).toBe(false)
@@ -85,6 +90,7 @@ describe('checkObjective', () => {
       containers: {},
       volumes: {},
       networks: {},
+      time: 0,
     }
     expect(checkObjective({ type: 'imageExists', name: 'nginx' }, state, [])).toBe(true)
     expect(checkObjective({ type: 'imageExists', name: 'redis' }, state, [])).toBe(false)
@@ -106,6 +112,7 @@ describe('checkObjective', () => {
       containers: {},
       volumes: { 'db-data': { name: 'db-data' } },
       networks: {},
+      time: 0,
     }
     expect(checkObjective({ type: 'volumeExists', name: 'db-data' }, state, [])).toBe(true)
   })
