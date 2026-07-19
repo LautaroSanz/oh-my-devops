@@ -209,6 +209,31 @@ describe('applyCommand', () => {
       const result = applyCommand(state, { verb: 'record', name: 'error_ratio', metricA: 'errors', op: '/', metricB: 'requests' })
       expect(result.error).toBe(true)
     })
+
+    it('record adds two metrics', () => {
+      const state = { ...createMonitoringState(), metrics: { a: 5, b: 3 } }
+      const result = applyCommand(state, { verb: 'record', name: 'total', metricA: 'a', op: '+', metricB: 'b' })
+      expect(result.state.metrics.total).toBe(8)
+    })
+
+    it('record subtracts two metrics', () => {
+      const state = { ...createMonitoringState(), metrics: { a: 5, b: 3 } }
+      const result = applyCommand(state, { verb: 'record', name: 'diff', metricA: 'a', op: '-', metricB: 'b' })
+      expect(result.state.metrics.diff).toBe(2)
+    })
+
+    it('record multiplies two metrics', () => {
+      const state = { ...createMonitoringState(), metrics: { a: 5, b: 3 } }
+      const result = applyCommand(state, { verb: 'record', name: 'product', metricA: 'a', op: '*', metricB: 'b' })
+      expect(result.state.metrics.product).toBe(15)
+    })
+
+    it('record division by zero yields NaN instead of throwing', () => {
+      const state = { ...createMonitoringState(), metrics: { a: 5, b: 0 } }
+      const result = applyCommand(state, { verb: 'record', name: 'ratio', metricA: 'a', op: '/', metricB: 'b' })
+      expect(result.error).toBeFalsy()
+      expect(result.state.metrics.ratio).toBeNaN()
+    })
   })
 
   describe('silence', () => {
