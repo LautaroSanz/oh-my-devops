@@ -1,0 +1,22 @@
+{
+  "id": "challenges-01",
+  "title": "Fallos en cadena",
+  "description": "Test y deploy vienen fallando en este pipeline. Investigá cada fallo y reintentalos en orden.",
+  "category": "challenges",
+  "initialState": {
+    "stages": [
+      { "name": "build", "status": "pending", "logs": ["Installing dependencies...", "Build succeeded"], "requiresApproval": false, "willFailOnce": false },
+      { "name": "test", "status": "pending", "logs": ["Running test suite...", "FAILED: se agotó el timeout de un test de integración"], "requiresApproval": false, "willFailOnce": true },
+      { "name": "deploy", "status": "pending", "logs": ["Deploying to production...", "FAILED: connection refused al servidor de destino"], "requiresApproval": false, "willFailOnce": true }
+    ]
+  },
+  "objectives": [
+    { "description": "Hacé que el pipeline termine exitosamente", "check": { "type": "pipelineSucceeded" } }
+  ],
+  "hints": [
+    "Probá pipeline trigger",
+    "Cuando test falle, mirá pipeline logs test y después pipeline retry test",
+    "El deploy también va a fallar la primera vez — mismo patrón: logs y retry"
+  ],
+  "maxCommands": 6
+}

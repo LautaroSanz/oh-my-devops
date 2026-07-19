@@ -1,0 +1,22 @@
+{
+  "id": "challenges-04",
+  "title": "El release completo",
+  "description": "Un pipeline con todo lo que aprendiste: un fallo, un gate de aprobación y otro fallo más antes de llegar a producción.",
+  "category": "challenges",
+  "initialState": {
+    "stages": [
+      { "name": "build", "status": "pending", "logs": ["Installing dependencies...", "Build succeeded"], "requiresApproval": false, "willFailOnce": false },
+      { "name": "test", "status": "pending", "logs": ["Running test suite...", "FAILED: se agotó el timeout de un test de integración"], "requiresApproval": false, "willFailOnce": true },
+      { "name": "security-scan", "status": "pending", "logs": ["Escaneando dependencias...", "Esperando aprobación de seguridad"], "requiresApproval": true, "willFailOnce": false },
+      { "name": "deploy", "status": "pending", "logs": ["Deploying to production...", "FAILED: connection refused al servidor de destino"], "requiresApproval": false, "willFailOnce": true }
+    ]
+  },
+  "objectives": [
+    { "description": "Hacé que el pipeline termine exitosamente", "check": { "type": "pipelineSucceeded" } }
+  ],
+  "hints": [
+    "Probá pipeline trigger",
+    "Vas a necesitar retry para el fallo de test, approve para el scan de seguridad, y retry de nuevo para el fallo de deploy"
+  ],
+  "maxCommands": 7
+}
