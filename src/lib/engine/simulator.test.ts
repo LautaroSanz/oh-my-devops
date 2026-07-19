@@ -380,6 +380,14 @@ describe('applyCommand', () => {
       expect(result.error).toBeUndefined()
       expect(result.output).toContain('deny')
     })
+
+    it('states the default-deny policy even when explicit rules exist', () => {
+      const state = stateWith({}, { '80': 'allow' })
+      const result = applyCommand(state, parseCommand('net fw list')!)
+      expect(result.output).toContain('80')
+      expect(result.output).toContain('allow')
+      expect(result.output).toMatch(/default.*deny/i)
+    })
   })
 
   it('createNetState returns empty hosts, firewall, subnets, routes, and scoped firewall collections', () => {

@@ -150,6 +150,7 @@ function handleFwList(state: NetState): CommandResult {
   }
 
   const lines = entries.map(([port, action]) => `${port.padEnd(6)}${action}`)
+  lines.push('', 'Default (resto de los puertos): deny.')
   return { state, output: lines.join('\n') }
 }
 
