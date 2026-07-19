@@ -69,11 +69,50 @@ const SOLUTIONS: Record<string, string[]> = {
     'git merge billing',
     'git log',
   ],
+  'advanced-01': ['git tag v1.0'],
+  'advanced-02': ['git add CHANGELOG.md', 'git commit -m "Preparar release 1.0"', 'git tag -a v1.0 -m "Release 1.0"'],
+  'advanced-03': [
+    'git checkout hotfix',
+    'git add hotfix.txt',
+    'git commit -m "Fix critico de seguridad"',
+    'git checkout main',
+    'git cherry-pick c2',
+  ],
+  'advanced-04': ['git reset --soft c1'],
+  'advanced-05': ['git reset c1'],
+  'advanced-06': ['git reset --hard c1'],
+  'advanced-07': [
+    'git add feature.txt',
+    'git commit -m "Trabajo en feature"',
+    'git checkout main',
+    'git add main-update.txt',
+    'git commit -m "Actualizacion en main"',
+    'git checkout feature',
+    'git rebase main',
+  ],
+  'advanced-08': ['git push origin main', 'git add a.txt', 'git commit -m "Nueva funcionalidad"', 'git push origin main'],
+  'advanced-09': ['git fetch origin', 'git merge origin/main'],
+  'advanced-10': [
+    'git checkout hotfix',
+    'git add hotfix.txt',
+    'git commit -m "Fix critico"',
+    'git checkout release-prep',
+    'git add release-notes.txt',
+    'git commit -m "Notas de release"',
+    'git checkout main',
+    'git cherry-pick c2',
+    'git checkout release-prep',
+    'git rebase main',
+    'git checkout main',
+    'git merge release-prep',
+    'git tag -a v2.0 -m "Release 2.0"',
+    'git push origin main',
+  ],
 }
 
 describe('level content', () => {
-  it('registers exactly 8 levels', () => {
-    expect(getAllLevels().length).toBe(8)
+  it('registers exactly 18 levels', () => {
+    expect(getAllLevels().length).toBe(18)
   })
 
   it('every registered level has a scripted solution to verify against', () => {
@@ -82,9 +121,9 @@ describe('level content', () => {
     }
   })
 
-  it('every challenge level declares maxCommands matching its scripted solution length', () => {
+  it('every challenge/advanced level declares maxCommands matching its scripted solution length', () => {
     for (const level of getAllLevels()) {
-      if (level.category !== 'challenges') continue
+      if (level.category !== 'challenges' && level.category !== 'advanced') continue
       expect(level.maxCommands).toBe(SOLUTIONS[level.id].length)
     }
   })

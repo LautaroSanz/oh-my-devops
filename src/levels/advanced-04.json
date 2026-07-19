@@ -1,0 +1,21 @@
+{
+  "id": "advanced-04",
+  "title": "Deshacer sin perder el trabajo",
+  "description": "Commiteaste de más por apuro. Deshacé ese commit con reset --soft: la rama vuelve atrás, pero lo que ya tenías en el staging area no se toca.",
+  "category": "advanced",
+  "initialState": {
+    "files": { "a.txt": "committed", "b.txt": "staged" },
+    "commits": {
+      "c1": { "id": "c1", "message": "Primer commit", "parent": null },
+      "c2": { "id": "c2", "message": "Commit apresurado", "parent": "c1" }
+    },
+    "branches": { "main": "c2" },
+    "currentBranch": "main"
+  },
+  "objectives": [
+    { "description": "Volvé main a c1 con git reset --soft", "check": { "type": "branchHead", "name": "main", "commitId": "c1" } },
+    { "description": "b.txt debe seguir en el staging area", "check": { "type": "fileStatus", "path": "b.txt", "status": "staged" } }
+  ],
+  "hints": ["git reset --soft c1"],
+  "maxCommands": 1
+}

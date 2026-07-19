@@ -1,0 +1,37 @@
+{
+  "id": "advanced-10",
+  "title": "Release completo",
+  "description": "Capstone: rescatá un hotfix con cherry-pick, reordená una rama de preparación de release con rebase, mergeala, marcá la versión con un tag anotado, y publicá todo a origin.",
+  "category": "advanced",
+  "initialState": {
+    "files": { "hotfix.txt": "untracked", "release-notes.txt": "untracked" },
+    "commits": { "c1": { "id": "c1", "message": "Primer commit", "parent": null } },
+    "branches": { "main": "c1", "hotfix": "c1", "release-prep": "c1" },
+    "remotes": { "origin": {} },
+    "currentBranch": "main"
+  },
+  "objectives": [
+    { "description": "Main debe terminar integrando el hotfix (via cherry-pick) y el release-prep (via rebase + merge)", "check": { "type": "branchHead", "name": "main", "commitId": "c5" } },
+    { "description": "El release debe estar marcado con el tag anotado v2.0", "check": { "type": "tagPoints", "name": "v2.0", "commitId": "c5" } },
+    { "description": "origin/main debe reflejar el release publicado", "check": { "type": "remoteBranchHead", "remote": "origin", "branch": "main", "commitId": "c5" } },
+    { "description": "Confirmá que usaste git cherry-pick", "check": { "type": "commandRan", "verb": "cherry-pick" } },
+    { "description": "Confirmá que usaste git rebase", "check": { "type": "commandRan", "verb": "rebase" } }
+  ],
+  "hints": [
+    "git checkout hotfix",
+    "git add hotfix.txt",
+    "git commit -m \"Fix critico\"",
+    "git checkout release-prep",
+    "git add release-notes.txt",
+    "git commit -m \"Notas de release\"",
+    "git checkout main",
+    "git cherry-pick c2",
+    "git checkout release-prep",
+    "git rebase main",
+    "git checkout main",
+    "git merge release-prep",
+    "git tag -a v2.0 -m \"Release 2.0\"",
+    "git push origin main"
+  ],
+  "maxCommands": 14
+}

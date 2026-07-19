@@ -1,0 +1,22 @@
+{
+  "id": "advanced-09",
+  "title": "Tu compañero ya subió cambios",
+  "description": "Un compañero ya pusheó cambios a origin/main que todavía no tenés localmente. Traelos con fetch y mergealos a tu main.",
+  "category": "advanced",
+  "initialState": {
+    "files": {},
+    "commits": {
+      "c1": { "id": "c1", "message": "Primer commit", "parent": null },
+      "c2": { "id": "c2", "message": "Cambio del companero", "parent": "c1" }
+    },
+    "branches": { "main": "c1" },
+    "remotes": { "origin": { "main": "c2" } },
+    "currentBranch": "main"
+  },
+  "objectives": [
+    { "description": "Main debe terminar con el cambio del compañero", "check": { "type": "branchHead", "name": "main", "commitId": "c2" } },
+    { "description": "Confirmá que usaste git fetch", "check": { "type": "commandRan", "verb": "fetch" } }
+  ],
+  "hints": ["git fetch origin", "git merge origin/main"],
+  "maxCommands": 2
+}

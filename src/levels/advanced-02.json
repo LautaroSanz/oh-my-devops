@@ -1,0 +1,18 @@
+{
+  "id": "advanced-02",
+  "title": "Etiqueta anotada",
+  "description": "Preparás un release: commiteá el CHANGELOG y marcalo con un tag anotado v1.0 que incluya un mensaje.",
+  "category": "advanced",
+  "initialState": {
+    "files": { "CHANGELOG.md": "untracked" },
+    "commits": { "c1": { "id": "c1", "message": "Primer commit", "parent": null } },
+    "branches": { "main": "c1" },
+    "currentBranch": "main"
+  },
+  "objectives": [
+    { "description": "Commiteá el CHANGELOG.md", "check": { "type": "fileStatus", "path": "CHANGELOG.md", "status": "committed" } },
+    { "description": "Creá un tag anotado \"v1.0\" sobre ese commit, con mensaje", "check": { "type": "tagPoints", "name": "v1.0", "commitId": "c2" } }
+  ],
+  "hints": ["git add CHANGELOG.md", "git commit -m \"Preparar release 1.0\"", "git tag -a v1.0 -m \"Release 1.0\""],
+  "maxCommands": 3
+}

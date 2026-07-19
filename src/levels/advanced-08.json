@@ -1,0 +1,19 @@
+{
+  "id": "advanced-08",
+  "title": "Primer push",
+  "description": "Tenés un repositorio remoto origin vacío. Empujá tu rama main por primera vez, sumá una funcionalidad, y volvé a empujar.",
+  "category": "advanced",
+  "initialState": {
+    "files": { "a.txt": "untracked" },
+    "commits": { "c1": { "id": "c1", "message": "Primer commit", "parent": null } },
+    "branches": { "main": "c1" },
+    "remotes": { "origin": {} },
+    "currentBranch": "main"
+  },
+  "objectives": [
+    { "description": "origin/main debe terminar apuntando a tu último commit", "check": { "type": "remoteBranchHead", "remote": "origin", "branch": "main", "commitId": "c2" } },
+    { "description": "Confirmá que usaste git push", "check": { "type": "commandRan", "verb": "push" } }
+  ],
+  "hints": ["git push origin main", "git add a.txt", "git commit -m \"Nueva funcionalidad\"", "git push origin main"],
+  "maxCommands": 4
+}
