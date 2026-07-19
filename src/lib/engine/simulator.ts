@@ -1,11 +1,13 @@
 import type { PipelineState, Stage, StageStatus, ParsedCommand, CommandResult } from './resources'
 
 export function createPipelineState(): PipelineState {
-  return { stages: [] }
+  return { stages: [], time: 0 }
 }
 
 const CANCELLABLE: ReadonlySet<StageStatus> = new Set(['pending', 'running', 'waiting-approval'])
 const DEFAULT_REQUIRED_APPROVALS = 1
+const TICK_SECONDS = 30
+const MUTATING_VERBS: ReadonlySet<string> = new Set(['trigger', 'retry', 'approve', 'cancel', 'skip'])
 
 function findStage(state: PipelineState, name: string): Stage | undefined {
   return state.stages.find((s) => s.name === name)
@@ -56,6 +58,7 @@ function missingArtifacts(stage: Stage, artifacts: Record<string, boolean>): str
 function advance(state: PipelineState): PipelineState {
   const stages = state.stages.map((s) => ({ ...s }))
   const artifacts: Record<string, boolean> = { ...(state.artifacts ?? {}) }
+  const time = state.time ?? 0
 
   let changed = true
   let iterations = 0
@@ -68,39 +71,50 @@ function advance(state: PipelineState): PipelineState {
       if (s.status !== 'pending') continue
       if (!dependenciesSatisfied(s, i, stages)) continue
 
+      // Stamped once per attempt: only on first examination (startedAt unset).
+      // Reused across later advance() calls otherwise (e.g. a stage still
+      // waiting-approval keeps its original startedAt).
+      const startedAt = s.startedAt ?? time
+
       if (s.cached) {
-        stages[i] = { ...s, status: 'success' }
+        stages[i] = { ...s, status: 'success', startedAt, duration: time - startedAt }
         if (s.producesArtifact) artifacts[s.producesArtifact] = true
         changed = true
         continue
       }
 
       if (s.requiresApproval) {
-        stages[i] = { ...s, status: 'waiting-approval' }
+        stages[i] = { ...s, status: 'waiting-approval', startedAt }
         changed = true
         continue
       }
 
       const missing = missingArtifacts(s, artifacts)
       if (missing.length > 0) {
-        stages[i] = { ...s, status: 'failed', logs: [...s.logs, `Missing artifact: ${missing.join(', ')}`] }
+        stages[i] = {
+          ...s,
+          status: 'failed',
+          startedAt,
+          duration: time - startedAt,
+          logs: [...s.logs, `Missing artifact: ${missing.join(', ')}`],
+        }
         changed = true
         continue
       }
 
       if (s.willFailOnce) {
-        stages[i] = { ...s, status: 'failed' }
+        stages[i] = { ...s, status: 'failed', startedAt, duration: time - startedAt }
         changed = true
         continue
       }
 
-      stages[i] = { ...s, status: 'success' }
+      stages[i] = { ...s, status: 'success', startedAt, duration: time - startedAt }
       if (s.producesArtifact) artifacts[s.producesArtifact] = true
       changed = true
     }
   }
 
-  return { stages, artifacts }
+  return { stages, artifacts, time }
 }
 
 function handleTrigger(state: PipelineState): CommandResult {
@@ -145,7 +159,13 @@ function handleRetry(state: PipelineState, cmd: ParsedCommand): CommandResult {
     return { state, output: `Error: stage '${cmd.stage}' is not in a failed state.`, error: true }
   }
 
-  const resetState = replaceStage(state, cmd.stage, (s) => ({ ...s, status: 'pending', willFailOnce: false }))
+  const resetState = replaceStage(state, cmd.stage, (s) => ({
+    ...s,
+    status: 'pending',
+    willFailOnce: false,
+    startedAt: undefined,
+    duration: undefined,
+  }))
   const nextState = advance(resetState)
   return { state: nextState, output: formatStatus(nextState) }
 }
@@ -179,7 +199,15 @@ function handleCancel(state: PipelineState): CommandResult {
   const hasActive = state.stages.some((s) => CANCELLABLE.has(s.status))
   if (!hasActive) return { state, output: 'Error: nothing to cancel.', error: true }
 
-  const stages = state.stages.map((s) => (CANCELLABLE.has(s.status) ? { ...s, status: 'cancelled' as StageStatus } : s))
+  const time = state.time ?? 0
+  const stages = state.stages.map((s) => {
+    if (!CANCELLABLE.has(s.status)) return s
+    // Only a stage that had already begun (has a startedAt) gets its duration
+    // frozen; a stage still plain-pending (never started, blocked on a
+    // dependency) is cancelled with no timing fields at all.
+    const timing = s.startedAt !== undefined ? { duration: time - s.startedAt } : {}
+    return { ...s, status: 'cancelled' as StageStatus, ...timing }
+  })
   return { state: { ...state, stages }, output: 'Pipeline cancelled.' }
 }
 
@@ -218,14 +246,21 @@ function handleArtifacts(state: PipelineState): CommandResult {
 }
 
 export function applyCommand(state: PipelineState, cmd: ParsedCommand): CommandResult {
+  // The clock advances exactly once per mutating command, before dispatch,
+  // even if the command ultimately errors — status/logs/artifacts are
+  // read-only and never tick.
+  const tickedState: PipelineState = MUTATING_VERBS.has(cmd.verb)
+    ? { ...state, time: (state.time ?? 0) + TICK_SECONDS }
+    : state
+
   switch (cmd.verb) {
-    case 'trigger': return handleTrigger(state)
-    case 'status': return handleStatus(state)
-    case 'logs': return handleLogs(state, cmd)
-    case 'retry': return handleRetry(state, cmd)
-    case 'approve': return handleApprove(state)
-    case 'cancel': return handleCancel(state)
-    case 'skip': return handleSkip(state, cmd)
-    case 'artifacts': return handleArtifacts(state)
+    case 'trigger': return handleTrigger(tickedState)
+    case 'status': return handleStatus(tickedState)
+    case 'logs': return handleLogs(tickedState, cmd)
+    case 'retry': return handleRetry(tickedState, cmd)
+    case 'approve': return handleApprove(tickedState)
+    case 'cancel': return handleCancel(tickedState)
+    case 'skip': return handleSkip(tickedState, cmd)
+    case 'artifacts': return handleArtifacts(tickedState)
   }
 }

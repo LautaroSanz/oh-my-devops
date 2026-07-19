@@ -13,11 +13,14 @@ export interface Stage {
   approvalsGranted?: number
   cached?: boolean
   optional?: boolean
+  startedAt?: number
+  duration?: number
 }
 
 export interface PipelineState {
   stages: Stage[]
   artifacts?: Record<string, boolean>
+  time?: number
 }
 
 export type PipelineVerb = 'trigger' | 'status' | 'logs' | 'retry' | 'approve' | 'cancel' | 'skip' | 'artifacts'

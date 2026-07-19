@@ -385,6 +385,102 @@ describe('Wave 2b: approval gate precedes failure/artifact checks', () => {
   })
 })
 
+describe('Wave 2b: simulated clock + per-stage timing', () => {
+  it('a mutating verb (trigger) advances state.time by 30 from 0', () => {
+    const state: PipelineState = { stages: [stage({ name: 'build' })] }
+    const result = applyCommand(state, parseCommand('pipeline trigger')!)
+    expect(result.state.time).toBe(30)
+  })
+
+  it('read-only verbs (status, logs, artifacts) never advance state.time', () => {
+    const state: PipelineState = { stages: [stage({ name: 'build' })], time: 30 }
+    expect(applyCommand(state, parseCommand('pipeline status')!).state.time).toBe(30)
+    expect(applyCommand(state, parseCommand('pipeline logs build')!).state.time).toBe(30)
+    expect(applyCommand(state, parseCommand('pipeline artifacts')!).state.time).toBe(30)
+  })
+
+  it('a stage that resolves to success within a single trigger call gets duration 0', () => {
+    const state: PipelineState = { stages: [stage({ name: 'build' })] }
+    const result = applyCommand(state, parseCommand('pipeline trigger')!)
+    expect(result.state.stages[0].status).toBe('success')
+    expect(result.state.stages[0].startedAt).toBe(30)
+    expect(result.state.stages[0].duration).toBe(0)
+  })
+
+  it('a cached stage also gets duration 0 (same single-tick-point mechanism, no cache-specific branch)', () => {
+    const state: PipelineState = { stages: [stage({ name: 'build', cached: true })] }
+    const result = applyCommand(state, parseCommand('pipeline trigger')!)
+    expect(result.state.stages[0].status).toBe('success')
+    expect(result.state.stages[0].duration).toBe(0)
+  })
+
+  it('an approval-gated stage that fails on the approved run shows duration reflecting the ticks since it first waited, and retry gives it a genuinely fresh startedAt', () => {
+    const state: PipelineState = {
+      stages: [stage({ name: 'deploy', requiresApproval: true, willFailOnce: true })],
+    }
+    const triggered = applyCommand(state, parseCommand('pipeline trigger')!)
+    expect(triggered.state.stages[0].status).toBe('waiting-approval')
+    expect(triggered.state.stages[0].startedAt).toBe(30)
+
+    const approved = applyCommand(triggered.state, parseCommand('pipeline approve')!)
+    expect(approved.state.stages[0].status).toBe('failed')
+    expect(approved.state.stages[0].startedAt).toBe(30)
+    expect(approved.state.stages[0].duration).toBe(30)
+
+    const retried = applyCommand(approved.state, parseCommand('pipeline retry deploy')!)
+    expect(retried.state.stages[0].status).toBe('success')
+    expect(retried.state.stages[0].startedAt).not.toBe(30)
+    expect(retried.state.stages[0].startedAt).toBe(90)
+    expect(retried.state.stages[0].duration).toBe(0)
+  })
+
+  it('a stage requiring 2 approvals across 2 separate approve calls shows duration measured from when it first entered waiting-approval, not reset at the approval moment', () => {
+    const state: PipelineState = {
+      stages: [stage({ name: 'deploy', requiresApproval: true, requiredApprovals: 2 })],
+    }
+    const triggered = applyCommand(state, parseCommand('pipeline trigger')!)
+    expect(triggered.state.stages[0].status).toBe('waiting-approval')
+    expect(triggered.state.stages[0].startedAt).toBe(30)
+
+    const firstApproval = applyCommand(triggered.state, parseCommand('pipeline approve')!)
+    expect(firstApproval.state.stages[0].status).toBe('waiting-approval')
+    expect(firstApproval.state.stages[0].startedAt).toBe(30)
+
+    const secondApproval = applyCommand(firstApproval.state, parseCommand('pipeline approve')!)
+    expect(secondApproval.state.stages[0].status).toBe('success')
+    expect(secondApproval.state.stages[0].startedAt).toBe(30)
+    expect(secondApproval.state.stages[0].duration).toBe(60)
+  })
+
+  it('skip leaves startedAt and duration both undefined', () => {
+    const state: PipelineState = { stages: [stage({ name: 'lint', optional: true })] }
+    const result = applyCommand(state, parseCommand('pipeline skip lint')!)
+    expect(result.state.stages[0].status).toBe('success')
+    expect(result.state.stages[0].startedAt).toBeUndefined()
+    expect(result.state.stages[0].duration).toBeUndefined()
+  })
+
+  it('cancel freezes duration for a stage that had already started, and leaves an unstarted stage untimed', () => {
+    const state: PipelineState = {
+      stages: [
+        stage({ name: 'approve-gate', requiresApproval: true }),
+        stage({ name: 'downstream', dependsOn: ['approve-gate'] }),
+      ],
+    }
+    const triggered = applyCommand(state, parseCommand('pipeline trigger')!)
+    expect(triggered.state.stages[0].status).toBe('waiting-approval')
+    expect(triggered.state.stages[1].status).toBe('pending')
+
+    const cancelled = applyCommand(triggered.state, parseCommand('pipeline cancel')!)
+    const [gate, downstream] = cancelled.state.stages
+    expect(gate.status).toBe('cancelled')
+    expect(gate.duration).toBe(30)
+    expect(downstream.status).toBe('cancelled')
+    expect(downstream.startedAt).toBeUndefined()
+    expect(downstream.duration).toBeUndefined()
+  })
+})
+
 describe('Wave 2a: cached stages', () => {
   it('a cached stage succeeds immediately, bypassing willFailOnce', () => {
     const state: PipelineState = {
