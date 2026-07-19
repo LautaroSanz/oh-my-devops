@@ -72,6 +72,70 @@ describe('applyCommand', () => {
       applyCommand(state, parseCommand('net ping web')!)
       expect(state.firewall).toEqual({ '80': 'allow' })
     })
+
+    it('ping succeeds for a host with no subnet, exactly as before (backward compat)', () => {
+      const state = { ...createNetState(), hosts: { web: { name: 'web', ip: '10.0.0.5', port: 80, protocol: 'HTTP' } }, firewall: { '80': 'allow' as const } }
+      const result = applyCommand(state, { verb: 'ping', host: 'web' })
+      expect(result.error).toBeFalsy()
+    })
+
+    it('ping fails with "no route" when the host has a subnet and no route exists to it', () => {
+      const state = {
+        ...createNetState(),
+        hosts: { web: { name: 'web', ip: '10.0.1.5', port: 80, protocol: 'HTTP', subnet: 'dmz' } },
+        firewall: { '80': 'allow' as const },
+      }
+      const result = applyCommand(state, { verb: 'ping', host: 'web' })
+      expect(result.error).toBe(true)
+      expect(result.output).toContain('sin ruta')
+    })
+
+    it('ping succeeds when a route exists and the flat firewall allows it (no scoped rules)', () => {
+      const state = {
+        ...createNetState(),
+        hosts: { web: { name: 'web', ip: '10.0.1.5', port: 80, protocol: 'HTTP', subnet: 'dmz' } },
+        firewall: { '80': 'allow' as const },
+        routes: [{ from: 'operator', to: 'dmz' }],
+      }
+      const result = applyCommand(state, { verb: 'ping', host: 'web' })
+      expect(result.error).toBeFalsy()
+    })
+
+    it('a scoped rule matching fromSubnet+protocol beats a flat firewall allow', () => {
+      const state = {
+        ...createNetState(),
+        hosts: { web: { name: 'web', ip: '10.0.1.5', port: 80, protocol: 'HTTP', subnet: 'dmz' } },
+        firewall: { '80': 'allow' as const },
+        routes: [{ from: 'operator', to: 'dmz' }],
+        scopedFirewall: [{ port: 80, fromSubnet: 'operator', protocol: 'HTTP', action: 'deny' as const }],
+      }
+      const result = applyCommand(state, { verb: 'ping', host: 'web' })
+      expect(result.error).toBe(true)
+    })
+
+    it('a wildcard scoped rule beats the flat firewall when no more specific rule matches', () => {
+      const state = {
+        ...createNetState(),
+        hosts: { web: { name: 'web', ip: '10.0.1.5', port: 80, protocol: 'HTTP', subnet: 'dmz' } },
+        firewall: { '80': 'deny' as const },
+        routes: [{ from: 'operator', to: 'dmz' }],
+        scopedFirewall: [{ port: 80, action: 'allow' as const }],
+      }
+      const result = applyCommand(state, { verb: 'ping', host: 'web' })
+      expect(result.error).toBeFalsy()
+    })
+
+    it('falls through to the flat firewall when no scoped rule matches this port at all', () => {
+      const state = {
+        ...createNetState(),
+        hosts: { web: { name: 'web', ip: '10.0.1.5', port: 80, protocol: 'HTTP', subnet: 'dmz' } },
+        firewall: { '80': 'deny' as const },
+        routes: [{ from: 'operator', to: 'dmz' }],
+        scopedFirewall: [{ port: 443, action: 'allow' as const }],
+      }
+      const result = applyCommand(state, { verb: 'ping', host: 'web' })
+      expect(result.error).toBe(true)
+    })
   })
 
   describe('fw allow', () => {

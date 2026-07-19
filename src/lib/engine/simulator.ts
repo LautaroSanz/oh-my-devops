@@ -1,7 +1,30 @@
-import type { NetState, HostState, ParsedCommand, CommandResult, FirewallAction } from './network'
+import type { NetState, HostState, ParsedCommand, CommandResult, FirewallAction, ScopedFirewallRule } from './network'
+
+export const OPERATOR_SUBNET = 'operator'
 
 export function createNetState(): NetState {
   return { hosts: {}, firewall: {}, subnets: {}, routes: [], scopedFirewall: [] }
+}
+
+export function hasRoute(state: NetState, from: string, to: string): boolean {
+  if (from === to) return true
+  return state.routes.some((r) => r.from === from && r.to === to)
+}
+
+function specificity(rule: ScopedFirewallRule): number {
+  return (rule.fromSubnet !== undefined ? 2 : 0) + (rule.protocol !== undefined ? 1 : 0)
+}
+
+export function matchScopedFirewall(state: NetState, port: number, protocol: string): FirewallAction | undefined {
+  const candidates = state.scopedFirewall.filter(
+    (r) =>
+      r.port === port &&
+      (r.fromSubnet === undefined || r.fromSubnet === OPERATOR_SUBNET) &&
+      (r.protocol === undefined || r.protocol.toLowerCase() === protocol.toLowerCase()),
+  )
+  if (candidates.length === 0) return undefined
+  const best = candidates.reduce((a, b) => (specificity(b) > specificity(a) ? b : a))
+  return best.action
 }
 
 function resolveHost(state: NetState, name: string | undefined): HostState | undefined {
@@ -36,7 +59,12 @@ function handlePing(state: NetState, cmd: ParsedCommand): CommandResult {
     return { state, output: `Error: no se pudo resolver "${cmd.host}" (unknown host)`, error: true }
   }
 
-  const action = firewallAction(state, host.port)
+  if (host.subnet !== undefined && !hasRoute(state, OPERATOR_SUBNET, host.subnet)) {
+    return { state, output: `Error: sin ruta a ${host.name} (no route)`, error: true }
+  }
+
+  const scoped = matchScopedFirewall(state, host.port, host.protocol)
+  const action = scoped ?? firewallAction(state, host.port)
   if (action !== 'allow') {
     return {
       state,
