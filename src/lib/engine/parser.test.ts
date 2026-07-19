@@ -52,4 +52,52 @@ describe('parseCommand', () => {
   it('handles quoted release names', () => {
     expect(parseCommand('helm history "web prod"')).toEqual({ verb: 'history', name: 'web prod' })
   })
+
+  it('parses helm install with a --set value', () => {
+    const cmd = parseCommand('helm install web nginx --set replicas=3')
+    expect(cmd?.values).toEqual({ replicas: '3' })
+  })
+
+  it('parses helm install with multiple --set values', () => {
+    const cmd = parseCommand('helm install web nginx --set replicas=3 --set tier=frontend')
+    expect(cmd?.values).toEqual({ replicas: '3', tier: 'frontend' })
+  })
+
+  it('parses helm install with a namespace flag', () => {
+    const cmd = parseCommand('helm install web nginx -n staging')
+    expect(cmd?.namespace).toBe('staging')
+  })
+
+  it('parses helm list with --all-namespaces', () => {
+    const cmd = parseCommand('helm list --all-namespaces')
+    expect(cmd?.allNamespaces).toBe(true)
+  })
+
+  it('parses helm list with -A', () => {
+    const cmd = parseCommand('helm list -A')
+    expect(cmd?.allNamespaces).toBe(true)
+  })
+
+  it('leaves values and namespace undefined when no flags are given', () => {
+    const cmd = parseCommand('helm install web nginx')
+    expect(cmd?.values).toBeUndefined()
+    expect(cmd?.namespace).toBeUndefined()
+  })
+
+  it('parses helm repo add with a name and url', () => {
+    const cmd = parseCommand('helm repo add bitnami https://charts.bitnami.com/bitnami')
+    expect(cmd).toEqual({ verb: 'repoAdd', name: 'bitnami', url: 'https://charts.bitnami.com/bitnami' })
+  })
+
+  it('parses helm repo list', () => {
+    expect(parseCommand('helm repo list')).toEqual({ verb: 'repoList' })
+  })
+
+  it('parses helm repo remove', () => {
+    expect(parseCommand('helm repo remove bitnami')).toEqual({ verb: 'repoRemove', name: 'bitnami' })
+  })
+
+  it('still rejects bare "helm repo" with no subcommand', () => {
+    expect(parseCommand('helm repo')).toBeNull()
+  })
 })

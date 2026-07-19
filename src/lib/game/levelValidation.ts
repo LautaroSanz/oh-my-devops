@@ -1,9 +1,12 @@
 import type { Level } from './objectives'
 
-const VALID_CATEGORIES: ReadonlySet<string> = new Set(['basics', 'challenges'])
+const VALID_CATEGORIES: ReadonlySet<string> = new Set(['basics', 'challenges', 'advanced'])
 const VALID_RELEASE_STATUSES: ReadonlySet<string> = new Set(['deployed', 'uninstalled'])
 const VALID_CHECK_TYPES: ReadonlySet<string> = new Set(['releaseStatus', 'releaseRevision', 'commandRan'])
-const VALID_VERBS: ReadonlySet<string> = new Set(['install', 'upgrade', 'rollback', 'uninstall', 'list', 'history'])
+const VALID_VERBS: ReadonlySet<string> = new Set([
+  'install', 'upgrade', 'rollback', 'uninstall', 'list', 'history',
+  'repoAdd', 'repoList', 'repoRemove',
+])
 
 export class LevelValidationError extends Error {}
 

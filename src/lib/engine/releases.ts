@@ -6,26 +6,49 @@ export interface Revision {
   chart: string
   values: Record<string, string>
   status: RevisionStatus
+  hooksRun?: string[]
 }
 
 export interface ReleaseState {
   name: string
   status: ReleaseStatus
   revisions: Revision[]
+  namespace?: string
+}
+
+export interface ChartHooks {
+  preInstall?: string
+  postUpgrade?: string
 }
 
 export interface HelmState {
   releases: Record<string, ReleaseState>
   availableCharts: Record<string, string[]>
+  repositories?: Record<string, string>
+  chartDependencies?: Record<string, string[]>
+  chartHooks?: Record<string, ChartHooks>
 }
 
-export type HelmVerb = 'install' | 'upgrade' | 'rollback' | 'uninstall' | 'list' | 'history'
+export type HelmVerb =
+  | 'install'
+  | 'upgrade'
+  | 'rollback'
+  | 'uninstall'
+  | 'list'
+  | 'history'
+  | 'repoAdd'
+  | 'repoList'
+  | 'repoRemove'
 
 export interface ParsedCommand {
   verb: HelmVerb
   name?: string
   chart?: string
   revision?: number
+  values?: Record<string, string>
+  namespace?: string
+  allNamespaces?: boolean
+  url?: string
 }
 
 export interface CommandResult {

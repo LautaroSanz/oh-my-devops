@@ -50,7 +50,7 @@ describe('assertValidLevel', () => {
   })
 
   it('rejects an invalid category', () => {
-    expect(() => assertValidLevel(validLevel({ category: 'advanced' }))).toThrow(/category/)
+    expect(() => assertValidLevel(validLevel({ category: 'legendary' }))).toThrow(/category/)
   })
 
   it('rejects a missing or malformed initialState', () => {

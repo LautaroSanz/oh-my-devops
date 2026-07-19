@@ -159,5 +159,8 @@ export function applyCommand(state: HelmState, cmd: ParsedCommand): CommandResul
     case 'uninstall': return handleUninstall(state, cmd)
     case 'list': return handleList(state)
     case 'history': return handleHistory(state, cmd)
+    case 'repoAdd': return { state, output: 'not yet implemented', error: true }
+    case 'repoList': return { state, output: 'not yet implemented', error: true }
+    case 'repoRemove': return { state, output: 'not yet implemented', error: true }
   }
 }

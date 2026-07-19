@@ -1,6 +1,6 @@
 import type { HelmState, HelmVerb, ReleaseStatus } from '../engine/releases'
 
-export type LevelCategory = 'basics' | 'challenges'
+export type LevelCategory = 'basics' | 'challenges' | 'advanced'
 
 export type ObjectiveCheck =
   | { type: 'releaseStatus'; name: string; status: ReleaseStatus }
