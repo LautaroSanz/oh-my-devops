@@ -88,6 +88,49 @@ describe('applyCommand', () => {
       const result = applyCommand(state, { verb: 'dig', host: 'a' })
       expect(result.error).toBe(true)
     })
+
+    it('dig renders a single CNAME hop with an arrow, not prose', () => {
+      const state = {
+        ...createNetState(),
+        hosts: {
+          alias: { name: 'alias', ip: '', port: 80, protocol: 'HTTP', cname: 'web' },
+          web: { name: 'web', ip: '10.0.0.5', port: 80, protocol: 'HTTP' },
+        },
+      }
+      const result = applyCommand(state, { verb: 'dig', host: 'alias' })
+      expect(result.output).toBe('alias -> web resuelve a 10.0.0.5')
+    })
+
+    it('dig renders a multi-hop CNAME chain with arrows, matching traceroute style', () => {
+      const state = {
+        ...createNetState(),
+        hosts: {
+          a: { name: 'a', ip: '', port: 80, protocol: 'HTTP', cname: 'b' },
+          b: { name: 'b', ip: '', port: 80, protocol: 'HTTP', cname: 'c' },
+          c: { name: 'c', ip: '10.0.0.9', port: 80, protocol: 'HTTP' },
+        },
+      }
+      const result = applyCommand(state, { verb: 'dig', host: 'a' })
+      expect(result.output).toBe('a -> b -> c resuelve a 10.0.0.9')
+    })
+
+    it('dig on a plain A record keeps the unprefixed "resuelve a" format', () => {
+      const state = { ...createNetState(), hosts: { web: { name: 'web', ip: '10.0.0.5', port: 80, protocol: 'HTTP' } } }
+      const result = applyCommand(state, { verb: 'dig', host: 'web' })
+      expect(result.output).toBe('web resuelve a 10.0.0.5')
+    })
+
+    it('dig cycle error shows the full closing loop', () => {
+      const state = {
+        ...createNetState(),
+        hosts: {
+          a: { name: 'a', ip: '', port: 80, protocol: 'HTTP', cname: 'b' },
+          b: { name: 'b', ip: '', port: 80, protocol: 'HTTP', cname: 'a' },
+        },
+      }
+      const result = applyCommand(state, { verb: 'dig', host: 'a' })
+      expect(result.output).toContain('a -> b -> a')
+    })
   })
 
   describe('ping', () => {

@@ -73,7 +73,11 @@ function handleDig(state: NetState, cmd: ParsedCommand): CommandResult {
 
   while (true) {
     if (visited.has(current)) {
-      return { state, output: `Error: ciclo de CNAME detectado en la cadena ${chain.join(' -> ')}`, error: true }
+      return {
+        state,
+        output: `Error: ciclo de CNAME detectado en la cadena ${[...chain, current].join(' -> ')}`,
+        error: true,
+      }
     }
     visited.add(current)
 
@@ -83,8 +87,8 @@ function handleDig(state: NetState, cmd: ParsedCommand): CommandResult {
     }
 
     if (host.cname === undefined) {
-      const lines = [...chain.map((name) => `${name} es un CNAME de`), `${host.name} resuelve a ${host.ip}`]
-      return { state, output: lines.join(' ') }
+      const prefix = chain.length > 0 ? `${chain.join(' -> ')} -> ` : ''
+      return { state, output: `${prefix}${host.name} resuelve a ${host.ip}` }
     }
 
     chain.push(host.name)
