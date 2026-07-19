@@ -18,6 +18,7 @@ const VALID_VERBS: ReadonlySet<GitVerb> = new Set([
   'tag',
   'cherry-pick',
   'reset',
+  'rebase',
 ])
 const VALID_CHECK_TYPES: ReadonlySet<string> = new Set([
   'fileStatus',

@@ -219,6 +219,65 @@ function handleReset(state: GitState, cmd: ParsedCommand): CommandResult {
   }
 }
 
+function handleRebase(state: GitState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name) {
+    return { state, output: '"git rebase" requires a branch name.', error: true }
+  }
+
+  const targetHead = state.branches[cmd.name]
+  if (targetHead === undefined) {
+    return { state, output: `Error: branch "${cmd.name}" does not exist.`, error: true }
+  }
+
+  const currentHead = state.branches[state.currentBranch]
+
+  // Case A: identical heads -- nothing to do.
+  if (currentHead === targetHead) {
+    return { state, output: 'Current branch is already up to date.' }
+  }
+
+  // Case B: the target is already fully contained in the current branch -- the
+  // symmetric no-op case (same shape as the historical merge bug: this must be
+  // checked independently of Case C below, not assumed to fall out of it).
+  if (currentHead !== undefined && isAncestor(state.commits, targetHead, currentHead)) {
+    return { state, output: 'Current branch is already up to date.' }
+  }
+
+  // Case C: current has no unique commits (no commits at all yet, or it is a
+  // strict ancestor of the target) -- fast-forward, nothing to replay.
+  if (currentHead === undefined || isAncestor(state.commits, currentHead, targetHead)) {
+    return {
+      state: { ...state, branches: { ...state.branches, [state.currentBranch]: targetHead } },
+      output: `Fast-forwarded "${state.currentBranch}" to ${targetHead}.`,
+    }
+  }
+
+  // Case D: true divergence -- collect current's unique commits since the
+  // merge-base (oldest first) and replay each as a new commit on top of the target.
+  const uniqueIds: string[] = []
+  let cursor: string | null = currentHead
+  while (cursor && !isAncestor(state.commits, cursor, targetHead)) {
+    uniqueIds.push(cursor)
+    cursor = state.commits[cursor]?.parent ?? null
+  }
+  uniqueIds.reverse()
+
+  let commits = state.commits
+  let parentId = targetHead
+  for (const originalId of uniqueIds) {
+    const original = commits[originalId]
+    const newId = nextCommitId(commits)
+    const replayed: Commit = { id: newId, message: original.message, parent: parentId, replayedFrom: originalId }
+    commits = { ...commits, [newId]: replayed }
+    parentId = newId
+  }
+
+  return {
+    state: { ...state, commits, branches: { ...state.branches, [state.currentBranch]: parentId } },
+    output: `Rebased ${uniqueIds.length} commit(s) onto "${cmd.name}" (now at ${parentId}).`,
+  }
+}
+
 function handleLog(state: GitState): CommandResult {
   const head = state.branches[state.currentBranch]
   if (head === undefined) {
@@ -248,5 +307,6 @@ export function applyCommand(state: GitState, cmd: ParsedCommand): CommandResult
     case 'tag': return handleTag(state, cmd)
     case 'cherry-pick': return handleCherryPick(state, cmd)
     case 'reset': return handleReset(state, cmd)
+    case 'rebase': return handleRebase(state, cmd)
   }
 }

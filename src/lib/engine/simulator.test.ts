@@ -380,6 +380,102 @@ describe('applyCommand', () => {
     })
   })
 
+  describe('rebase', () => {
+    it('errors when the target branch does not exist', () => {
+      const state = stateWith({ commits: { c1: { id: 'c1', message: 'x', parent: null } }, branches: { main: 'c1' } })
+      const result = applyCommand(state, parseCommand('git rebase feature')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('Case A: is a no-op when both branches are at the same commit', () => {
+      const state = stateWith({
+        commits: { c1: { id: 'c1', message: 'x', parent: null } },
+        branches: { main: 'c1', feature: 'c1' },
+      })
+      const result = applyCommand(state, parseCommand('git rebase feature')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.branches['main']).toBe('c1')
+      expect(Object.keys(result.state.commits)).toHaveLength(1)
+    })
+
+    it('Case B: is a no-op when the target is already fully contained in the current branch', () => {
+      const state = stateWith({
+        commits: {
+          c1: { id: 'c1', message: 'x', parent: null },
+          c2: { id: 'c2', message: 'y', parent: 'c1' },
+        },
+        branches: { main: 'c2', feature: 'c1' },
+        currentBranch: 'main',
+      })
+      const result = applyCommand(state, parseCommand('git rebase feature')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.branches['main']).toBe('c2')
+      expect(Object.keys(result.state.commits)).toHaveLength(2)
+    })
+
+    it('Case C: fast-forwards when the current branch has no unique commits', () => {
+      const state = stateWith({
+        commits: {
+          c1: { id: 'c1', message: 'x', parent: null },
+          c2: { id: 'c2', message: 'y', parent: 'c1' },
+        },
+        branches: { main: 'c1', feature: 'c2' },
+        currentBranch: 'main',
+      })
+      const result = applyCommand(state, parseCommand('git rebase feature')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.branches['main']).toBe('c2')
+      expect(Object.keys(result.state.commits)).toHaveLength(2)
+    })
+
+    it('Case C: fast-forwards when the current branch has no commits at all yet', () => {
+      const state = stateWith({
+        commits: { c1: { id: 'c1', message: 'x', parent: null } },
+        branches: { feature: 'c1' },
+        currentBranch: 'main',
+      })
+      const result = applyCommand(state, parseCommand('git rebase feature')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.branches['main']).toBe('c1')
+    })
+
+    it('Case D: replays diverged commits on top of the target, oldest first, with new sequential ids', () => {
+      const state = stateWith({
+        commits: {
+          c1: { id: 'c1', message: 'base', parent: null },
+          c2: { id: 'c2', message: 'main work', parent: 'c1' },
+          c3: { id: 'c3', message: 'feature work 1', parent: 'c1' },
+          c4: { id: 'c4', message: 'feature work 2', parent: 'c3' },
+        },
+        branches: { main: 'c2', feature: 'c4' },
+        currentBranch: 'feature',
+      })
+      const result = applyCommand(state, parseCommand('git rebase main')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.commits['c5']).toEqual({ id: 'c5', message: 'feature work 1', parent: 'c2', replayedFrom: 'c3' })
+      expect(result.state.commits['c6']).toEqual({ id: 'c6', message: 'feature work 2', parent: 'c5', replayedFrom: 'c4' })
+      expect(result.state.branches['feature']).toBe('c6')
+      // main (and the original c3/c4 commits) are untouched
+      expect(result.state.branches['main']).toBe('c2')
+      expect(result.state.commits['c3']).toEqual({ id: 'c3', message: 'feature work 1', parent: 'c1' })
+    })
+
+    it('never mutates state', () => {
+      const state = stateWith({
+        commits: {
+          c1: { id: 'c1', message: 'base', parent: null },
+          c2: { id: 'c2', message: 'main work', parent: 'c1' },
+          c3: { id: 'c3', message: 'feature work', parent: 'c1' },
+        },
+        branches: { main: 'c2', feature: 'c3' },
+        currentBranch: 'feature',
+      })
+      applyCommand(state, parseCommand('git rebase main')!)
+      expect(state.branches['feature']).toBe('c3')
+      expect(Object.keys(state.commits)).toHaveLength(3)
+    })
+  })
+
   describe('log', () => {
     it('lists commits from the current branch head to the root, most recent first', () => {
       const state = stateWith({

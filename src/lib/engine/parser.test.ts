@@ -88,4 +88,8 @@ describe('parseCommand', () => {
   it('parses a bare git reset as mixed mode', () => {
     expect(parseCommand('git reset c1')).toEqual({ verb: 'reset', mode: 'mixed', commitId: 'c1' })
   })
+
+  it('parses git rebase with a branch name', () => {
+    expect(parseCommand('git rebase main')).toEqual({ verb: 'rebase', name: 'main' })
+  })
 })
