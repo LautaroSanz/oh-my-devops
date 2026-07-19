@@ -133,14 +133,25 @@ function handleAlertCreate(state: MonitoringState, cmd: ParsedCommand): CommandR
   }
 }
 
+function formatAlertSince(rule: AlertRule): string {
+  if (rule.status === 'pending') {
+    return rule.pendingSince !== undefined ? `pending since tick ${rule.pendingSince}` : '<none>'
+  }
+  if (rule.status === 'silenced') {
+    return rule.silencedUntil !== undefined ? `until tick ${rule.silencedUntil}` : '<none>'
+  }
+  return '<none>'
+}
+
 function handleAlertList(state: MonitoringState): CommandResult {
   const rules = Object.values(state.alerts)
   if (rules.length === 0) return { state, output: 'No hay reglas de alerta creadas.' }
 
+  const header = `${'NAME'.padEnd(20)}${'METRIC'.padEnd(20)}${'THRESHOLD'.padEnd(11)}${'STATUS'.padEnd(11)}SINCE`
   const lines = rules.map(
-    (r) => `${r.name.padEnd(20)}${r.metric.padEnd(20)}threshold ${String(r.threshold).padEnd(10)}${r.status}`,
+    (r) => `${r.name.padEnd(20)}${r.metric.padEnd(20)}${String(r.threshold).padEnd(11)}${r.status.padEnd(11)}${formatAlertSince(r)}`,
   )
-  return { state, output: lines.join('\n') }
+  return { state, output: [header, ...lines].join('\n') }
 }
 
 function handleAck(state: MonitoringState, cmd: ParsedCommand): CommandResult {

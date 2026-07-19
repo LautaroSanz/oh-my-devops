@@ -131,6 +131,34 @@ describe('applyCommand', () => {
       const result = applyCommand(state, parseCommand('mon alert list')!)
       expect(result.error).toBeUndefined()
     })
+
+    it('includes a header row naming its columns', () => {
+      const state = stateWith({ cpu_usage: 92 }, { high_cpu: alertRule() })
+      const result = applyCommand(state, parseCommand('mon alert list')!)
+      expect(result.output).toContain('NAME')
+      expect(result.output).toContain('METRIC')
+      expect(result.output).toContain('THRESHOLD')
+      expect(result.output).toContain('STATUS')
+      expect(result.output).toContain('SINCE')
+    })
+
+    it('shows when a pending rule started, in ticks', () => {
+      const state = stateWith({ cpu_usage: 92 }, { high_cpu: alertRule({ status: 'pending', pendingSince: 2 }) })
+      const result = applyCommand(state, parseCommand('mon alert list')!)
+      expect(result.output).toContain('pending since tick 2')
+    })
+
+    it("shows when a silenced rule's silence expires, in ticks", () => {
+      const state = stateWith({ cpu_usage: 92 }, { high_cpu: alertRule({ status: 'silenced', silencedUntil: 5 }) })
+      const result = applyCommand(state, parseCommand('mon alert list')!)
+      expect(result.output).toContain('until tick 5')
+    })
+
+    it('shows <none> for the SINCE column on rules with no tracked timing', () => {
+      const state = stateWith({ cpu_usage: 92 }, { high_cpu: alertRule({ status: 'firing' }) })
+      const result = applyCommand(state, parseCommand('mon alert list')!)
+      expect(result.output).toContain('<none>')
+    })
   })
 
   describe('ack', () => {
