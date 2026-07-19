@@ -36,6 +36,25 @@ function requireRepoIfQualified(chartRef: string, repositories: Record<string, s
   return undefined
 }
 
+function chartNameOf(chartRef: string, availableCharts: Record<string, string[]>): string | undefined {
+  for (const [name, versions] of Object.entries(availableCharts)) {
+    if (versions.some((v) => `${name}-${v}` === chartRef)) return name
+  }
+  return undefined
+}
+
+function missingDependencies(chartName: string, state: HelmState): string[] {
+  const deps = (state.chartDependencies ?? {})[chartName] ?? []
+  if (deps.length === 0) return []
+  const deployed = new Set(
+    Object.values(state.releases)
+      .filter((r) => r.status === 'deployed')
+      .map((r) => chartNameOf(currentRevision(r).chart, state.availableCharts))
+      .filter((n): n is string => n !== undefined),
+  )
+  return deps.filter((d) => !deployed.has(d))
+}
+
 function handleRepoAdd(state: HelmState, cmd: ParsedCommand): CommandResult {
   if (!cmd.name || !cmd.url) {
     return { state, output: '"helm repo add" requires a repository name and a URL.', error: true }
@@ -80,6 +99,11 @@ function handleInstall(state: HelmState, cmd: ParsedCommand): CommandResult {
   const repoError = requireRepoIfQualified(cmd.chart, state.repositories ?? {})
   if (repoError) return { state, output: repoError, error: true }
 
+  const missing = missingDependencies(cmd.chart, state)
+  if (missing.length > 0) {
+    return { state, output: `Error: chart "${cmd.chart}" requires ${missing.join(', ')} to be installed first.`, error: true }
+  }
+
   const resolved = resolveChartRef(cmd.chart, state.availableCharts)
   if (!resolved) {
     return { state, output: `Error: chart not found: ${cmd.chart}`, error: true }
@@ -114,6 +138,11 @@ function handleUpgrade(state: HelmState, cmd: ParsedCommand): CommandResult {
 
   const repoError = requireRepoIfQualified(cmd.chart, state.repositories ?? {})
   if (repoError) return { state, output: repoError, error: true }
+
+  const missing = missingDependencies(cmd.chart, state)
+  if (missing.length > 0) {
+    return { state, output: `Error: chart "${cmd.chart}" requires ${missing.join(', ')} to be installed first.`, error: true }
+  }
 
   const resolved = resolveChartRef(cmd.chart, state.availableCharts)
   if (!resolved) {

@@ -307,4 +307,33 @@ describe('applyCommand', () => {
       expect(result.state.releases['web'].revisions[1].values).toEqual({ version: '1.2.0', replicas: '5' })
     })
   })
+
+  describe('chart dependencies', () => {
+    it('rejects installing a chart whose dependency is not yet deployed', () => {
+      const state: HelmState = {
+        releases: {},
+        availableCharts: { mysql: ['1.0.0'], wordpress: ['1.0.0'] },
+        chartDependencies: { wordpress: ['mysql'] },
+      }
+      const result = applyCommand(state, parseCommand('helm install site wordpress')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('allows installing a chart once its dependency is deployed', () => {
+      let state: HelmState = {
+        releases: {},
+        availableCharts: { mysql: ['1.0.0'], wordpress: ['1.0.0'] },
+        chartDependencies: { wordpress: ['mysql'] },
+      }
+      state = applyCommand(state, parseCommand('helm install db mysql')!).state
+      const result = applyCommand(state, parseCommand('helm install site wordpress')!)
+      expect(result.error).toBeUndefined()
+    })
+
+    it('charts with no declared dependency are unaffected', () => {
+      const state = stateWith({})
+      const result = applyCommand(state, parseCommand('helm install web nginx')!)
+      expect(result.error).toBeUndefined()
+    })
+  })
 })
