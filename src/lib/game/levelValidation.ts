@@ -2,7 +2,7 @@ import type { Level } from './objectives'
 
 const VALID_CATEGORIES: ReadonlySet<string> = new Set(['basics', 'challenges', 'advanced'])
 const VALID_RELEASE_STATUSES: ReadonlySet<string> = new Set(['deployed', 'uninstalled'])
-const VALID_CHECK_TYPES: ReadonlySet<string> = new Set(['releaseStatus', 'releaseRevision', 'commandRan'])
+const VALID_CHECK_TYPES: ReadonlySet<string> = new Set(['releaseStatus', 'releaseRevision', 'commandRan', 'releaseValue'])
 const VALID_VERBS: ReadonlySet<string> = new Set([
   'install', 'upgrade', 'rollback', 'uninstall', 'list', 'history',
   'repoAdd', 'repoList', 'repoRemove',
@@ -28,7 +28,7 @@ function validateObjectiveCheck(check: unknown, levelId: string, index: number):
     fail(
       levelId,
       `objectives[${index}].check.type`,
-      `must be one of releaseStatus|releaseRevision|commandRan (got ${JSON.stringify(type)})`,
+      `must be one of releaseStatus|releaseRevision|commandRan|releaseValue (got ${JSON.stringify(type)})`,
     )
   }
 
@@ -63,6 +63,18 @@ function validateObjectiveCheck(check: unknown, levelId: string, index: number):
   if (type === 'commandRan') {
     if (typeof check.verb !== 'string' || !VALID_VERBS.has(check.verb)) {
       fail(levelId, `objectives[${index}].check.verb`, `must be a valid helm verb (got ${JSON.stringify(check.verb)})`)
+    }
+  }
+
+  if (type === 'releaseValue') {
+    if (typeof check.name !== 'string' || check.name.length === 0) {
+      fail(levelId, `objectives[${index}].check.name`, 'must be a non-empty string')
+    }
+    if (typeof check.key !== 'string' || check.key.length === 0) {
+      fail(levelId, `objectives[${index}].check.key`, 'must be a non-empty string')
+    }
+    if (typeof check.value !== 'string') {
+      fail(levelId, `objectives[${index}].check.value`, `must be a string (got ${JSON.stringify(check.value)})`)
     }
   }
 }

@@ -293,4 +293,18 @@ describe('applyCommand', () => {
       expect(result.state.releases['web'].revisions[0].chart).toBe('bitnami/nginx-1.0.0')
     })
   })
+
+  describe('--set values', () => {
+    it('install --set merges into the revision values, alongside the auto-populated version', () => {
+      const state = stateWith({})
+      const result = applyCommand(state, parseCommand('helm install web nginx --set replicas=3')!)
+      expect(result.state.releases['web'].revisions[0].values).toEqual({ version: '1.0.0', replicas: '3' })
+    })
+
+    it('upgrade --set merges into the new revision values', () => {
+      const state = stateWith({ web: release() }, { nginx: ['1.0.0', '1.2.0'] })
+      const result = applyCommand(state, parseCommand('helm upgrade web nginx --set replicas=5')!)
+      expect(result.state.releases['web'].revisions[1].values).toEqual({ version: '1.2.0', replicas: '5' })
+    })
+  })
 })

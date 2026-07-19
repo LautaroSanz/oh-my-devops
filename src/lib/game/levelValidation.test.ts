@@ -87,6 +87,13 @@ describe('assertValidLevel', () => {
     expect(() => assertValidLevel(bad)).toThrow(/check\.status/)
   })
 
+  it('rejects a releaseValue check missing key or value', () => {
+    const bad = validLevel({
+      objectives: [{ description: 'x', check: { type: 'releaseValue', name: 'web', key: 'replicas' } }],
+    })
+    expect(() => assertValidLevel(bad)).toThrow(/check\.value/)
+  })
+
   it('rejects a releaseRevision check with a non-numeric revision', () => {
     const bad = validLevel({
       objectives: [{ description: 'x', check: { type: 'releaseRevision', name: 'web', revision: '1' } }],

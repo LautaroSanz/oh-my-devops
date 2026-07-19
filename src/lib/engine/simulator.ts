@@ -88,7 +88,9 @@ function handleInstall(state: HelmState, cmd: ParsedCommand): CommandResult {
   const release: ReleaseState = {
     name: cmd.name,
     status: 'deployed',
-    revisions: [{ number: 1, chart: resolved.ref, values: { version: resolved.version }, status: 'deployed' }],
+    revisions: [
+      { number: 1, chart: resolved.ref, values: { version: resolved.version, ...(cmd.values ?? {}) }, status: 'deployed' },
+    ],
     ...(namespace !== 'default' ? { namespace } : {}),
   }
 
@@ -121,7 +123,7 @@ function handleUpgrade(state: HelmState, cmd: ParsedCommand): CommandResult {
   const nextNumber = currentRevision(existing).number + 1
   const revisions: Revision[] = [
     ...supersedeCurrent(existing.revisions),
-    { number: nextNumber, chart: resolved.ref, values: { version: resolved.version }, status: 'deployed' },
+    { number: nextNumber, chart: resolved.ref, values: { version: resolved.version, ...(cmd.values ?? {}) }, status: 'deployed' },
   ]
 
   const release: ReleaseState = { ...existing, revisions }

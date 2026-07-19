@@ -63,6 +63,19 @@ describe('checkObjective', () => {
     expect(checkObjective({ type: 'commandRan', verb: 'uninstall', name: 'cache' }, { releases: {}, availableCharts: {} }, ranCommands)).toBe(false)
     expect(checkObjective({ type: 'commandRan', verb: 'install' }, { releases: {}, availableCharts: {} }, ranCommands)).toBe(false)
   })
+
+  it('releaseValue matches the current revision values', () => {
+    const state: HelmState = {
+      releases: {
+        web: release({
+          revisions: [{ number: 1, chart: 'nginx-1.0.0', values: { version: '1.0.0', replicas: '3' }, status: 'deployed' }],
+        }),
+      },
+      availableCharts: {},
+    }
+    expect(checkObjective({ type: 'releaseValue', name: 'web', key: 'replicas', value: '3' }, state, [])).toBe(true)
+    expect(checkObjective({ type: 'releaseValue', name: 'web', key: 'replicas', value: '5' }, state, [])).toBe(false)
+  })
 })
 
 describe('checkAllObjectives', () => {
