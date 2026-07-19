@@ -398,7 +398,7 @@ describe('applyCommand', () => {
       expect(result.error).toBe(true)
     })
 
-    it('Case A: is a no-op when both branches are at the same commit', () => {
+    it('Case A: is a no-op when both branches are at the same commit, with real git wording', () => {
       const state = stateWith({
         commits: { c1: { id: 'c1', message: 'x', parent: null } },
         branches: { main: 'c1', feature: 'c1' },
@@ -407,9 +407,10 @@ describe('applyCommand', () => {
       expect(result.error).toBeUndefined()
       expect(result.state.branches['main']).toBe('c1')
       expect(Object.keys(result.state.commits)).toHaveLength(1)
+      expect(result.output).toBe('Current branch main is up to date.')
     })
 
-    it('Case B: is a no-op when the target is already fully contained in the current branch', () => {
+    it('Case B: is a no-op when the target is already fully contained in the current branch, with real git wording', () => {
       const state = stateWith({
         commits: {
           c1: { id: 'c1', message: 'x', parent: null },
@@ -422,6 +423,7 @@ describe('applyCommand', () => {
       expect(result.error).toBeUndefined()
       expect(result.state.branches['main']).toBe('c2')
       expect(Object.keys(result.state.commits)).toHaveLength(2)
+      expect(result.output).toBe('Current branch main is up to date.')
     })
 
     it('Case C: fast-forwards when the current branch has no unique commits', () => {

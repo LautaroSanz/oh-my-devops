@@ -259,14 +259,14 @@ function handleRebase(state: GitState, cmd: ParsedCommand): CommandResult {
 
   // Case A: identical heads -- nothing to do.
   if (currentHead === targetHead) {
-    return { state, output: 'Current branch is already up to date.' }
+    return { state, output: `Current branch ${state.currentBranch} is up to date.` }
   }
 
   // Case B: the target is already fully contained in the current branch -- the
   // symmetric no-op case (same shape as the historical merge bug: this must be
   // checked independently of Case C below, not assumed to fall out of it).
   if (currentHead !== undefined && isAncestor(state.commits, targetHead, currentHead)) {
-    return { state, output: 'Current branch is already up to date.' }
+    return { state, output: `Current branch ${state.currentBranch} is up to date.` }
   }
 
   // Case C: current has no unique commits (no commits at all yet, or it is a
