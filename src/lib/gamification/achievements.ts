@@ -17,7 +17,9 @@ export interface Achievement {
 // Levels whose win condition is the pipeline turning fully green
 // (`pipelineSucceeded`). `basics-04` and `challenges-03` are cancel/abort
 // scenarios instead (see the Wave 1 spec, Decision 5), so they intentionally
-// don't count toward "first green pipeline".
+// don't count toward "first green pipeline". All 9 Wave 2a `advanced-*`
+// levels end in `pipelineSucceeded` (none are cancel-themed), so all of them
+// are included here too.
 const GREEN_PIPELINE_LEVEL_IDS: ReadonlySet<string> = new Set([
   'basics-01',
   'basics-02',
@@ -25,6 +27,15 @@ const GREEN_PIPELINE_LEVEL_IDS: ReadonlySet<string> = new Set([
   'challenges-01',
   'challenges-02',
   'challenges-04',
+  'advanced-01',
+  'advanced-02',
+  'advanced-03',
+  'advanced-04',
+  'advanced-05',
+  'advanced-06',
+  'advanced-07',
+  'advanced-08',
+  'advanced-09',
 ])
 
 const ACHIEVEMENTS: Achievement[] = [

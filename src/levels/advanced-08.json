@@ -1,0 +1,25 @@
+{
+  "id": "advanced-08",
+  "title": "Pipeline de release",
+  "description": "Un release real: build genera el bundle, dos ramas de test corren en paralelo, package junta todo, y deploy necesita doble aprobación.",
+  "category": "advanced",
+  "initialState": {
+    "stages": [
+      { "name": "build", "status": "pending", "logs": ["Installing dependencies...", "Empaquetando bundle...", "Build succeeded"], "requiresApproval": false, "willFailOnce": false, "producesArtifact": "bundle" },
+      { "name": "testUnit", "status": "pending", "logs": ["Running unit tests...", "12 tests passed"], "requiresApproval": false, "willFailOnce": false, "dependsOn": ["build"] },
+      { "name": "testIntegration", "status": "pending", "logs": ["Running integration tests...", "FAILED: timeout conectando a la base de datos de test"], "requiresApproval": false, "willFailOnce": true, "dependsOn": ["build"] },
+      { "name": "package", "status": "pending", "logs": ["Empaquetando release candidate...", "Package succeeded"], "requiresApproval": false, "willFailOnce": false, "dependsOn": ["testUnit", "testIntegration"], "requiresArtifacts": ["bundle"], "producesArtifact": "release-candidate" },
+      { "name": "deploy", "status": "pending", "logs": ["Esperando aprobación de 2 revisores...", "Deploy succeeded"], "requiresApproval": true, "willFailOnce": false, "dependsOn": ["package"], "requiredApprovals": 2 }
+    ]
+  },
+  "objectives": [
+    { "description": "Hacé que el pipeline termine exitosamente", "check": { "type": "pipelineSucceeded" } }
+  ],
+  "hints": [
+    "Probá pipeline trigger",
+    "testIntegration va a fallar la primera vez — mirá los logs y reintentalo",
+    "package espera a las dos ramas de test y al artefacto 'bundle' del build",
+    "deploy necesita 2 aprobaciones, no una"
+  ],
+  "maxCommands": 6
+}

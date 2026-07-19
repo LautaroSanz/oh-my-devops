@@ -1,0 +1,22 @@
+{
+  "id": "advanced-04",
+  "title": "Artefacto faltante",
+  "description": "El changelog falla la primera vez. Como package no depende directamente de generate-changelog, va a intentar correr igual — y va a fallar por falta del artefacto.",
+  "category": "advanced",
+  "initialState": {
+    "stages": [
+      { "name": "build", "status": "pending", "logs": ["Installing dependencies...", "Build succeeded"], "requiresApproval": false, "willFailOnce": false },
+      { "name": "generate-changelog", "status": "pending", "logs": ["Generando changelog...", "FAILED: no se pudo leer el historial de commits"], "requiresApproval": false, "willFailOnce": true, "dependsOn": ["build"], "producesArtifact": "changelog" },
+      { "name": "package", "status": "pending", "logs": ["Empaquetando release...", "Package succeeded"], "requiresApproval": false, "willFailOnce": false, "dependsOn": ["build"], "requiresArtifacts": ["changelog"] }
+    ]
+  },
+  "objectives": [
+    { "description": "Hacé que el pipeline termine exitosamente", "check": { "type": "pipelineSucceeded" } }
+  ],
+  "hints": [
+    "Probá pipeline trigger",
+    "package va a fallar por falta de un artefacto — mirá pipeline logs package para ver cuál",
+    "Reintentá generate-changelog primero, y después reintentá package"
+  ],
+  "maxCommands": 5
+}

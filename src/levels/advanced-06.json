@@ -1,0 +1,20 @@
+{
+  "id": "advanced-06",
+  "title": "Aprobación de dos personas",
+  "description": "Este deploy a producción necesita que dos personas distintas lo aprueben antes de correr.",
+  "category": "advanced",
+  "initialState": {
+    "stages": [
+      { "name": "build", "status": "pending", "logs": ["Installing dependencies...", "Build succeeded"], "requiresApproval": false, "willFailOnce": false },
+      { "name": "deploy", "status": "pending", "logs": ["Esperando aprobación de 2 revisores...", "Deploy succeeded"], "requiresApproval": true, "willFailOnce": false, "requiredApprovals": 2 }
+    ]
+  },
+  "objectives": [
+    { "description": "Hacé que el pipeline termine exitosamente", "check": { "type": "pipelineSucceeded" } }
+  ],
+  "hints": [
+    "Probá pipeline trigger",
+    "Un solo pipeline approve no alcanza esta vez — hacen falta 2"
+  ],
+  "maxCommands": 3
+}
