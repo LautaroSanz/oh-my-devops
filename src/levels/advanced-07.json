@@ -1,0 +1,28 @@
+{
+  "id": "advanced-07",
+  "title": "Creá tu propio atajo",
+  "description": "El runbook de checkout está enterrado en docs/. Creá un symlink en tu carpeta actual que apunte directo a él, para no tener que escribir la ruta completa cada vez.",
+  "category": "advanced",
+  "maxCommands": 2,
+  "initialState": {
+    "filesystem": {
+      "/": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/srv": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/srv/apps": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/srv/apps/checkout": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/srv/apps/checkout/docs": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/srv/apps/checkout/docs/runbook.txt": { "type": "file", "permissions": "rw-r--r--", "content": "reiniciar servicio" }
+    },
+    "cwd": "/srv/apps/checkout",
+    "processes": {},
+    "env": {}
+  },
+  "objectives": [
+    { "description": "Creá un symlink llamado runbook que apunte a docs/runbook.txt", "check": { "type": "symlinkTarget", "path": "/srv/apps/checkout/runbook", "target": "/srv/apps/checkout/docs/runbook.txt" } },
+    { "description": "Usá tu symlink para leer el runbook", "check": { "type": "commandRan", "verb": "cat" } }
+  ],
+  "hints": [
+    "ln -s docs/runbook.txt runbook",
+    "cat runbook"
+  ]
+}

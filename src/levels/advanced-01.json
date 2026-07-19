@@ -1,0 +1,25 @@
+{
+  "id": "advanced-01",
+  "title": "El reporte de cierre",
+  "description": "Terminaste de resolver un incidente, pero todavía no queda registro de eso en ningún lado. Usá echo y redirección (>) para crear un archivo de reporte con el resumen.",
+  "category": "advanced",
+  "maxCommands": 1,
+  "initialState": {
+    "filesystem": {
+      "/": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/home": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/home/user": { "type": "dir", "permissions": "rwxr-xr-x" }
+    },
+    "cwd": "/home/user",
+    "processes": {},
+    "env": {}
+  },
+  "objectives": [
+    { "description": "Usá echo para escribir el resumen", "check": { "type": "commandRan", "verb": "echo" } },
+    { "description": "El reporte debe decir exactamente 'incidente resuelto'", "check": { "type": "fileContentEquals", "path": "/home/user/reporte.txt", "content": "incidente resuelto" } }
+  ],
+  "hints": [
+    "echo escribe texto en la salida — combinalo con > para mandarlo a un archivo en vez de la pantalla",
+    "echo incidente resuelto > reporte.txt"
+  ]
+}

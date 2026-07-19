@@ -1,0 +1,29 @@
+{
+  "id": "advanced-03",
+  "title": "El proceso escondido en el log",
+  "description": "Un proceso quedó zombie, pero esta vez el pid no está en la descripción del incidente — está en el log de auditoría. Usá grep para encontrarlo sin tener que leer todo el archivo.",
+  "category": "advanced",
+  "maxCommands": 2,
+  "initialState": {
+    "filesystem": {
+      "/": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/var": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/var/log": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/var/log/audit.log": { "type": "file", "permissions": "rw-r--r--", "content": "INFO: backup completado\nINFO: healthcheck ok\nERROR: proceso zombie detectado, pid 9101, hay que matarlo\nINFO: healthcheck ok" }
+    },
+    "cwd": "/var/log",
+    "processes": {
+      "9101": { "name": "worker-zombie", "status": "running" },
+      "9102": { "name": "worker-healthy", "status": "running" }
+    },
+    "env": {}
+  },
+  "objectives": [
+    { "description": "Usá grep para buscar 'zombie' en el log en vez de leerlo entero", "check": { "type": "commandRan", "verb": "grep" } },
+    { "description": "Terminá el proceso zombie que encontraste (no el otro)", "check": { "type": "processStatus", "pid": 9101, "status": "killed" } }
+  ],
+  "hints": [
+    "grep zombie audit.log",
+    "kill 9101"
+  ]
+}

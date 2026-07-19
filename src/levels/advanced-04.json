@@ -1,0 +1,30 @@
+{
+  "id": "advanced-04",
+  "title": "Demasiadas carpetas parecidas",
+  "description": "Migraron el servicio de facturación tantas veces que quedó un montón de carpetas con nombres parecidos. Usá ls | grep para filtrar y encontrar la que está vigente (termina en '-live') sin tener que leerlas todas a ojo.",
+  "category": "advanced",
+  "maxCommands": 2,
+  "initialState": {
+    "filesystem": {
+      "/": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/srv": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/srv/apps": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/srv/apps/billing-v1": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/srv/apps/billing-v2": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/srv/apps/billing-old": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/srv/apps/billing-tmp": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/srv/apps/billing-live": { "type": "dir", "permissions": "rwxr-xr-x" }
+    },
+    "cwd": "/srv/apps",
+    "processes": {},
+    "env": {}
+  },
+  "objectives": [
+    { "description": "Usá ls | grep live para filtrar la lista", "check": { "type": "commandRan", "verb": "grep" } },
+    { "description": "Navegá a la carpeta vigente", "check": { "type": "cwdEquals", "path": "/srv/apps/billing-live" } }
+  ],
+  "hints": [
+    "ls | grep live",
+    "cd billing-live"
+  ]
+}

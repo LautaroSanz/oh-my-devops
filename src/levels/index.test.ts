@@ -47,11 +47,48 @@ const SOLUTIONS: Record<string, string[]> = {
     'kill 9001',
     'export FEATURE_FLAG=rollback-enabled',
   ],
+  'advanced-01': [
+    'echo incidente resuelto > reporte.txt',
+  ],
+  'advanced-02': [
+    'echo incidente cerrado: se amplio el disco >> incidentes.log',
+  ],
+  'advanced-03': [
+    'grep zombie audit.log',
+    'kill 9101',
+  ],
+  'advanced-04': [
+    'ls | grep live',
+    'cd billing-live',
+  ],
+  'advanced-05': [
+    'find /srv -name rollback.sh',
+    'cd /srv/apps/checkout/scripts',
+  ],
+  'advanced-06': [
+    'cd logs-actuales',
+    'cat postmortem.txt',
+  ],
+  'advanced-07': [
+    'ln -s docs/runbook.txt runbook',
+    'cat runbook',
+  ],
+  'advanced-08': [
+    'export APP_HOME=/srv/apps/billing',
+    'cd $APP_HOME',
+  ],
+  'advanced-09': [
+    'cd checkout-logs',
+    'cat incident.log | grep pid',
+    'kill 9301',
+    'export INCIDENT_STATUS=resuelto',
+    'echo cierre: $INCIDENT_STATUS >> /home/user/reporte.txt',
+  ],
 }
 
 describe('level content', () => {
-  it('registers exactly 8 levels', () => {
-    expect(getAllLevels().length).toBe(8)
+  it('registers exactly 17 levels', () => {
+    expect(getAllLevels().length).toBe(17)
   })
 
   it('every registered level has a scripted solution to verify against', () => {
