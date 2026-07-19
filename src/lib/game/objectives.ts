@@ -7,6 +7,7 @@ export type ObjectiveCheck =
   | { type: 'releaseRevision'; name: string; revision: number; namespace?: string }
   | { type: 'commandRan'; verb: HelmVerb; name?: string }
   | { type: 'releaseValue'; name: string; key: string; value: string; namespace?: string }
+  | { type: 'hookRan'; name: string; hook: 'pre-install' | 'post-upgrade'; namespace?: string }
 
 export interface Objective {
   description: string

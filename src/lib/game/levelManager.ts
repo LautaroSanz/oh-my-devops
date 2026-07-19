@@ -28,6 +28,12 @@ export function checkObjective(
       const current = release.revisions[release.revisions.length - 1]
       return current.values[check.key] === check.value
     }
+    case 'hookRan': {
+      const release = state.releases[releaseKey(check.name, check.namespace ?? 'default')]
+      if (!release || release.status !== 'deployed') return false
+      const current = release.revisions[release.revisions.length - 1]
+      return !!current.hooksRun?.includes(check.hook)
+    }
   }
 }
 

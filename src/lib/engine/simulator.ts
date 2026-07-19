@@ -109,18 +109,30 @@ function handleInstall(state: HelmState, cmd: ParsedCommand): CommandResult {
     return { state, output: `Error: chart not found: ${cmd.chart}`, error: true }
   }
 
+  const hook = (state.chartHooks ?? {})[cmd.chart]?.preInstall
+
   const release: ReleaseState = {
     name: cmd.name,
     status: 'deployed',
     revisions: [
-      { number: 1, chart: resolved.ref, values: { version: resolved.version, ...(cmd.values ?? {}) }, status: 'deployed' },
+      {
+        number: 1,
+        chart: resolved.ref,
+        values: { version: resolved.version, ...(cmd.values ?? {}) },
+        status: 'deployed',
+        ...(hook ? { hooksRun: ['pre-install'] } : {}),
+      },
     ],
     ...(namespace !== 'default' ? { namespace } : {}),
   }
 
+  const output = hook
+    ? `Release "${cmd.name}" installed (${resolved.ref}, revision 1).\n${hook}`
+    : `Release "${cmd.name}" installed (${resolved.ref}, revision 1).`
+
   return {
     state: { ...state, releases: { ...state.releases, [key]: release } },
-    output: `Release "${cmd.name}" installed (${resolved.ref}, revision 1).`,
+    output,
   }
 }
 
@@ -150,16 +162,27 @@ function handleUpgrade(state: HelmState, cmd: ParsedCommand): CommandResult {
   }
 
   const nextNumber = currentRevision(existing).number + 1
+  const hook = (state.chartHooks ?? {})[cmd.chart]?.postUpgrade
   const revisions: Revision[] = [
     ...supersedeCurrent(existing.revisions),
-    { number: nextNumber, chart: resolved.ref, values: { version: resolved.version, ...(cmd.values ?? {}) }, status: 'deployed' },
+    {
+      number: nextNumber,
+      chart: resolved.ref,
+      values: { version: resolved.version, ...(cmd.values ?? {}) },
+      status: 'deployed',
+      ...(hook ? { hooksRun: ['post-upgrade'] } : {}),
+    },
   ]
 
   const release: ReleaseState = { ...existing, revisions }
 
+  const output = hook
+    ? `Release "${cmd.name}" upgraded to ${resolved.ref} (revision ${nextNumber}).\n${hook}`
+    : `Release "${cmd.name}" upgraded to ${resolved.ref} (revision ${nextNumber}).`
+
   return {
     state: { ...state, releases: { ...state.releases, [key]: release } },
-    output: `Release "${cmd.name}" upgraded to ${resolved.ref} (revision ${nextNumber}).`,
+    output,
   }
 }
 

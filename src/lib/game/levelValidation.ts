@@ -2,7 +2,10 @@ import type { Level } from './objectives'
 
 const VALID_CATEGORIES: ReadonlySet<string> = new Set(['basics', 'challenges', 'advanced'])
 const VALID_RELEASE_STATUSES: ReadonlySet<string> = new Set(['deployed', 'uninstalled'])
-const VALID_CHECK_TYPES: ReadonlySet<string> = new Set(['releaseStatus', 'releaseRevision', 'commandRan', 'releaseValue'])
+const VALID_CHECK_TYPES: ReadonlySet<string> = new Set([
+  'releaseStatus', 'releaseRevision', 'commandRan', 'releaseValue', 'hookRan',
+])
+const VALID_HOOKS: ReadonlySet<string> = new Set(['pre-install', 'post-upgrade'])
 const VALID_VERBS: ReadonlySet<string> = new Set([
   'install', 'upgrade', 'rollback', 'uninstall', 'list', 'history',
   'repoAdd', 'repoList', 'repoRemove',
@@ -28,7 +31,7 @@ function validateObjectiveCheck(check: unknown, levelId: string, index: number):
     fail(
       levelId,
       `objectives[${index}].check.type`,
-      `must be one of releaseStatus|releaseRevision|commandRan|releaseValue (got ${JSON.stringify(type)})`,
+      `must be one of releaseStatus|releaseRevision|commandRan|releaseValue|hookRan (got ${JSON.stringify(type)})`,
     )
   }
 
@@ -77,6 +80,19 @@ function validateObjectiveCheck(check: unknown, levelId: string, index: number):
       fail(levelId, `objectives[${index}].check.value`, `must be a string (got ${JSON.stringify(check.value)})`)
     }
   }
+
+  if (type === 'hookRan') {
+    if (typeof check.name !== 'string' || check.name.length === 0) {
+      fail(levelId, `objectives[${index}].check.name`, 'must be a non-empty string')
+    }
+    if (typeof check.hook !== 'string' || !VALID_HOOKS.has(check.hook)) {
+      fail(
+        levelId,
+        `objectives[${index}].check.hook`,
+        `must be one of pre-install|post-upgrade (got ${JSON.stringify(check.hook)})`,
+      )
+    }
+  }
 }
 
 export function assertValidLevel(data: unknown): asserts data is Level {
@@ -110,6 +126,15 @@ export function assertValidLevel(data: unknown): asserts data is Level {
   }
   if (!isRecord(initialState.availableCharts)) {
     fail(id, 'initialState.availableCharts', 'must be an object')
+  }
+  if (initialState.repositories !== undefined && !isRecord(initialState.repositories)) {
+    fail(id, 'initialState.repositories', 'must be an object when present')
+  }
+  if (initialState.chartDependencies !== undefined && !isRecord(initialState.chartDependencies)) {
+    fail(id, 'initialState.chartDependencies', 'must be an object when present')
+  }
+  if (initialState.chartHooks !== undefined && !isRecord(initialState.chartHooks)) {
+    fail(id, 'initialState.chartHooks', 'must be an object when present')
   }
 
   const objectives = data.objectives

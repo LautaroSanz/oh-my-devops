@@ -116,4 +116,31 @@ describe('assertValidLevel', () => {
     expect(() => assertValidLevel(validLevel({ maxCommands: -1 }))).toThrow(/maxCommands/)
     expect(() => assertValidLevel(validLevel({ maxCommands: '3' }))).toThrow(/maxCommands/)
   })
+
+  it('rejects a hookRan check with an invalid hook name', () => {
+    const bad = validLevel({ objectives: [{ description: 'x', check: { type: 'hookRan', name: 'web', hook: 'mid-flight' } }] })
+    expect(() => assertValidLevel(bad)).toThrow(/check\.hook/)
+  })
+
+  it('accepts optional initialState.repositories/chartDependencies/chartHooks when they are objects', () => {
+    expect(() =>
+      assertValidLevel(
+        validLevel({
+          initialState: {
+            releases: {},
+            availableCharts: {},
+            repositories: {},
+            chartDependencies: {},
+            chartHooks: {},
+          },
+        }),
+      ),
+    ).not.toThrow()
+  })
+
+  it('rejects a non-object initialState.chartHooks when present', () => {
+    expect(() =>
+      assertValidLevel(validLevel({ initialState: { releases: {}, availableCharts: {}, chartHooks: [] } })),
+    ).toThrow(/chartHooks/)
+  })
 })

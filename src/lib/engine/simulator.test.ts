@@ -336,4 +336,35 @@ describe('applyCommand', () => {
       expect(result.error).toBeUndefined()
     })
   })
+
+  describe('lifecycle hooks', () => {
+    it('a preInstall hook fires on install and is recorded on the revision', () => {
+      const state: HelmState = {
+        releases: {},
+        availableCharts: { redis: ['1.0.0'] },
+        chartHooks: { redis: { preInstall: 'Ejecutando backup previo...' } },
+      }
+      const result = applyCommand(state, parseCommand('helm install cache redis')!)
+      expect(result.output).toContain('Ejecutando backup previo...')
+      expect(result.state.releases['cache'].revisions[0].hooksRun).toEqual(['pre-install'])
+    })
+
+    it('a postUpgrade hook fires on upgrade and is recorded on the new revision', () => {
+      let state: HelmState = {
+        releases: {},
+        availableCharts: { nginx: ['1.0.0', '1.2.0'] },
+        chartHooks: { nginx: { postUpgrade: 'Recargando configuración...' } },
+      }
+      state = applyCommand(state, parseCommand('helm install web nginx')!).state
+      const result = applyCommand(state, parseCommand('helm upgrade web nginx')!)
+      expect(result.output).toContain('Recargando configuración...')
+      expect(result.state.releases['web'].revisions[1].hooksRun).toEqual(['post-upgrade'])
+    })
+
+    it('a chart with no declared hook never gets a hooksRun key', () => {
+      const state = stateWith({})
+      const result = applyCommand(state, parseCommand('helm install web nginx')!)
+      expect(result.state.releases['web'].revisions[0].hooksRun).toBeUndefined()
+    })
+  })
 })

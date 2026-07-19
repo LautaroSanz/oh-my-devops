@@ -76,6 +76,21 @@ describe('checkObjective', () => {
     expect(checkObjective({ type: 'releaseValue', name: 'web', key: 'replicas', value: '3' }, state, [])).toBe(true)
     expect(checkObjective({ type: 'releaseValue', name: 'web', key: 'replicas', value: '5' }, state, [])).toBe(false)
   })
+
+  it('hookRan matches when the current revision recorded the hook', () => {
+    const state: HelmState = {
+      releases: {
+        web: release({
+          revisions: [
+            { number: 1, chart: 'redis-1.0.0', values: { version: '1.0.0' }, status: 'deployed', hooksRun: ['pre-install'] },
+          ],
+        }),
+      },
+      availableCharts: {},
+    }
+    expect(checkObjective({ type: 'hookRan', name: 'web', hook: 'pre-install' }, state, [])).toBe(true)
+    expect(checkObjective({ type: 'hookRan', name: 'web', hook: 'post-upgrade' }, state, [])).toBe(false)
+  })
 })
 
 describe('checkAllObjectives', () => {
