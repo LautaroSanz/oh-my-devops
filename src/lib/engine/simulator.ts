@@ -75,6 +75,12 @@ function advance(state: PipelineState): PipelineState {
         continue
       }
 
+      if (s.requiresApproval) {
+        stages[i] = { ...s, status: 'waiting-approval' }
+        changed = true
+        continue
+      }
+
       const missing = missingArtifacts(s, artifacts)
       if (missing.length > 0) {
         stages[i] = { ...s, status: 'failed', logs: [...s.logs, `Missing artifact: ${missing.join(', ')}`] }
@@ -84,12 +90,6 @@ function advance(state: PipelineState): PipelineState {
 
       if (s.willFailOnce) {
         stages[i] = { ...s, status: 'failed' }
-        changed = true
-        continue
-      }
-
-      if (s.requiresApproval) {
-        stages[i] = { ...s, status: 'waiting-approval' }
         changed = true
         continue
       }

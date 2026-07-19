@@ -348,6 +348,43 @@ describe('Wave 2a: N-of-M approvals', () => {
   })
 })
 
+describe('Wave 2b: approval gate precedes failure/artifact checks', () => {
+  it('a stage with both requiresApproval and willFailOnce reaches waiting-approval first, not failed', () => {
+    const state: PipelineState = {
+      stages: [stage({ name: 'deploy', requiresApproval: true, willFailOnce: true })],
+    }
+    const result = applyCommand(state, parseCommand('pipeline trigger')!)
+    expect(result.state.stages[0].status).toBe('waiting-approval')
+  })
+
+  it('after full approval, that same stage still fails on the approved run', () => {
+    const state: PipelineState = {
+      stages: [stage({ name: 'deploy', requiresApproval: true, willFailOnce: true })],
+    }
+    const triggered = applyCommand(state, parseCommand('pipeline trigger')!)
+    expect(triggered.state.stages[0].status).toBe('waiting-approval')
+
+    const approved = applyCommand(triggered.state, parseCommand('pipeline approve')!)
+    expect(approved.state.stages[0].status).toBe('failed')
+  })
+
+  it('a stage with both requiresApproval and an unmet requiresArtifacts reaches waiting-approval first', () => {
+    const state: PipelineState = {
+      stages: [stage({ name: 'deploy', requiresApproval: true, requiresArtifacts: ['bundle'] })],
+    }
+    const result = applyCommand(state, parseCommand('pipeline trigger')!)
+    expect(result.state.stages[0].status).toBe('waiting-approval')
+  })
+
+  it('cached still bypasses requiresApproval entirely (cached short-circuits before both)', () => {
+    const state: PipelineState = {
+      stages: [stage({ name: 'build', cached: true, requiresApproval: true, willFailOnce: true })],
+    }
+    const result = applyCommand(state, parseCommand('pipeline trigger')!)
+    expect(result.state.stages[0].status).toBe('success')
+  })
+})
+
 describe('Wave 2a: cached stages', () => {
   it('a cached stage succeeds immediately, bypassing willFailOnce', () => {
     const state: PipelineState = {
