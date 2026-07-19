@@ -84,4 +84,14 @@ describe('parseCommand', () => {
   it('parses "cloud clock tick" with no arguments', () => {
     expect(parseCommand('cloud clock tick')).toEqual({ verb: 'clock-tick' })
   })
+
+  it('parses "cloud instance resize" with a name and a size', () => {
+    expect(parseCommand('cloud instance resize web medium')).toEqual({
+      verb: 'instance-resize', name: 'web', size: 'medium',
+    })
+  })
+
+  it('parses "cloud cost estimate" with no arguments', () => {
+    expect(parseCommand('cloud cost estimate')).toEqual({ verb: 'cost-estimate' })
+  })
 })

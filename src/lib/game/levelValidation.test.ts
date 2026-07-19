@@ -151,6 +151,30 @@ describe('collectLevelErrors', () => {
     expect(collectLevelErrors(level)).toEqual([])
   })
 
+  it('flags a costUnderBudget check with a non-numeric maxHourlyCost', () => {
+    const level = {
+      ...validLevel(),
+      objectives: [{ description: 'x', check: { type: 'costUnderBudget', maxHourlyCost: 'cheap' } }],
+    }
+    expect(collectLevelErrors(level).some((e) => e.includes('maxHourlyCost'))).toBe(true)
+  })
+
+  it('accepts a well-formed costUnderBudget check', () => {
+    const level = {
+      ...validLevel(),
+      objectives: [{ description: 'x', check: { type: 'costUnderBudget', maxHourlyCost: 2 } }],
+    }
+    expect(collectLevelErrors(level)).toEqual([])
+  })
+
+  it('accepts a commandRan check referencing the new instance-resize and cost-estimate verbs', () => {
+    const level = {
+      ...validLevel(),
+      objectives: [{ description: 'x', check: { type: 'commandRan', verb: 'instance-resize' } }],
+    }
+    expect(collectLevelErrors(level)).toEqual([])
+  })
+
   it('flags an autoscaleConfig check missing max', () => {
     const level = {
       ...validLevel(),

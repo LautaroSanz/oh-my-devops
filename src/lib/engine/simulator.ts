@@ -1,8 +1,10 @@
 import type { BucketState, CloudState, InstanceState, IamGrant, ParsedCommand, CommandResult, StorageClass } from './cloud'
 import { STORAGE_CLASSES } from './cloud'
+import { SIZE_COST_PER_HOUR, estimateHourlyCost } from './cost'
 
 const DEFAULT_INSTANCE_SIZE = 'small'
 const VALID_STORAGE_CLASSES: ReadonlySet<string> = new Set(STORAGE_CLASSES)
+const VALID_SIZES: ReadonlySet<string> = new Set(Object.keys(SIZE_COST_PER_HOUR))
 
 export function createCloudState(): CloudState {
   return { instances: {}, buckets: {}, iamGrants: [], autoscale: null }
@@ -179,6 +181,32 @@ function handleClockTick(state: CloudState): CommandResult {
   return { state: { ...state, buckets }, output: 'Tick advanced.' }
 }
 
+function handleInstanceResize(state: CloudState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name || !cmd.size) {
+    return { state, output: '"cloud instance resize" requires a name and a size.', error: true }
+  }
+
+  const existing = state.instances[cmd.name]
+  if (!existing) {
+    return { state, output: `Error: instance "${cmd.name}" not found.`, error: true }
+  }
+  if (!VALID_SIZES.has(cmd.size)) {
+    return { state, output: `Error: size must be one of ${[...VALID_SIZES].join(', ')}.`, error: true }
+  }
+
+  const instance: InstanceState = { ...existing, size: cmd.size }
+
+  return {
+    state: { ...state, instances: { ...state.instances, [cmd.name]: instance } },
+    output: `Instance "${cmd.name}" resized to ${cmd.size}.`,
+  }
+}
+
+function handleCostEstimate(state: CloudState): CommandResult {
+  const cost = estimateHourlyCost(state)
+  return { state, output: `Estimated cost: $${cost.toFixed(2)}/hour.` }
+}
+
 export function applyCommand(state: CloudState, cmd: ParsedCommand): CommandResult {
   switch (cmd.verb) {
     case 'instance-create': return handleInstanceCreate(state, cmd)
@@ -190,5 +218,7 @@ export function applyCommand(state: CloudState, cmd: ParsedCommand): CommandResu
     case 'storage-set-class': return handleStorageSetClass(state, cmd)
     case 'storage-lifecycle': return handleStorageLifecycle(state, cmd)
     case 'clock-tick': return handleClockTick(state)
+    case 'instance-resize': return handleInstanceResize(state, cmd)
+    case 'cost-estimate': return handleCostEstimate(state)
   }
 }

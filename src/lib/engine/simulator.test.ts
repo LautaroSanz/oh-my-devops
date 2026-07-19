@@ -319,6 +319,60 @@ describe('applyCommand', () => {
     })
   })
 
+  describe('instance resize', () => {
+    it('resizes an existing instance', () => {
+      const state = stateWith({ instances: { web: instance({ size: 'small' }) } })
+      const result = applyCommand(state, parseCommand('cloud instance resize web medium')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.instances['web'].size).toBe('medium')
+    })
+
+    it('errors when the name or size is missing', () => {
+      const state = stateWith({ instances: { web: instance() } })
+      const result = applyCommand(state, parseCommand('cloud instance resize web')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('errors when the instance does not exist', () => {
+      const state = stateWith()
+      const result = applyCommand(state, parseCommand('cloud instance resize web medium')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('errors when the size is not a known size', () => {
+      const state = stateWith({ instances: { web: instance() } })
+      const result = applyCommand(state, parseCommand('cloud instance resize web huge')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('preserves the rest of the instance unchanged', () => {
+      const state = stateWith({ instances: { web: instance({ zone: 'us-west1', status: 'stopped' }) } })
+      const result = applyCommand(state, parseCommand('cloud instance resize web large')!)
+      expect(result.state.instances['web']).toEqual({ name: 'web', zone: 'us-west1', size: 'large', status: 'stopped' })
+    })
+
+    it('never mutates state', () => {
+      const state = stateWith({ instances: { web: instance({ size: 'small' }) } })
+      applyCommand(state, parseCommand('cloud instance resize web medium')!)
+      expect(state.instances['web'].size).toBe('small')
+    })
+  })
+
+  describe('cost estimate', () => {
+    it('reports the estimated hourly cost', () => {
+      const state = stateWith({ instances: { web: instance({ size: 'small', status: 'running' }) } })
+      const result = applyCommand(state, parseCommand('cloud cost estimate')!)
+      expect(result.error).toBeUndefined()
+      expect(result.output).toContain('1.00')
+    })
+
+    it('is a read-only command', () => {
+      const state = stateWith({ instances: { web: instance() } })
+      const result = applyCommand(state, parseCommand('cloud cost estimate')!)
+      expect(result.state).toEqual(state)
+    })
+  })
+
   it('createCloudState returns an empty state', () => {
     expect(createCloudState()).toEqual({ instances: {}, buckets: {}, iamGrants: [], autoscale: null })
   })

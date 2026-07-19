@@ -11,6 +11,7 @@ const VALID_CHECK_TYPES: ReadonlySet<string> = new Set([
   'autoscaleConfig',
   'commandRan',
   'bucketStorageClass',
+  'costUnderBudget',
 ])
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -139,6 +140,11 @@ function validateObjectiveCheck(id: string, index: number, check: unknown, error
       if (typeof check.name !== 'string') errors.push(`level '${id}': objectives[${index}].check.name must be a string`)
       if (typeof check.storageClass !== 'string' || !VALID_STORAGE_CLASSES.has(check.storageClass)) {
         errors.push(`level '${id}': objectives[${index}].check.storageClass must be one of ${[...STORAGE_CLASSES].join(', ')}`)
+      }
+      break
+    case 'costUnderBudget':
+      if (typeof check.maxHourlyCost !== 'number') {
+        errors.push(`level '${id}': objectives[${index}].check.maxHourlyCost must be a number`)
       }
       break
   }

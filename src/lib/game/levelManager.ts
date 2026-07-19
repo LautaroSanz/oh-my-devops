@@ -1,4 +1,5 @@
 import type { CloudState, ParsedCommand } from '../engine/cloud'
+import { estimateHourlyCost } from '../engine/cost'
 import type { Level, LevelProgress, ObjectiveCheck } from './objectives'
 
 export function checkObjective(
@@ -21,6 +22,8 @@ export function checkObjective(
       )
     case 'bucketStorageClass':
       return (state.buckets[check.name]?.storageClass ?? 'standard') === check.storageClass
+    case 'costUnderBudget':
+      return estimateHourlyCost(state) <= check.maxHourlyCost
   }
 }
 

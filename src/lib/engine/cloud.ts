@@ -49,6 +49,8 @@ export type CloudVerb =
   | 'storage-set-class'
   | 'storage-lifecycle'
   | 'clock-tick'
+  | 'instance-resize'
+  | 'cost-estimate'
 
 export interface ParsedCommand {
   verb: CloudVerb
@@ -61,6 +63,7 @@ export interface ParsedCommand {
   max?: number
   storageClass?: string
   ticks?: number
+  size?: string
 }
 
 export interface CommandResult {

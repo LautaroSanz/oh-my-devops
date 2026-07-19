@@ -74,6 +74,12 @@ describe('checkObjective', () => {
     const state = emptyState()
     expect(checkObjective({ type: 'bucketStorageClass', name: 'data', storageClass: 'archive' }, state, [])).toBe(false)
   })
+
+  it('costUnderBudget matches when the estimated cost is at or below the budget', () => {
+    const state = emptyState({ instances: { web: instance({ size: 'small', status: 'running' }) } })
+    expect(checkObjective({ type: 'costUnderBudget', maxHourlyCost: 1 }, state, [])).toBe(true)
+    expect(checkObjective({ type: 'costUnderBudget', maxHourlyCost: 0.5 }, state, [])).toBe(false)
+  })
 })
 
 describe('checkAllObjectives', () => {
