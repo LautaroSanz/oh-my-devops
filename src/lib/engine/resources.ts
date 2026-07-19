@@ -13,6 +13,14 @@ export interface ContainerState {
   env: Record<string, string>
   ports: { host: number; container: number }[]
   mounts: { volume: string; path: string }[]
+  // The value of DockerState.time when this container was created. Undefined
+  // at runtime only for containers pre-populated directly from level JSON
+  // (loaded as `unknown` and never deep-validated per-field) — rendering
+  // treats a missing value as 0, the honest "existed since session start".
+  createdAt: number
+  // The value of DockerState.time when this container was last stopped.
+  // Absent until `docker stop` actually runs against it.
+  finishedAt?: number
 }
 
 export interface VolumeState {

@@ -17,7 +17,7 @@ describe('checkObjective', () => {
   it('containerRunning is true when the container exists and is running', () => {
     const state: DockerState = {
       images: {},
-      containers: { web: { name: 'web', image: 'nginx:latest', status: 'running', logs: [], networks: [], env: {}, ports: [], mounts: [] } },
+      containers: { web: { name: 'web', image: 'nginx:latest', status: 'running', logs: [], networks: [], env: {}, ports: [], mounts: [], createdAt: 0 } },
       volumes: {},
       networks: {},
       time: 0,
@@ -28,7 +28,7 @@ describe('checkObjective', () => {
   it('containerRunning is false when the container is exited', () => {
     const state: DockerState = {
       images: {},
-      containers: { web: { name: 'web', image: 'nginx:latest', status: 'exited', logs: [], networks: [], env: {}, ports: [], mounts: [] } },
+      containers: { web: { name: 'web', image: 'nginx:latest', status: 'exited', logs: [], networks: [], env: {}, ports: [], mounts: [], createdAt: 0 } },
       volumes: {},
       networks: {},
       time: 0,
@@ -47,7 +47,7 @@ describe('checkObjective', () => {
   it('containerNotExists is false when the container still exists', () => {
     const state: DockerState = {
       images: {},
-      containers: { web: { name: 'web', image: 'nginx:latest', status: 'running', logs: [], networks: [], env: {}, ports: [], mounts: [] } },
+      containers: { web: { name: 'web', image: 'nginx:latest', status: 'running', logs: [], networks: [], env: {}, ports: [], mounts: [], createdAt: 0 } },
       volumes: {},
       networks: {},
       time: 0,
@@ -59,8 +59,8 @@ describe('checkObjective', () => {
     const state: DockerState = {
       images: {},
       containers: {
-        a: { name: 'a', image: 'nginx:latest', status: 'running', logs: [], networks: [], env: {}, ports: [], mounts: [] },
-        b: { name: 'b', image: 'nginx:latest', status: 'exited', logs: [], networks: [], env: {}, ports: [], mounts: [] },
+        a: { name: 'a', image: 'nginx:latest', status: 'running', logs: [], networks: [], env: {}, ports: [], mounts: [], createdAt: 0 },
+        b: { name: 'b', image: 'nginx:latest', status: 'exited', logs: [], networks: [], env: {}, ports: [], mounts: [], createdAt: 0 },
       },
       volumes: {},
       networks: {},
@@ -73,8 +73,8 @@ describe('checkObjective', () => {
     const state: DockerState = {
       images: {},
       containers: {
-        a: { name: 'a', image: 'nginx:latest', status: 'running', logs: [], networks: [], env: {}, ports: [], mounts: [] },
-        b: { name: 'b', image: 'nginx:latest', status: 'exited', logs: [], networks: [], env: {}, ports: [], mounts: [] },
+        a: { name: 'a', image: 'nginx:latest', status: 'running', logs: [], networks: [], env: {}, ports: [], mounts: [], createdAt: 0 },
+        b: { name: 'b', image: 'nginx:latest', status: 'exited', logs: [], networks: [], env: {}, ports: [], mounts: [], createdAt: 0 },
       },
       volumes: {},
       networks: {},

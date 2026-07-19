@@ -62,6 +62,26 @@ function parsePortFlags(values: string[]): { host: number; container: number }[]
   return ports
 }
 
+// A real-Docker-shaped humanized duration ladder (matching the wording
+// `docker ps`'s STATUS column actually uses), fed only by the deterministic
+// `state.time` tick counter — never wall-clock time.
+export function formatUptime(seconds: number): string {
+  if (seconds < 60) return `${seconds} second${seconds === 1 ? '' : 's'}`
+
+  if (seconds < 3600) {
+    const minutes = Math.floor(seconds / 60)
+    return minutes === 1 ? 'About a minute' : `${minutes} minutes`
+  }
+
+  if (seconds < 86400) {
+    const hours = Math.floor(seconds / 3600)
+    return hours === 1 ? 'About an hour' : `${hours} hours`
+  }
+
+  const days = Math.floor(seconds / 86400)
+  return `${days} day${days === 1 ? '' : 's'}`
+}
+
 function handleRun(state: DockerState, cmd: ParsedCommand): CommandResult {
   if (!cmd.image) {
     return { state, output: '"docker run" requires at least 1 argument.', error: true }
@@ -103,6 +123,7 @@ function handleRun(state: DockerState, cmd: ParsedCommand): CommandResult {
     env: parseEnvFlags(cmd.repeatedFlags['env'] ?? []),
     ports: parsePortFlags(cmd.repeatedFlags['publish'] ?? []),
     mounts,
+    createdAt: state.time,
   }
 
   return {
@@ -118,9 +139,12 @@ function handlePs(state: DockerState, cmd: ParsedCommand): CommandResult {
   const header = 'CONTAINER ID   IMAGE           STATUS    NAMES'
   if (containers.length === 0) return { state, output: header }
 
-  const rows = containers.map(
-    (c) => `${c.name.slice(0, 12).padEnd(15)}${c.image.padEnd(16)}${(c.status === 'running' ? 'Up' : 'Exited').padEnd(10)}${c.name}`,
-  )
+  const rows = containers.map((c) => {
+    const status = c.status === 'running'
+      ? `Up ${formatUptime(state.time - (c.createdAt ?? 0))}`
+      : `Exited (0) ${formatUptime(state.time - (c.finishedAt ?? c.createdAt ?? 0))} ago`
+    return `${c.name.slice(0, 12).padEnd(15)}${c.image.padEnd(16)}${status.padEnd(10)}${c.name}`
+  })
   return { state, output: [header, ...rows].join('\n') }
 }
 
@@ -133,7 +157,7 @@ function handleStop(state: DockerState, cmd: ParsedCommand): CommandResult {
   return {
     state: {
       ...state,
-      containers: { ...state.containers, [cmd.name]: { ...container, status: 'exited' } },
+      containers: { ...state.containers, [cmd.name]: { ...container, status: 'exited', finishedAt: state.time } },
     },
     output: cmd.name,
   }
@@ -231,7 +255,7 @@ function handleComposeUp(state: DockerState, composeServices: ComposeService[]):
   for (const service of orderByDependencies(composeServices)) {
     containers = {
       ...containers,
-      [service.name]: { name: service.name, image: service.image, status: 'running', logs: [], networks: [], env: service.env ?? {}, ports: service.ports ?? [], mounts: [] },
+      [service.name]: { name: service.name, image: service.image, status: 'running', logs: [], networks: [], env: service.env ?? {}, ports: service.ports ?? [], mounts: [], createdAt: state.time },
     }
     lines.push(`Creating ${service.name} ... done`)
   }

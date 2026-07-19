@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { createDockerState, applyCommand } from './simulator'
+import { createDockerState, applyCommand, formatUptime } from './simulator'
 import { parseCommand } from './parser'
 import type { DockerState } from './resources'
 
@@ -21,7 +21,7 @@ describe('applyCommand', () => {
       expect(result.error).toBeUndefined()
       expect(result.state.containers['web']).toEqual({
         name: 'web', image: 'nginx:latest', status: 'running', logs: [],
-        networks: [], env: {}, ports: [], mounts: [],
+        networks: [], env: {}, ports: [], mounts: [], createdAt: 30,
       })
     })
 
@@ -121,6 +121,47 @@ describe('applyCommand', () => {
       const result = applyCommand(stopped, parseCommand('docker ps -a')!)
       expect(result.output).toContain('web')
     })
+
+    it('running container STATUS reflects elapsed ticks since creation', () => {
+      const created = applyCommand(state, parseCommand('docker run --name web -d nginx')!)
+      const later = applyCommand(created.state, parseCommand('docker network create scratch')!)
+      const result = applyCommand(later.state, parseCommand('docker ps')!)
+      expect(result.output).toContain('Up 30 seconds')
+    })
+
+    it('exited container STATUS reflects elapsed ticks since it stopped, not since creation', () => {
+      let s = applyCommand(state, parseCommand('docker run --name web -d nginx')!).state
+      s = applyCommand(s, parseCommand('docker network create scratch')!).state // burn one extra tick before stopping
+      s = applyCommand(s, parseCommand('docker stop web')!).state
+      const result = applyCommand(s, parseCommand('docker ps -a')!)
+      expect(result.output).toContain('Exited (0) 0 seconds ago')
+    })
+  })
+
+  describe('formatUptime', () => {
+    it('renders seconds under a minute', () => {
+      expect(formatUptime(30)).toBe('30 seconds')
+    })
+
+    it('renders "About a minute" at exactly 60 seconds', () => {
+      expect(formatUptime(60)).toBe('About a minute')
+    })
+
+    it('renders whole minutes', () => {
+      expect(formatUptime(150)).toBe('2 minutes')
+    })
+
+    it('renders "About an hour" at exactly 3600 seconds', () => {
+      expect(formatUptime(3600)).toBe('About an hour')
+    })
+
+    it('renders whole hours', () => {
+      expect(formatUptime(7200)).toBe('2 hours')
+    })
+
+    it('renders whole days', () => {
+      expect(formatUptime(86400 * 2)).toBe('2 days')
+    })
   })
 
   describe('stop', () => {
@@ -165,7 +206,7 @@ describe('applyCommand', () => {
     it('returns the container logs joined by newline', () => {
       const stateWithLogs: DockerState = {
         ...state,
-        containers: { web: { name: 'web', image: 'nginx:latest', status: 'running', logs: ['line1', 'line2'], networks: [], env: {}, ports: [], mounts: [] } },
+        containers: { web: { name: 'web', image: 'nginx:latest', status: 'running', logs: ['line1', 'line2'], networks: [], env: {}, ports: [], mounts: [], createdAt: 0 } },
       }
       const result = applyCommand(stateWithLogs, parseCommand('docker logs web')!)
       expect(result.output).toBe('line1\nline2')
