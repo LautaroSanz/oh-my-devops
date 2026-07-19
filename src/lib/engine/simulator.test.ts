@@ -125,6 +125,36 @@ describe('applyCommand', () => {
       expect(result.error).toBeFalsy()
     })
 
+    it('a fromSubnet+protocol rule beats a co-matching wildcard rule for the same port', () => {
+      const state = {
+        ...createNetState(),
+        hosts: { web: { name: 'web', ip: '10.0.1.5', port: 80, protocol: 'HTTP', subnet: 'dmz' } },
+        firewall: {},
+        routes: [{ from: 'operator', to: 'dmz' }],
+        scopedFirewall: [
+          { port: 80, action: 'allow' as const },
+          { port: 80, fromSubnet: 'operator', protocol: 'HTTP', action: 'deny' as const },
+        ],
+      }
+      const result = applyCommand(state, { verb: 'ping', host: 'web' })
+      expect(result.error).toBe(true)
+    })
+
+    it('a fromSubnet-only rule beats a co-matching protocol-only rule for the same port', () => {
+      const state = {
+        ...createNetState(),
+        hosts: { web: { name: 'web', ip: '10.0.1.5', port: 80, protocol: 'HTTP', subnet: 'dmz' } },
+        firewall: {},
+        routes: [{ from: 'operator', to: 'dmz' }],
+        scopedFirewall: [
+          { port: 80, protocol: 'HTTP', action: 'allow' as const },
+          { port: 80, fromSubnet: 'operator', action: 'deny' as const },
+        ],
+      }
+      const result = applyCommand(state, { verb: 'ping', host: 'web' })
+      expect(result.error).toBe(true)
+    })
+
     it('falls through to the flat firewall when no scoped rule matches this port at all', () => {
       const state = {
         ...createNetState(),
