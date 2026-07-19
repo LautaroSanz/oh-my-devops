@@ -12,7 +12,19 @@ import type {
 } from '../engine/monitoring'
 
 const VALID_CATEGORIES: ReadonlySet<string> = new Set(['basics', 'challenges'])
-const VALID_VERBS: ReadonlySet<string> = new Set(['metrics', 'logs', 'alertCreate', 'alertList', 'ack'])
+const VALID_VERBS: ReadonlySet<string> = new Set([
+  'metrics',
+  'metricsSet',
+  'logs',
+  'alertCreate',
+  'alertList',
+  'ack',
+  'tick',
+  'record',
+  'sloCreate',
+  'sloRead',
+  'silence',
+])
 const VALID_ALERT_STATUSES: ReadonlySet<string> = new Set(['ok', 'pending', 'firing', 'acked', 'resolved', 'silenced'])
 
 function fail(levelId: string, field: string, reason: string): never {

@@ -142,6 +142,30 @@ describe('validateLevel', () => {
     expect(level.initialState.alerts.a.pendingSince).toBe(0)
   })
 
+  it('accepts an alert rule with additionalConditions and silencedUntil', () => {
+    const level = validateLevel({
+      id: 'x', title: 't', description: 'd', category: 'basics',
+      initialState: {
+        metrics: { m: 1 },
+        alerts: {
+          a: {
+            name: 'a',
+            metric: 'm',
+            threshold: 0,
+            status: 'silenced',
+            additionalConditions: [{ metric: 'latency_p99', threshold: 500 }],
+            silencedUntil: 10,
+          },
+        },
+        logs: [],
+      },
+      objectives: [{ description: 'd', check: { type: 'commandRan', verb: 'metrics' } }],
+      hints: [],
+    })
+    expect(level.initialState.alerts.a.additionalConditions).toEqual([{ metric: 'latency_p99', threshold: 500 }])
+    expect(level.initialState.alerts.a.silencedUntil).toBe(10)
+  })
+
   it('defaults tick to 0 when absent from initialState', () => {
     const level = validateLevel({
       id: 'x', title: 't', description: 'd', category: 'basics',
