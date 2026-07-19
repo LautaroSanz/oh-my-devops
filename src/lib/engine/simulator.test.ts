@@ -253,4 +253,41 @@ describe('applyCommand', () => {
       expect(result.error).toBe(true)
     })
   })
+
+  describe('traceroute', () => {
+    it('traceroute to a host with no subnet is a direct single hop', () => {
+      const state = { ...createNetState(), hosts: { web: { name: 'web', ip: '10.0.0.5', port: 80, protocol: 'HTTP' } } }
+      const result = applyCommand(state, { verb: 'traceroute', host: 'web' })
+      expect(result.error).toBeFalsy()
+      expect(result.output).toContain('web')
+    })
+
+    it('traceroute finds a multi-hop path through routes', () => {
+      const state = {
+        ...createNetState(),
+        hosts: { db: { name: 'db', ip: '10.0.2.20', port: 5432, protocol: 'TCP', subnet: 'data' } },
+        routes: [{ from: 'operator', to: 'dmz' }, { from: 'dmz', to: 'data' }],
+      }
+      const result = applyCommand(state, { verb: 'traceroute', host: 'db' })
+      expect(result.error).toBeFalsy()
+      expect(result.output).toContain('operator')
+      expect(result.output).toContain('dmz')
+      expect(result.output).toContain('data')
+    })
+
+    it('traceroute errors with "no route" when no path exists', () => {
+      const state = {
+        ...createNetState(),
+        hosts: { db: { name: 'db', ip: '10.0.2.20', port: 5432, protocol: 'TCP', subnet: 'data' } },
+      }
+      const result = applyCommand(state, { verb: 'traceroute', host: 'db' })
+      expect(result.error).toBe(true)
+      expect(result.output).toContain('sin ruta')
+    })
+
+    it('traceroute errors for an unknown host', () => {
+      const result = applyCommand(createNetState(), { verb: 'traceroute', host: 'ghost' })
+      expect(result.error).toBe(true)
+    })
+  })
 })

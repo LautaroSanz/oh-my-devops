@@ -118,6 +118,46 @@ function handleRouteAdd(state: NetState, cmd: ParsedCommand): CommandResult {
   }
 }
 
+function shortestSubnetPath(state: NetState, from: string, to: string): string[] | undefined {
+  if (from === to) return [from]
+  const queue: string[][] = [[from]]
+  const visited = new Set([from])
+  while (queue.length > 0) {
+    const path = queue.shift()!
+    const last = path[path.length - 1]
+    for (const route of state.routes) {
+      if (route.from !== last || visited.has(route.to)) continue
+      const nextPath = [...path, route.to]
+      if (route.to === to) return nextPath
+      visited.add(route.to)
+      queue.push(nextPath)
+    }
+  }
+  return undefined
+}
+
+function handleTraceroute(state: NetState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.host) {
+    return { state, output: '"net traceroute" requiere un host.', error: true }
+  }
+
+  const host = resolveHost(state, cmd.host)
+  if (!host) {
+    return { state, output: `Error: no se pudo resolver "${cmd.host}" (unknown host)`, error: true }
+  }
+
+  if (host.subnet === undefined) {
+    return { state, output: `${OPERATOR_SUBNET} -> ${host.name} (1 hop, directo)` }
+  }
+
+  const path = shortestSubnetPath(state, OPERATOR_SUBNET, host.subnet)
+  if (!path) {
+    return { state, output: `Error: sin ruta a ${host.name} (no route)`, error: true }
+  }
+
+  return { state, output: path.join(' -> ') }
+}
+
 export function applyCommand(state: NetState, cmd: ParsedCommand): CommandResult {
   switch (cmd.verb) {
     case 'dig': return handleDig(state, cmd)
@@ -126,6 +166,6 @@ export function applyCommand(state: NetState, cmd: ParsedCommand): CommandResult
     case 'fwDeny': return handleFwDeny(state, cmd)
     case 'fwList': return handleFwList(state)
     case 'routeAdd': return handleRouteAdd(state, cmd)
-    case 'traceroute': return { state, output: 'not yet implemented', error: true }
+    case 'traceroute': return handleTraceroute(state, cmd)
   }
 }
