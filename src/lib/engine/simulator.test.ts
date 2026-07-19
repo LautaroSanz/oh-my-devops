@@ -79,13 +79,31 @@ describe('applyCommand', () => {
   })
 
   describe('instance list', () => {
-    it('lists every instance with its zone, size and status', () => {
+    it('lists every instance with its zone, size and upper-cased status', () => {
       const state = stateWith({ instances: { web: instance() } })
       const result = applyCommand(state, parseCommand('cloud instance list')!)
       expect(result.output).toContain('web')
       expect(result.output).toContain('us-east1')
       expect(result.output).toContain('small')
-      expect(result.output).toContain('running')
+      expect(result.output).toContain('RUNNING')
+    })
+
+    it('renders a header row above the instance rows', () => {
+      const state = stateWith({ instances: { web: instance() } })
+      const result = applyCommand(state, parseCommand('cloud instance list')!)
+      const [header, ...rows] = result.output.split('\n')
+      expect(header).toContain('NAME')
+      expect(header).toContain('ZONE')
+      expect(header).toContain('SIZE')
+      expect(header).toContain('STATUS')
+      expect(rows).toHaveLength(1)
+    })
+
+    it('does not change the underlying stored status, only the rendered column', () => {
+      const state = stateWith({ instances: { web: instance({ status: 'stopped' }) } })
+      const result = applyCommand(state, parseCommand('cloud instance list')!)
+      expect(result.output).toContain('STOPPED')
+      expect(result.state.instances['web'].status).toBe('stopped')
     })
 
     it('reports when there are no instances', () => {

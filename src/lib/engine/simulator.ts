@@ -59,10 +59,11 @@ function handleInstanceList(state: CloudState): CommandResult {
   const instances = Object.values(state.instances)
   if (instances.length === 0) return { state, output: 'No instances created.' }
 
-  const lines = instances.map(
-    (i) => `${i.name.padEnd(20)}${i.zone.padEnd(14)}${i.size.padEnd(8)}${i.status}`,
+  const header = `${'NAME'.padEnd(20)}${'ZONE'.padEnd(14)}${'SIZE'.padEnd(8)}STATUS`
+  const rows = instances.map(
+    (i) => `${i.name.padEnd(20)}${i.zone.padEnd(14)}${i.size.padEnd(8)}${i.status.toUpperCase()}`,
   )
-  return { state, output: lines.join('\n') }
+  return { state, output: [header, ...rows].join('\n') }
 }
 
 function handleStorageCreate(state: CloudState, cmd: ParsedCommand): CommandResult {
