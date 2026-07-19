@@ -500,7 +500,7 @@ describe('applyCommand', () => {
       expect(result.error).toBe(true)
     })
 
-    it('first push sets the remote branch to the local head', () => {
+    it('first push sets the remote branch to the local head, with a real-git-shaped message', () => {
       const state = stateWith({
         commits: { c1: { id: 'c1', message: 'x', parent: null } },
         branches: { main: 'c1' },
@@ -509,6 +509,7 @@ describe('applyCommand', () => {
       const result = applyCommand(state, parseCommand('git push origin main')!)
       expect(result.error).toBeUndefined()
       expect(result.state.remotes?.origin.main).toBe('c1')
+      expect(result.output).toBe('To origin\n * [new branch]      main -> main')
     })
 
     it('is a no-op when the remote already matches the local head', () => {
@@ -523,7 +524,7 @@ describe('applyCommand', () => {
       expect(result.state.remotes?.origin.main).toBe('c1')
     })
 
-    it('fast-forwards the remote when local is ahead', () => {
+    it('fast-forwards the remote when local is ahead, with a real-git-shaped range message', () => {
       const state = stateWith({
         commits: {
           c1: { id: 'c1', message: 'x', parent: null },
@@ -535,9 +536,10 @@ describe('applyCommand', () => {
       const result = applyCommand(state, parseCommand('git push origin main')!)
       expect(result.error).toBeUndefined()
       expect(result.state.remotes?.origin.main).toBe('c2')
+      expect(result.output).toBe('To origin\n   c1..c2  main -> main')
     })
 
-    it('rejects when the remote has commits the local branch does not', () => {
+    it('rejects when the remote has commits the local branch does not, with a real-git-shaped message', () => {
       const state = stateWith({
         commits: {
           c1: { id: 'c1', message: 'x', parent: null },
@@ -549,6 +551,7 @@ describe('applyCommand', () => {
       const result = applyCommand(state, parseCommand('git push origin main')!)
       expect(result.error).toBe(true)
       expect(result.state.remotes?.origin.main).toBe('c2')
+      expect(result.output).toBe('To origin\n ! [rejected]        main -> main (non-fast-forward, fetch first)')
     })
 
     it('never mutates state', () => {

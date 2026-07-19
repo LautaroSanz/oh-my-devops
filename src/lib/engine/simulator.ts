@@ -323,10 +323,14 @@ function handlePush(state: GitState, cmd: ParsedCommand): CommandResult {
     return { state, output: 'Everything up-to-date.' }
   }
 
+  // Real git's push confirmation is always `To <remote>` followed by a marker line using plain
+  // `branch -> branch` (verified against a real git binary) -- never a "remote/branch" right-hand
+  // side (that prefix is a local remote-tracking-ref convention, unrelated to this message). All
+  // three outcomes below share that one shape instead of three different, inconsistent templates.
   if (remoteHead !== undefined && !isAncestor(state.commits, remoteHead, localHead)) {
     return {
       state,
-      output: `! [rejected] ${branch} -> ${branch} (non-fast-forward, fetch first)`,
+      output: `To ${remote}\n ! [rejected]        ${branch} -> ${branch} (non-fast-forward, fetch first)`,
       error: true,
     }
   }
@@ -338,8 +342,8 @@ function handlePush(state: GitState, cmd: ParsedCommand): CommandResult {
     },
     output:
       remoteHead === undefined
-        ? `* [new branch] ${branch} -> ${remote}/${branch}`
-        : `Pushed ${branch} to ${remote}: ${remoteHead}..${localHead}`,
+        ? `To ${remote}\n * [new branch]      ${branch} -> ${branch}`
+        : `To ${remote}\n   ${remoteHead}..${localHead}  ${branch} -> ${branch}`,
   }
 }
 
