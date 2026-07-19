@@ -46,11 +46,22 @@ function isFirewallAction(value: unknown): value is FirewallAction {
   return typeof value === 'string' && VALID_FIREWALL_ACTIONS.has(value)
 }
 
+const MIN_PORT = 1
+const MAX_PORT = 65535
+
+function isValidPort(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= MIN_PORT && value <= MAX_PORT
+}
+
+function isValidPortKey(key: string): boolean {
+  return /^\d+$/.test(key) && isValidPort(Number(key))
+}
+
 function validateHostState(levelId: string, name: string, value: unknown): HostState {
   if (!isRecord(value)) fail(levelId, `initialState.hosts.${name}`, 'must be an object')
   if (typeof value.name !== 'string') fail(levelId, `initialState.hosts.${name}.name`, 'must be a string')
   if (typeof value.ip !== 'string') fail(levelId, `initialState.hosts.${name}.ip`, 'must be a string')
-  if (typeof value.port !== 'number') fail(levelId, `initialState.hosts.${name}.port`, 'must be a number')
+  if (!isValidPort(value.port)) fail(levelId, `initialState.hosts.${name}.port`, 'must be an integer between 1 and 65535')
   if (typeof value.protocol !== 'string') fail(levelId, `initialState.hosts.${name}.protocol`, 'must be a string')
 
   const host: HostState = { name: value.name, ip: value.ip, port: value.port, protocol: value.protocol }
@@ -97,7 +108,7 @@ function validateScopedFirewall(levelId: string, field: string, value: unknown):
   return value.map((entry, i) => {
     const entryField = `${field}[${i}]`
     if (!isRecord(entry)) fail(levelId, entryField, 'must be an object')
-    if (typeof entry.port !== 'number') fail(levelId, `${entryField}.port`, 'must be a number')
+    if (!isValidPort(entry.port)) fail(levelId, `${entryField}.port`, 'must be an integer between 1 and 65535')
     if (!isFirewallAction(entry.action)) fail(levelId, `${entryField}.action`, 'must be "allow" or "deny"')
     const rule: ScopedFirewallRule = { port: entry.port, action: entry.action }
     if (entry.fromSubnet !== undefined) {
@@ -121,6 +132,9 @@ function validateFirewall(
 
   const result: Record<string, FirewallAction> = {}
   for (const [port, action] of Object.entries(value)) {
+    if (!isValidPortKey(port)) {
+      fail(levelId, `${field}.${port}`, `key must be a valid port number (1-65535), got "${port}"`)
+    }
     if (!isFirewallAction(action)) {
       fail(levelId, `${field}.${port}`, `must be "allow" or "deny", got "${String(action)}"`)
     }
@@ -156,7 +170,7 @@ function validateObjectiveCheck(levelId: string, index: number, value: unknown):
   }
 
   if (type === 'firewallRule') {
-    if (typeof value.port !== 'number') fail(levelId, `${field}.port`, 'must be a number')
+    if (!isValidPort(value.port)) fail(levelId, `${field}.port`, 'must be an integer between 1 and 65535')
     if (!isFirewallAction(value.action)) fail(levelId, `${field}.action`, 'must be "allow" or "deny"')
     return { type: 'firewallRule', port: value.port, action: value.action }
   }
@@ -167,7 +181,7 @@ function validateObjectiveCheck(levelId: string, index: number, value: unknown):
   }
 
   if (type === 'scopedFirewallRule') {
-    if (typeof value.port !== 'number') fail(levelId, `${field}.port`, 'must be a number')
+    if (!isValidPort(value.port)) fail(levelId, `${field}.port`, 'must be an integer between 1 and 65535')
     if (!isFirewallAction(value.action)) fail(levelId, `${field}.action`, 'must be "allow" or "deny"')
     const check: ObjectiveCheck = { type: 'scopedFirewallRule', port: value.port, action: value.action }
     if (value.fromSubnet !== undefined) {

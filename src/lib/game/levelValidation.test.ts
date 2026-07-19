@@ -49,6 +49,64 @@ describe('validateLevel', () => {
     expect(() => validateLevel(raw)).toThrow(/hosts\.web\.port/)
   })
 
+  it('throws when a host port is not a positive integer', () => {
+    const raw = validRawLevel({
+      initialState: {
+        hosts: { web: { name: 'web', ip: '10.0.0.5', port: 0, protocol: 'HTTP' } },
+        firewall: {},
+      },
+    })
+    expect(() => validateLevel(raw)).toThrow(/hosts\.web\.port/)
+  })
+
+  it('throws when a host port is out of range', () => {
+    const raw = validRawLevel({
+      initialState: {
+        hosts: { web: { name: 'web', ip: '10.0.0.5', port: 70000, protocol: 'HTTP' } },
+        firewall: {},
+      },
+    })
+    expect(() => validateLevel(raw)).toThrow(/hosts\.web\.port/)
+  })
+
+  it('throws when a host port is not an integer', () => {
+    const raw = validRawLevel({
+      initialState: {
+        hosts: { web: { name: 'web', ip: '10.0.0.5', port: 80.5, protocol: 'HTTP' } },
+        firewall: {},
+      },
+    })
+    expect(() => validateLevel(raw)).toThrow(/hosts\.web\.port/)
+  })
+
+  it('throws when a firewall rule key is not a valid port', () => {
+    const raw = validRawLevel({
+      initialState: {
+        hosts: { web: { name: 'web', ip: '10.0.0.5', port: 80, protocol: 'HTTP' } },
+        firewall: { abc: 'allow' },
+      },
+    })
+    expect(() => validateLevel(raw)).toThrow(/firewall/)
+  })
+
+  it('throws when a scopedFirewallRule port is invalid', () => {
+    const raw = validRawLevel({
+      initialState: {
+        hosts: { web: { name: 'web', ip: '10.0.0.5', port: 80, protocol: 'HTTP' } },
+        firewall: {},
+        scopedFirewall: [{ port: -1, action: 'allow' }],
+      },
+    })
+    expect(() => validateLevel(raw)).toThrow(/scopedFirewall/)
+  })
+
+  it('throws when a firewallRule objective check port is invalid', () => {
+    const raw = validRawLevel({
+      objectives: [{ description: 'x', check: { type: 'firewallRule', port: 999999, action: 'allow' } }],
+    })
+    expect(() => validateLevel(raw)).toThrow(/check\.port/)
+  })
+
   it('throws when a firewall entry has an invalid action', () => {
     const raw = validRawLevel({
       initialState: {
