@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { createMonitoringState, applyCommand } from './simulator'
 import { parseCommand } from './parser'
-import type { MonitoringState, AlertRule } from './monitoring'
+import type { MonitoringState, AlertRule, ParsedCommand } from './monitoring'
 
 function alertRule(overrides: Partial<AlertRule> = {}): AlertRule {
   return { name: 'high_cpu', metric: 'cpu_usage', threshold: 80, status: 'firing', ...overrides }
@@ -174,6 +174,92 @@ describe('applyCommand', () => {
       slos: {},
       logs: [],
       tick: 0,
+    })
+  })
+
+  // `mon metrics set` and `mon silence` are consumed by the tick/lifecycle tests below
+  // (a silenced alert or a resolved-via-metric-change alert both need these to actually
+  // mutate state). Pulled forward from their own later tasks in the plan — see task-3-report.md.
+  describe('metrics set', () => {
+    it('metrics set updates an existing metric', () => {
+      const state = { ...createMonitoringState(), metrics: { cpu_usage: 90 } }
+      const result = applyCommand(state, { verb: 'metricsSet', name: 'cpu_usage', value: 40 })
+      expect(result.error).toBeFalsy()
+      expect(result.state.metrics.cpu_usage).toBe(40)
+    })
+
+    it('metrics set creates a new metric if it does not exist yet', () => {
+      const state = createMonitoringState()
+      const result = applyCommand(state, { verb: 'metricsSet', name: 'new_metric', value: 5 })
+      expect(result.error).toBeFalsy()
+      expect(result.state.metrics.new_metric).toBe(5)
+    })
+  })
+
+  describe('silence', () => {
+    it('silence sets an alert to silenced for N cycles', () => {
+      let state: MonitoringState = { ...createMonitoringState(), metrics: { m: 90 } }
+      state = applyCommand(state, { verb: 'alertCreate', name: 'a', metric: 'm', threshold: 80 }).state
+      const result = applyCommand(state, { verb: 'silence', name: 'a', cycles: 3 })
+      expect(result.error).toBeFalsy()
+      expect(result.state.alerts.a.status).toBe('silenced')
+      expect(result.state.alerts.a.silencedUntil).toBe(3)
+    })
+
+    it('silence errors when the alert does not exist', () => {
+      const result = applyCommand(createMonitoringState(), { verb: 'silence', name: 'ghost', cycles: 3 })
+      expect(result.error).toBe(true)
+    })
+  })
+
+  describe('tick and alert lifecycle', () => {
+    function withMetricAndAlert(metricValue: number, threshold: number, forCycles?: number) {
+      let state = { ...createMonitoringState(), metrics: { m: metricValue } }
+      const cmd: ParsedCommand = { verb: 'alertCreate', name: 'a', metric: 'm', threshold, forCycles }
+      return applyCommand(state, cmd).state
+    }
+
+    it('alert create with --for starts pending, not firing, when the condition holds', () => {
+      const state = withMetricAndAlert(90, 80, 3)
+      expect(state.alerts.a.status).toBe('pending')
+      expect(state.alerts.a.pendingSince).toBe(0)
+    })
+
+    it('tick promotes pending to firing once forCycles have elapsed', () => {
+      let state = withMetricAndAlert(90, 80, 2)
+      state = applyCommand(state, { verb: 'tick' }).state
+      expect(state.alerts.a.status).toBe('pending')
+      state = applyCommand(state, { verb: 'tick' }).state
+      expect(state.alerts.a.status).toBe('firing')
+    })
+
+    it('without --for, alert create still fires immediately (backward compatible)', () => {
+      const state = withMetricAndAlert(90, 80)
+      expect(state.alerts.a.status).toBe('firing')
+    })
+
+    it('tick resolves a firing alert once the metric drops below threshold via metrics set', () => {
+      let state = withMetricAndAlert(90, 80)
+      state = applyCommand(state, { verb: 'metricsSet', name: 'm', value: 50 }).state
+      state = applyCommand(state, { verb: 'tick' }).state
+      expect(state.alerts.a.status).toBe('resolved')
+    })
+
+    it('tick resolves an acked alert once the metric clears', () => {
+      let state = withMetricAndAlert(90, 80)
+      state = applyCommand(state, { verb: 'ack', name: 'a' }).state
+      state = applyCommand(state, { verb: 'metricsSet', name: 'm', value: 50 }).state
+      state = applyCommand(state, { verb: 'tick' }).state
+      expect(state.alerts.a.status).toBe('resolved')
+    })
+
+    it('a silenced alert stays silenced until its cycle count expires, regardless of condition', () => {
+      let state = withMetricAndAlert(90, 80)
+      state = applyCommand(state, { verb: 'silence', name: 'a', cycles: 2 }).state
+      state = applyCommand(state, { verb: 'tick' }).state
+      expect(state.alerts.a.status).toBe('silenced')
+      state = applyCommand(state, { verb: 'tick' }).state
+      expect(state.alerts.a.status).not.toBe('silenced')
     })
   })
 })

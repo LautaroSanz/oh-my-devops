@@ -12,6 +12,56 @@ function formatLabels(labels: Record<string, string>): string {
   return Object.entries(labels).map(([k, v]) => `${k}="${v}"`).join(',')
 }
 
+function conditionHolds(rule: AlertRule, state: MonitoringState): boolean {
+  const primary = hasOwn(state.metrics, rule.metric) ? state.metrics[rule.metric] : undefined
+  if (primary === undefined || !(primary > rule.threshold)) return false
+  for (const cond of rule.additionalConditions ?? []) {
+    const value = hasOwn(state.metrics, cond.metric) ? state.metrics[cond.metric] : undefined
+    if (value === undefined || !(value > cond.threshold)) return false
+  }
+  return true
+}
+
+// Single source of truth for alert-status transitions. Reused by `alert create`'s initial
+// computation (called with currentTick = state.tick, i.e. 0) and by every subsequent `mon tick`.
+//
+// State machine:
+//   ok/resolved -> pending (if forCycles set) or firing (if not) -> resolved (once condition clears)
+//   pending -> firing (once forCycles have elapsed) or back to ok (if condition clears first)
+//   firing/acked -> resolved (once condition clears); otherwise unchanged
+//   silenced -> unchanged until silencedUntil is reached, then re-evaluated as if freshly 'ok'
+//               (falls through to firing/pending immediately if the condition still holds)
+function reevaluateAlert(rule: AlertRule, state: MonitoringState, currentTick: number): AlertRule {
+  if (rule.status === 'silenced') {
+    if (rule.silencedUntil !== undefined && currentTick >= rule.silencedUntil) {
+      return reevaluateAlert({ ...rule, status: 'ok', silencedUntil: undefined }, state, currentTick)
+    }
+    return rule
+  }
+
+  const holds = conditionHolds(rule, state)
+
+  if (rule.status === 'ok' || rule.status === 'resolved') {
+    if (!holds) return { ...rule, status: 'ok' }
+    if (!rule.forCycles) return { ...rule, status: 'firing' }
+    return { ...rule, status: 'pending', pendingSince: currentTick }
+  }
+
+  if (rule.status === 'pending') {
+    if (!holds) return { ...rule, status: 'ok', pendingSince: undefined }
+    const since = rule.pendingSince ?? currentTick
+    if (currentTick - since >= (rule.forCycles ?? 0)) return { ...rule, status: 'firing', pendingSince: undefined }
+    return rule
+  }
+
+  if (rule.status === 'firing' || rule.status === 'acked') {
+    if (!holds) return { ...rule, status: 'resolved' }
+    return rule
+  }
+
+  return rule
+}
+
 export function createMonitoringState(): MonitoringState {
   return { metrics: {}, labeledMetrics: [], alerts: {}, slos: {}, logs: [], tick: 0 }
 }
@@ -68,14 +118,14 @@ function handleAlertCreate(state: MonitoringState, cmd: ParsedCommand): CommandR
     return { state, output: `Error: metric not found: ${cmd.metric}`, error: true }
   }
 
-  const value = state.metrics[cmd.metric]
-
-  const rule: AlertRule = {
+  const draft: AlertRule = {
     name: cmd.name,
     metric: cmd.metric,
     threshold: cmd.threshold,
-    status: value > cmd.threshold ? 'firing' : 'ok',
+    status: 'ok',
+    forCycles: cmd.forCycles,
   }
+  const rule = reevaluateAlert(draft, state, state.tick)
 
   return {
     state: { ...state, alerts: { ...state.alerts, [cmd.name]: rule } },
@@ -116,6 +166,43 @@ function handleAck(state: MonitoringState, cmd: ParsedCommand): CommandResult {
   }
 }
 
+// `mon metrics set` and `mon silence` are pulled forward from their own later tasks in the
+// plan (Task 4 and Task 6) because `mon tick`'s own test cases exercise them — see
+// task-3-report.md for details. Implementations match the plan's spec for those tasks verbatim.
+function handleMetricsSet(state: MonitoringState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name || cmd.value === undefined) {
+    return { state, output: '"mon metrics set" requires a metric name and a value.', error: true }
+  }
+  return {
+    state: { ...state, metrics: { ...state.metrics, [cmd.name]: cmd.value } },
+    output: `${cmd.name} = ${cmd.value}`,
+  }
+}
+
+function handleSilence(state: MonitoringState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name || cmd.cycles === undefined) {
+    return { state, output: '"mon silence" requires an alert name and a cycle count.', error: true }
+  }
+  if (!hasOwn(state.alerts, cmd.name)) {
+    return { state, output: `Error: alert rule "${cmd.name}" not found.`, error: true }
+  }
+  const existing = state.alerts[cmd.name]
+  const rule: AlertRule = { ...existing, status: 'silenced', silencedUntil: state.tick + cmd.cycles }
+  return {
+    state: { ...state, alerts: { ...state.alerts, [cmd.name]: rule } },
+    output: `Alert rule "${cmd.name}" silenced for ${cmd.cycles} cycle(s).`,
+  }
+}
+
+function handleTick(state: MonitoringState): CommandResult {
+  const tick = state.tick + 1
+  const alerts: Record<string, AlertRule> = {}
+  for (const [key, rule] of Object.entries(state.alerts)) {
+    alerts[key] = reevaluateAlert(rule, state, tick)
+  }
+  return { state: { ...state, tick, alerts }, output: `tick ${tick}` }
+}
+
 export function applyCommand(state: MonitoringState, cmd: ParsedCommand): CommandResult {
   switch (cmd.verb) {
     case 'metrics': return handleMetrics(state, cmd)
@@ -123,11 +210,11 @@ export function applyCommand(state: MonitoringState, cmd: ParsedCommand): Comman
     case 'alertCreate': return handleAlertCreate(state, cmd)
     case 'alertList': return handleAlertList(state)
     case 'ack': return handleAck(state, cmd)
-    case 'metricsSet': return { state, output: 'not yet implemented', error: true }
-    case 'tick': return { state, output: 'not yet implemented', error: true }
+    case 'metricsSet': return handleMetricsSet(state, cmd)
+    case 'tick': return handleTick(state)
     case 'record': return { state, output: 'not yet implemented', error: true }
     case 'sloCreate': return { state, output: 'not yet implemented', error: true }
     case 'sloRead': return { state, output: 'not yet implemented', error: true }
-    case 'silence': return { state, output: 'not yet implemented', error: true }
+    case 'silence': return handleSilence(state, cmd)
   }
 }
