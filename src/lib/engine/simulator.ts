@@ -1,7 +1,8 @@
 import type { HelmState, ReleaseState, Revision, ParsedCommand, CommandResult } from './releases'
+import { tickIfMutating } from './time'
 
 export function createHelmState(): HelmState {
-  return { releases: {}, availableCharts: {} }
+  return { releases: {}, availableCharts: {}, time: 0 }
 }
 
 function currentRevision(release: ReleaseState): Revision {
@@ -271,15 +272,16 @@ function handleHistory(state: HelmState, cmd: ParsedCommand): CommandResult {
 }
 
 export function applyCommand(state: HelmState, cmd: ParsedCommand): CommandResult {
+  const tickedState = tickIfMutating(state, cmd.verb)
   switch (cmd.verb) {
-    case 'install': return handleInstall(state, cmd)
-    case 'upgrade': return handleUpgrade(state, cmd)
-    case 'rollback': return handleRollback(state, cmd)
-    case 'uninstall': return handleUninstall(state, cmd)
-    case 'list': return handleList(state, cmd)
-    case 'history': return handleHistory(state, cmd)
-    case 'repoAdd': return handleRepoAdd(state, cmd)
-    case 'repoList': return handleRepoList(state)
-    case 'repoRemove': return handleRepoRemove(state, cmd)
+    case 'install': return handleInstall(tickedState, cmd)
+    case 'upgrade': return handleUpgrade(tickedState, cmd)
+    case 'rollback': return handleRollback(tickedState, cmd)
+    case 'uninstall': return handleUninstall(tickedState, cmd)
+    case 'list': return handleList(tickedState, cmd)
+    case 'history': return handleHistory(tickedState, cmd)
+    case 'repoAdd': return handleRepoAdd(tickedState, cmd)
+    case 'repoList': return handleRepoList(tickedState)
+    case 'repoRemove': return handleRepoRemove(tickedState, cmd)
   }
 }

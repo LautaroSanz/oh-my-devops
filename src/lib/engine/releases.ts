@@ -27,6 +27,9 @@ export interface HelmState {
   repositories?: Record<string, string>
   chartDependencies?: Record<string, string[]>
   chartHooks?: Record<string, ChartHooks>
+  /** Simulated clock, in ticks. Optional because hand-authored level JSON `initialState` predates
+   * this field; missing values are always treated as `0` via `currentTime()` (see `./time`). */
+  time?: number
 }
 
 export type HelmVerb =

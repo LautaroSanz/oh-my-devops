@@ -197,8 +197,53 @@ describe('applyCommand', () => {
     })
   })
 
-  it('createHelmState returns an empty releases map and catalog', () => {
-    expect(createHelmState()).toEqual({ releases: {}, availableCharts: {} })
+  it('createHelmState returns an empty releases map and catalog, with the clock at 0', () => {
+    expect(createHelmState()).toEqual({ releases: {}, availableCharts: {}, time: 0 })
+  })
+
+  describe('time', () => {
+    it('a mutating verb (install) advances state.time by one tick', () => {
+      const state = stateWith({})
+      const result = applyCommand(state, parseCommand('helm install web nginx')!)
+      expect(result.state.time).toBe(60)
+    })
+
+    it('a read-only verb (list) does not advance state.time', () => {
+      const state = stateWith({ web: release() })
+      const result = applyCommand(state, parseCommand('helm list')!)
+      expect(result.state.time).toBe(state.time)
+    })
+
+    it('a read-only verb (history) does not advance state.time', () => {
+      const state = stateWith({ web: release() })
+      const result = applyCommand(state, parseCommand('helm history web')!)
+      expect(result.state.time).toBe(state.time)
+    })
+
+    it('repo add/list/remove do not advance state.time (local client config, not a release mutation)', () => {
+      let state: HelmState = { ...stateWith({}), time: 0 }
+      state = applyCommand(state, parseCommand('helm repo add bitnami https://charts.bitnami.com/bitnami')!).state
+      expect(state.time).toBe(0)
+      state = applyCommand(state, parseCommand('helm repo list')!).state
+      expect(state.time).toBe(0)
+      state = applyCommand(state, parseCommand('helm repo remove bitnami')!).state
+      expect(state.time).toBe(0)
+    })
+
+    it('each mutating command in sequence advances the clock further', () => {
+      let state = stateWith({}, { nginx: ['1.0.0', '1.2.0'] })
+      state = applyCommand(state, parseCommand('helm install web nginx')!).state
+      expect(state.time).toBe(60)
+      state = applyCommand(state, parseCommand('helm upgrade web nginx')!).state
+      expect(state.time).toBe(120)
+    })
+
+    it('ticks even when the mutating command ultimately errors', () => {
+      const state = stateWith({ web: release() })
+      const result = applyCommand(state, parseCommand('helm install web nginx')!)
+      expect(result.error).toBe(true)
+      expect(result.state.time).toBe(60)
+    })
   })
 
   describe('namespaces', () => {

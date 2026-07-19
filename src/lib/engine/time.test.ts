@@ -1,0 +1,55 @@
+import { describe, it, expect } from 'vitest'
+import { currentTime, tickIfMutating, TICK_SECONDS } from './time'
+import type { HelmState } from './releases'
+
+function emptyState(overrides: Partial<HelmState> = {}): HelmState {
+  return { releases: {}, availableCharts: {}, ...overrides }
+}
+
+describe('currentTime', () => {
+  it('returns 0 when state.time is undefined', () => {
+    expect(currentTime(emptyState())).toBe(0)
+  })
+
+  it('returns the stored value otherwise', () => {
+    expect(currentTime(emptyState({ time: 120 }))).toBe(120)
+  })
+})
+
+describe('tickIfMutating', () => {
+  const mutating = ['install', 'upgrade', 'rollback', 'uninstall'] as const
+  const readOnly = ['list', 'history', 'repoAdd', 'repoList', 'repoRemove'] as const
+
+  for (const verb of mutating) {
+    it(`advances time by TICK_SECONDS for "${verb}"`, () => {
+      const state = emptyState({ time: 60 })
+      const result = tickIfMutating(state, verb)
+      expect(result.time).toBe(60 + TICK_SECONDS)
+    })
+  }
+
+  for (const verb of readOnly) {
+    it(`leaves time unchanged for "${verb}"`, () => {
+      const state = emptyState({ time: 60 })
+      const result = tickIfMutating(state, verb)
+      expect(result.time).toBe(60)
+    })
+  }
+
+  it('defaults an undefined time to 0 before ticking', () => {
+    const result = tickIfMutating(emptyState(), 'install')
+    expect(result.time).toBe(TICK_SECONDS)
+  })
+
+  it('never mutates the input state', () => {
+    const state = emptyState({ time: 0 })
+    tickIfMutating(state, 'install')
+    expect(state.time).toBe(0)
+  })
+
+  it('returns the exact same reference for a read-only verb (no allocation needed)', () => {
+    const state = emptyState({ time: 0 })
+    const result = tickIfMutating(state, 'list')
+    expect(result).toBe(state)
+  })
+})
