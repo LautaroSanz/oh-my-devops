@@ -252,6 +252,35 @@ describe('applyCommand', () => {
     })
   })
 
+  describe('slo', () => {
+    it('slo create registers a new SLO rule', () => {
+      const state = { ...createMonitoringState(), metrics: { success_rate: 99.95 } }
+      const result = applyCommand(state, { verb: 'sloCreate', name: 'checkout_slo', metric: 'success_rate', target: 99.9 })
+      expect(result.error).toBeFalsy()
+      expect(result.state.slos.checkout_slo).toEqual({ name: 'checkout_slo', metric: 'success_rate', target: 99.9 })
+    })
+
+    it('slo read computes the current error budget remaining from the live metric', () => {
+      let state: MonitoringState = { ...createMonitoringState(), metrics: { success_rate: 99.95 } }
+      state = applyCommand(state, { verb: 'sloCreate', name: 'checkout_slo', metric: 'success_rate', target: 99.9 }).state
+      const result = applyCommand(state, { verb: 'sloRead', name: 'checkout_slo' })
+      expect(result.output).toContain('0.05')
+    })
+
+    it('slo read reflects a metric change without recreating the SLO', () => {
+      let state: MonitoringState = { ...createMonitoringState(), metrics: { success_rate: 99.95 } }
+      state = applyCommand(state, { verb: 'sloCreate', name: 'checkout_slo', metric: 'success_rate', target: 99.9 }).state
+      state = applyCommand(state, { verb: 'metricsSet', name: 'success_rate', value: 99.5 }).state
+      const result = applyCommand(state, { verb: 'sloRead', name: 'checkout_slo' })
+      expect(result.output).toContain('-0.4')
+    })
+
+    it('slo read errors when the slo does not exist', () => {
+      const result = applyCommand(createMonitoringState(), { verb: 'sloRead', name: 'ghost' })
+      expect(result.error).toBe(true)
+    })
+  })
+
   describe('tick and alert lifecycle', () => {
     function withMetricAndAlert(metricValue: number, threshold: number, forCycles?: number) {
       let state = { ...createMonitoringState(), metrics: { m: metricValue } }

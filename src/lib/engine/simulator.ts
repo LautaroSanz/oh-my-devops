@@ -1,4 +1,4 @@
-import type { MonitoringState, AlertRule, ParsedCommand, CommandResult } from './monitoring'
+import type { MonitoringState, AlertRule, ParsedCommand, CommandResult, SloRule } from './monitoring'
 
 // Guards Record lookups against Object.prototype's own properties (constructor,
 // toString, hasOwnProperty, etc.) so a player typing one of those names as a
@@ -230,6 +230,36 @@ function handleRecord(state: MonitoringState, cmd: ParsedCommand): CommandResult
   }
 }
 
+// Exported so Task 7's levelManager.ts (checkObjective's sloBudget check) can reuse the exact
+// same formula instead of duplicating the error-budget math.
+export function computeSloBudgetRemaining(rule: SloRule, state: MonitoringState): number {
+  const metricValue = hasOwn(state.metrics, rule.metric) ? state.metrics[rule.metric] : 0
+  const errorBudgetAllowed = 100 - rule.target
+  const errorBudgetUsed = 100 - metricValue
+  return errorBudgetAllowed - errorBudgetUsed
+}
+
+function handleSloCreate(state: MonitoringState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name || !cmd.metric || cmd.target === undefined) {
+    return { state, output: '"mon slo create" requires a name, a metric and a target percent.', error: true }
+  }
+  const rule: SloRule = { name: cmd.name, metric: cmd.metric, target: cmd.target }
+  return {
+    state: { ...state, slos: { ...state.slos, [cmd.name]: rule } },
+    output: `SLO "${cmd.name}" created on ${cmd.metric} (target ${cmd.target}%).`,
+  }
+}
+
+function handleSloRead(state: MonitoringState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name) return { state, output: '"mon slo" requires an SLO name.', error: true }
+  if (!hasOwn(state.slos, cmd.name)) {
+    return { state, output: `Error: SLO not found: ${cmd.name}`, error: true }
+  }
+  const rule = state.slos[cmd.name]
+  const budgetRemaining = computeSloBudgetRemaining(rule, state)
+  return { state, output: `${cmd.name}: budget remaining ${budgetRemaining.toFixed(2)} (target ${rule.target}%, current ${hasOwn(state.metrics, rule.metric) ? state.metrics[rule.metric] : 0}%)` }
+}
+
 export function applyCommand(state: MonitoringState, cmd: ParsedCommand): CommandResult {
   switch (cmd.verb) {
     case 'metrics': return handleMetrics(state, cmd)
@@ -240,8 +270,8 @@ export function applyCommand(state: MonitoringState, cmd: ParsedCommand): Comman
     case 'metricsSet': return handleMetricsSet(state, cmd)
     case 'tick': return handleTick(state)
     case 'record': return handleRecord(state, cmd)
-    case 'sloCreate': return { state, output: 'not yet implemented', error: true }
-    case 'sloRead': return { state, output: 'not yet implemented', error: true }
+    case 'sloCreate': return handleSloCreate(state, cmd)
+    case 'sloRead': return handleSloRead(state, cmd)
     case 'silence': return handleSilence(state, cmd)
   }
 }
