@@ -13,7 +13,9 @@
     <p>
       Este juego simula una shell real de Linux. Vas a escribir comandos de verdad
       (<code>ls</code>, <code>cd</code>, <code>cat</code>, <code>chmod</code>, <code>ps</code>,
-      <code>kill</code>, <code>export</code>) en la terminal de abajo para resolver cada nivel.
+      <code>kill</code>, <code>export</code>, <code>grep</code>, <code>find</code>, <code>ln</code>,
+      <code>echo</code>) en la terminal de abajo para resolver cada nivel — incluso podés combinarlos
+      con <code>|</code> y redirigir su salida a un archivo con <code>&gt;</code> / <code>&gt;&gt;</code>.
     </p>
     <ul class="tips">
       <li>
@@ -22,6 +24,7 @@
       </li>
       <li>Usá el botón de pistas si te trabás; cada pista que pedís resta una estrella posible.</li>
       <li>Los niveles "challenges" se destraban cuando completás los 4 básicos.</li>
+      <li>Los niveles "advanced" se destraban cuando completás los 4 "challenges".</li>
     </ul>
     <button onclick={onDismiss}>Entendido, ¡a jugar! →</button>
   </div>

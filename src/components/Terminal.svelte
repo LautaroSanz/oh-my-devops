@@ -47,7 +47,8 @@
     fitAddon.fit()
 
     term.writeln('\x1b[1;36moh-my-linux\x1b[0m — Aprendé Linux y la terminal de forma interactiva')
-    term.writeln('Escribí comandos reales: \x1b[1mls\x1b[0m, \x1b[1mcd\x1b[0m, \x1b[1mcat\x1b[0m, \x1b[1mchmod\x1b[0m, \x1b[1mps\x1b[0m, \x1b[1mkill\x1b[0m, \x1b[1mexport\x1b[0m.')
+    term.writeln('Escribí comandos reales: \x1b[1mls\x1b[0m, \x1b[1mcd\x1b[0m, \x1b[1mcat\x1b[0m, \x1b[1mchmod\x1b[0m, \x1b[1mps\x1b[0m, \x1b[1mkill\x1b[0m, \x1b[1mexport\x1b[0m, \x1b[1mgrep\x1b[0m, \x1b[1mfind\x1b[0m, \x1b[1mln\x1b[0m, \x1b[1mecho\x1b[0m.')
+    term.writeln('También podés combinar comandos con \x1b[1m|\x1b[0m (pipe) y redirigir salida a un archivo con \x1b[1m>\x1b[0m / \x1b[1m>>\x1b[0m.')
     term.write(PROMPT)
 
     term.onKey(({ key, domEvent }) => {
