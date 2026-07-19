@@ -6,13 +6,21 @@ export interface Stage {
   logs: string[]
   requiresApproval: boolean
   willFailOnce: boolean
+  dependsOn?: string[]
+  producesArtifact?: string
+  requiresArtifacts?: string[]
+  requiredApprovals?: number
+  approvalsGranted?: number
+  cached?: boolean
+  optional?: boolean
 }
 
 export interface PipelineState {
   stages: Stage[]
+  artifacts?: Record<string, boolean>
 }
 
-export type PipelineVerb = 'trigger' | 'status' | 'logs' | 'retry' | 'approve' | 'cancel'
+export type PipelineVerb = 'trigger' | 'status' | 'logs' | 'retry' | 'approve' | 'cancel' | 'skip' | 'artifacts'
 
 export interface ParsedCommand {
   verb: PipelineVerb
