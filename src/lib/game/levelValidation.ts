@@ -89,6 +89,97 @@ function collectStageErrors(stage: unknown, index: number): string[] {
   return errors
 }
 
+// Cross-stage structural checks over the raw stage array: duplicate names,
+// dangling/self-referencing dependsOn, dangling requiresArtifacts, and
+// cyclic effective-dependency graphs (explicit dependsOn plus the implicit
+// "depends on the previous array item" fallback used by every stage that
+// declares no dependsOn at all — a cycle can form from a mix of the two,
+// not just from explicit edges). Defensive against malformed stage shapes:
+// collectStageErrors already reports those separately, so this only ever
+// adds findings for well-formed enough stages (valid name/dependsOn shape).
+function collectDependencyGraphErrors(stages: unknown[]): string[] {
+  const errors: string[] = []
+  const records = stages.filter(isPlainObject)
+
+  const names = records.map((s) => s.name).filter((n): n is string => isNonEmptyString(n))
+  const nameSet = new Set(names)
+  const seen = new Set<string>()
+  for (const name of names) {
+    if (seen.has(name)) errors.push(`initialState.stages contains a duplicate stage name "${name}"`)
+    seen.add(name)
+  }
+
+  const producedArtifacts = new Set(
+    records.map((s) => s.producesArtifact).filter((a): a is string => isNonEmptyString(a)),
+  )
+
+  records.forEach((s, index) => {
+    if (!isNonEmptyString(s.name)) return
+
+    if (isStringArray(s.dependsOn)) {
+      for (const dep of s.dependsOn) {
+        if (dep === s.name) {
+          errors.push(`initialState.stages[${index}].dependsOn cannot reference itself ("${dep}")`)
+        } else if (!nameSet.has(dep)) {
+          errors.push(`initialState.stages[${index}].dependsOn references unknown stage "${dep}"`)
+        }
+      }
+    }
+
+    if (isStringArray(s.requiresArtifacts)) {
+      for (const artifact of s.requiresArtifacts) {
+        if (!producedArtifacts.has(artifact)) {
+          errors.push(
+            `initialState.stages[${index}].requiresArtifacts references artifact "${artifact}" that no stage produces`,
+          )
+        }
+      }
+    }
+  })
+
+  errors.push(...collectCycleErrors(records))
+  return errors
+}
+
+// Same "sweep until no progress" fixed-point idiom the engine's own
+// advance() uses (not a DFS): a stage is "resolved" once every one of its
+// effective dependencies (explicit dependsOn, or the previous array entry
+// when none is declared) is itself resolved. Anything left unresolved once
+// the sweep stabilizes is part of, or depends on, a cycle.
+function collectCycleErrors(records: Record<string, unknown>[]): string[] {
+  const deps = new Map<string, string[]>()
+
+  records.forEach((s, index) => {
+    if (!isNonEmptyString(s.name)) return
+
+    if (isStringArray(s.dependsOn)) {
+      deps.set(s.name, s.dependsOn)
+      return
+    }
+
+    const previous = index > 0 ? records[index - 1] : undefined
+    const previousName = previous && isNonEmptyString(previous.name) ? previous.name : undefined
+    deps.set(s.name, previousName ? [previousName] : [])
+  })
+
+  const resolved = new Set<string>()
+  let progress = true
+  while (progress) {
+    progress = false
+    for (const [name, prereqs] of deps) {
+      if (resolved.has(name)) continue
+      if (prereqs.every((p) => !deps.has(p) || resolved.has(p))) {
+        resolved.add(name)
+        progress = true
+      }
+    }
+  }
+
+  const stuck = [...deps.keys()].filter((name) => !resolved.has(name))
+  if (stuck.length === 0) return []
+  return [`initialState.stages contains a dependency cycle involving: ${stuck.join(', ')}`]
+}
+
 function collectArtifactsErrors(artifacts: unknown): string[] {
   if (artifacts === undefined) return []
   if (!isPlainObject(artifacts)) return ['initialState.artifacts must be an object when present']
@@ -182,6 +273,7 @@ export function collectLevelErrors(data: unknown): string[] {
       errors.push('initialState.stages must be an array')
     } else {
       stages.forEach((stage, i) => errors.push(...collectStageErrors(stage, i)))
+      errors.push(...collectDependencyGraphErrors(stages))
     }
     errors.push(...collectArtifactsErrors(initialState.artifacts))
   }

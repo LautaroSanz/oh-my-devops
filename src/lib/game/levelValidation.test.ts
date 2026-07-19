@@ -187,7 +187,7 @@ describe('Wave 2a field validation', () => {
     ;(level.initialState as { stages: unknown[] }).stages = [
       {
         name: 'build', status: 'pending', logs: [], requiresApproval: false, willFailOnce: false,
-        dependsOn: [], producesArtifact: 'bundle', requiresArtifacts: ['x'],
+        dependsOn: [], producesArtifact: 'bundle', requiresArtifacts: ['bundle'],
         requiredApprovals: 2, approvalsGranted: 1, cached: true, optional: true,
       },
     ]
@@ -290,6 +290,72 @@ describe('Wave 2a field validation', () => {
     level.objectives = [{ description: 'x', check: { type: 'commandRan', verb: 'skip', stage: 'lint' } }]
     expect(collectLevelErrors(level)).toEqual([])
     level.objectives = [{ description: 'y', check: { type: 'commandRan', verb: 'artifacts' } }]
+    expect(collectLevelErrors(level)).toEqual([])
+  })
+})
+
+describe('Wave 2b: cross-stage dependency graph validation', () => {
+  function stagesLevel(stages: unknown[]): Record<string, unknown> {
+    const level = validLevel()
+    ;(level.initialState as Record<string, unknown>).stages = stages
+    return level
+  }
+
+  function baseStage(overrides: Record<string, unknown>): Record<string, unknown> {
+    return { name: 'build', status: 'pending', logs: [], requiresApproval: false, willFailOnce: false, ...overrides }
+  }
+
+  it('accepts a valid fan-out/fan-in graph with artifacts and no problems', () => {
+    const level = stagesLevel([
+      baseStage({ name: 'build', producesArtifact: 'bundle' }),
+      baseStage({ name: 'testA', dependsOn: ['build'] }),
+      baseStage({ name: 'testB', dependsOn: ['build'] }),
+      baseStage({ name: 'deploy', dependsOn: ['testA', 'testB'], requiresArtifacts: ['bundle'] }),
+    ])
+    expect(collectLevelErrors(level)).toEqual([])
+  })
+
+  it('rejects duplicate stage names', () => {
+    const level = stagesLevel([baseStage({ name: 'build' }), baseStage({ name: 'build' })])
+    expect(collectLevelErrors(level).some((e) => e.includes('duplicate stage name'))).toBe(true)
+  })
+
+  it('rejects a dependsOn referencing a nonexistent stage', () => {
+    const level = stagesLevel([baseStage({ name: 'build', dependsOn: ['nope'] })])
+    expect(collectLevelErrors(level).some((e) => e.includes('unknown stage'))).toBe(true)
+  })
+
+  it('rejects a dependsOn referencing itself', () => {
+    const level = stagesLevel([baseStage({ name: 'build', dependsOn: ['build'] })])
+    expect(collectLevelErrors(level).some((e) => e.includes('cannot reference itself'))).toBe(true)
+  })
+
+  it('rejects requiresArtifacts naming an artifact no stage produces', () => {
+    const level = stagesLevel([baseStage({ name: 'deploy', requiresArtifacts: ['ghost'] })])
+    expect(collectLevelErrors(level).some((e) => e.includes('no stage produces'))).toBe(true)
+  })
+
+  it('rejects a cycle formed entirely from explicit dependsOn edges', () => {
+    const level = stagesLevel([
+      baseStage({ name: 'a', dependsOn: ['b'] }),
+      baseStage({ name: 'b', dependsOn: ['a'] }),
+    ])
+    expect(collectLevelErrors(level).some((e) => e.includes('dependency cycle'))).toBe(true)
+  })
+
+  it('rejects a cycle formed by mixing an explicit edge with the implicit previous-stage fallback', () => {
+    // 'a' explicitly depends on 'b'. 'b' declares no dependsOn of its own, so it
+    // implicitly falls back to depending on its own previous array entry — 'a'.
+    // a -> b (explicit) and b -> a (implicit) is a cycle across the two mechanisms.
+    const level = stagesLevel([
+      baseStage({ name: 'a', dependsOn: ['b'] }),
+      baseStage({ name: 'b' }),
+    ])
+    expect(collectLevelErrors(level).some((e) => e.includes('dependency cycle'))).toBe(true)
+  })
+
+  it('does not flag the implicit sequential fallback used by every pre-Wave-2a level as a cycle', () => {
+    const level = stagesLevel([baseStage({ name: 'build' }), baseStage({ name: 'test' }), baseStage({ name: 'deploy' })])
     expect(collectLevelErrors(level)).toEqual([])
   })
 })
