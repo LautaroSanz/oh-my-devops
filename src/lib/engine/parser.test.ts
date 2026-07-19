@@ -110,4 +110,16 @@ describe('parseCommand', () => {
   it('parses "cloud iam check" with a principal and an action', () => {
     expect(parseCommand('cloud iam check maria write')).toEqual({ verb: 'iam-check', principal: 'maria', action: 'write' })
   })
+
+  it('parses "cloud instance tag" with a name, key and value', () => {
+    expect(parseCommand('cloud instance tag web team payments')).toEqual({
+      verb: 'instance-tag', name: 'web', key: 'team', value: 'payments',
+    })
+  })
+
+  it('parses "cloud storage tag" with a name, key and value', () => {
+    expect(parseCommand('cloud storage tag data team payments')).toEqual({
+      verb: 'storage-tag', name: 'data', key: 'team', value: 'payments',
+    })
+  })
 })

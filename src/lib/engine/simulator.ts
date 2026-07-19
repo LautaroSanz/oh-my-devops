@@ -218,6 +218,42 @@ function handleIamCheck(state: CloudState, cmd: ParsedCommand): CommandResult {
   return { state, output: `${cmd.principal} ${allowed ? 'CAN' : 'CANNOT'} perform "${cmd.action}".` }
 }
 
+function handleInstanceTag(state: CloudState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name || !cmd.key || !cmd.value) {
+    return { state, output: '"cloud instance tag" requires a name, a key and a value.', error: true }
+  }
+
+  const existing = state.instances[cmd.name]
+  if (!existing) {
+    return { state, output: `Error: instance "${cmd.name}" not found.`, error: true }
+  }
+
+  const instance: InstanceState = { ...existing, tags: { ...existing.tags, [cmd.key]: cmd.value } }
+
+  return {
+    state: { ...state, instances: { ...state.instances, [cmd.name]: instance } },
+    output: `Tagged instance "${cmd.name}" with ${cmd.key}=${cmd.value}.`,
+  }
+}
+
+function handleStorageTag(state: CloudState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name || !cmd.key || !cmd.value) {
+    return { state, output: '"cloud storage tag" requires a name, a key and a value.', error: true }
+  }
+
+  const existing = state.buckets[cmd.name]
+  if (!existing) {
+    return { state, output: `Error: bucket "${cmd.name}" not found.`, error: true }
+  }
+
+  const bucket: BucketState = { ...existing, tags: { ...existing.tags, [cmd.key]: cmd.value } }
+
+  return {
+    state: { ...state, buckets: { ...state.buckets, [cmd.name]: bucket } },
+    output: `Tagged bucket "${cmd.name}" with ${cmd.key}=${cmd.value}.`,
+  }
+}
+
 function handleLoadSet(state: CloudState, cmd: ParsedCommand): CommandResult {
   if (cmd.load === undefined) {
     return { state, output: '"cloud load set" requires a value.', error: true }
@@ -271,5 +307,7 @@ export function applyCommand(state: CloudState, cmd: ParsedCommand): CommandResu
     case 'load-set': return handleLoadSet(state, cmd)
     case 'iam-deny': return handleIamDeny(state, cmd)
     case 'iam-check': return handleIamCheck(state, cmd)
+    case 'instance-tag': return handleInstanceTag(state, cmd)
+    case 'storage-tag': return handleStorageTag(state, cmd)
   }
 }

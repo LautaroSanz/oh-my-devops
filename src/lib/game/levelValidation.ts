@@ -14,10 +14,16 @@ const VALID_CHECK_TYPES: ReadonlySet<string> = new Set([
   'costUnderBudget',
   'autoscaleCurrentInstances',
   'iamAccessCheck',
+  'resourceTagged',
 ])
+const VALID_RESOURCE_KINDS: ReadonlySet<string> = new Set(['instance', 'bucket'])
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isStringRecord(value: unknown): value is Record<string, string> {
+  return isRecord(value) && Object.values(value).every((v) => typeof v === 'string')
 }
 
 function describeLevel(level: Record<string, unknown>): string {
@@ -34,6 +40,9 @@ function validateInstance(id: string, name: string, value: unknown, errors: stri
   if (typeof value.size !== 'string') errors.push(`level '${id}': instance '${name}'.size must be a string`)
   if (typeof value.status !== 'string' || !VALID_INSTANCE_STATUSES.has(value.status)) {
     errors.push(`level '${id}': instance '${name}'.status must be 'running' or 'stopped'`)
+  }
+  if (value.tags !== undefined && !isStringRecord(value.tags)) {
+    errors.push(`level '${id}': instance '${name}'.tags must be a Record<string, string> when present`)
   }
 }
 
@@ -57,6 +66,9 @@ function validateBucket(id: string, name: string, value: unknown, errors: string
     if (!validRule) {
       errors.push(`level '${id}': bucket '${name}'.lifecycleRule must be { targetClass, ticksRemaining } when present`)
     }
+  }
+  if (value.tags !== undefined && !isStringRecord(value.tags)) {
+    errors.push(`level '${id}': bucket '${name}'.tags must be a Record<string, string> when present`)
   }
 }
 
@@ -167,6 +179,14 @@ function validateObjectiveCheck(id: string, index: number, check: unknown, error
       if (typeof check.principal !== 'string') errors.push(`level '${id}': objectives[${index}].check.principal must be a string`)
       if (typeof check.action !== 'string') errors.push(`level '${id}': objectives[${index}].check.action must be a string`)
       if (typeof check.expected !== 'boolean') errors.push(`level '${id}': objectives[${index}].check.expected must be a boolean`)
+      break
+    case 'resourceTagged':
+      if (typeof check.kind !== 'string' || !VALID_RESOURCE_KINDS.has(check.kind)) {
+        errors.push(`level '${id}': objectives[${index}].check.kind must be 'instance' or 'bucket'`)
+      }
+      if (typeof check.name !== 'string') errors.push(`level '${id}': objectives[${index}].check.name must be a string`)
+      if (typeof check.key !== 'string') errors.push(`level '${id}': objectives[${index}].check.key must be a string`)
+      if (typeof check.value !== 'string') errors.push(`level '${id}': objectives[${index}].check.value must be a string`)
       break
   }
 }

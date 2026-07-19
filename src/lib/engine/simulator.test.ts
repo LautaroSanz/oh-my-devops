@@ -503,6 +503,72 @@ describe('applyCommand', () => {
     })
   })
 
+  describe('instance tag', () => {
+    it('tags an existing instance', () => {
+      const state = stateWith({ instances: { web: instance() } })
+      const result = applyCommand(state, parseCommand('cloud instance tag web team payments')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.instances['web'].tags).toEqual({ team: 'payments' })
+    })
+
+    it('adds a second tag alongside an existing one', () => {
+      const state = stateWith({ instances: { web: { ...instance(), tags: { team: 'payments' } } } })
+      const result = applyCommand(state, parseCommand('cloud instance tag web env prod')!)
+      expect(result.state.instances['web'].tags).toEqual({ team: 'payments', env: 'prod' })
+    })
+
+    it('overwrites an existing tag with the same key', () => {
+      const state = stateWith({ instances: { web: { ...instance(), tags: { team: 'payments' } } } })
+      const result = applyCommand(state, parseCommand('cloud instance tag web team billing')!)
+      expect(result.state.instances['web'].tags).toEqual({ team: 'billing' })
+    })
+
+    it('errors when the instance does not exist', () => {
+      const state = stateWith()
+      const result = applyCommand(state, parseCommand('cloud instance tag web team payments')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('errors when the key or value is missing', () => {
+      const state = stateWith({ instances: { web: instance() } })
+      const result = applyCommand(state, parseCommand('cloud instance tag web team')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('never mutates state', () => {
+      const state = stateWith({ instances: { web: instance() } })
+      applyCommand(state, parseCommand('cloud instance tag web team payments')!)
+      expect(state.instances['web'].tags).toBeUndefined()
+    })
+  })
+
+  describe('storage tag', () => {
+    it('tags an existing bucket', () => {
+      const state = stateWith({ buckets: { data: { name: 'data', region: 'us-east1' } } })
+      const result = applyCommand(state, parseCommand('cloud storage tag data team payments')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.buckets['data'].tags).toEqual({ team: 'payments' })
+    })
+
+    it('errors when the bucket does not exist', () => {
+      const state = stateWith()
+      const result = applyCommand(state, parseCommand('cloud storage tag data team payments')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('errors when the key or value is missing', () => {
+      const state = stateWith({ buckets: { data: { name: 'data', region: 'us-east1' } } })
+      const result = applyCommand(state, parseCommand('cloud storage tag data team')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('never mutates state', () => {
+      const state = stateWith({ buckets: { data: { name: 'data', region: 'us-east1' } } })
+      applyCommand(state, parseCommand('cloud storage tag data team payments')!)
+      expect(state.buckets['data'].tags).toBeUndefined()
+    })
+  })
+
   it('createCloudState returns an empty state', () => {
     expect(createCloudState()).toEqual({ instances: {}, buckets: {}, iamGrants: [], autoscale: null })
   })

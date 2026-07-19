@@ -9,6 +9,7 @@ export type ObjectiveCheck =
   | { type: 'costUnderBudget'; maxHourlyCost: number }
   | { type: 'autoscaleCurrentInstances'; count: number }
   | { type: 'iamAccessCheck'; principal: string; action: string; expected: boolean }
+  | { type: 'resourceTagged'; kind: 'instance' | 'bucket'; name: string; key: string; value: string }
 
 export interface Objective {
   description: string

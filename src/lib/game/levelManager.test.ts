@@ -98,6 +98,23 @@ describe('checkObjective', () => {
     expect(checkObjective({ type: 'iamAccessCheck', principal: 'maria', action: 'write', expected: true }, state, [])).toBe(false)
     expect(checkObjective({ type: 'iamAccessCheck', principal: 'maria', action: 'write', expected: false }, state, [])).toBe(true)
   })
+
+  it('resourceTagged matches a tagged instance', () => {
+    const state = emptyState({ instances: { web: instance({ tags: { team: 'payments' } }) } })
+    expect(checkObjective({ type: 'resourceTagged', kind: 'instance', name: 'web', key: 'team', value: 'payments' }, state, [])).toBe(true)
+    expect(checkObjective({ type: 'resourceTagged', kind: 'instance', name: 'web', key: 'team', value: 'billing' }, state, [])).toBe(false)
+  })
+
+  it('resourceTagged matches a tagged bucket', () => {
+    const state = emptyState({ buckets: { data: { name: 'data', region: 'us-east1', tags: { team: 'payments' } } } })
+    expect(checkObjective({ type: 'resourceTagged', kind: 'bucket', name: 'data', key: 'team', value: 'payments' }, state, [])).toBe(true)
+  })
+
+  it('resourceTagged is false when the resource does not exist or has no matching tag', () => {
+    const state = emptyState({ instances: { web: instance() } })
+    expect(checkObjective({ type: 'resourceTagged', kind: 'instance', name: 'web', key: 'team', value: 'payments' }, state, [])).toBe(false)
+    expect(checkObjective({ type: 'resourceTagged', kind: 'instance', name: 'missing', key: 'team', value: 'payments' }, state, [])).toBe(false)
+  })
 })
 
 describe('checkAllObjectives', () => {

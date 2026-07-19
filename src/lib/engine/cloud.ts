@@ -5,6 +5,7 @@ export interface InstanceState {
   zone: string
   size: string
   status: InstanceStatus
+  tags?: Record<string, string>
 }
 
 export const STORAGE_CLASSES = ['standard', 'nearline', 'coldline', 'archive'] as const
@@ -20,6 +21,7 @@ export interface BucketState {
   region: string
   storageClass?: StorageClass
   lifecycleRule?: BucketLifecycleRule
+  tags?: Record<string, string>
 }
 
 export type IamEffect = 'allow' | 'deny'
@@ -59,6 +61,8 @@ export type CloudVerb =
   | 'load-set'
   | 'iam-deny'
   | 'iam-check'
+  | 'instance-tag'
+  | 'storage-tag'
 
 export interface ParsedCommand {
   verb: CloudVerb
@@ -74,6 +78,8 @@ export interface ParsedCommand {
   size?: string
   load?: number
   action?: string
+  key?: string
+  value?: string
 }
 
 export interface CommandResult {

@@ -29,6 +29,10 @@ export function checkObjective(
       return state.autoscale?.currentInstances === check.count
     case 'iamAccessCheck':
       return evaluateIamAccess(state, check.principal, check.action) === check.expected
+    case 'resourceTagged': {
+      const resource = check.kind === 'instance' ? state.instances[check.name] : state.buckets[check.name]
+      return resource?.tags?.[check.key] === check.value
+    }
   }
 }
 

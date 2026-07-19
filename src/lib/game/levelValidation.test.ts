@@ -267,6 +267,62 @@ describe('collectLevelErrors', () => {
     expect(collectLevelErrors(level)).toEqual([])
   })
 
+  it('flags an instance with a malformed tags object', () => {
+    const level = validLevel()
+    ;(level.initialState as Record<string, unknown>).instances = {
+      web: { name: 'web', zone: 'us-east1', size: 'small', status: 'running', tags: { team: 5 } },
+    }
+    expect(collectLevelErrors(level).some((e) => e.includes('tags'))).toBe(true)
+  })
+
+  it('accepts an instance with a well-formed tags object', () => {
+    const level = validLevel()
+    ;(level.initialState as Record<string, unknown>).instances = {
+      web: { name: 'web', zone: 'us-east1', size: 'small', status: 'running', tags: { team: 'payments' } },
+    }
+    expect(collectLevelErrors(level)).toEqual([])
+  })
+
+  it('flags a bucket with a malformed tags object', () => {
+    const level = validLevel()
+    ;(level.initialState as Record<string, unknown>).buckets = {
+      data: { name: 'data', region: 'us-east1', tags: 'not-a-record' },
+    }
+    expect(collectLevelErrors(level).some((e) => e.includes('tags'))).toBe(true)
+  })
+
+  it('accepts a bucket with a well-formed tags object', () => {
+    const level = validLevel()
+    ;(level.initialState as Record<string, unknown>).buckets = {
+      data: { name: 'data', region: 'us-east1', tags: { team: 'payments' } },
+    }
+    expect(collectLevelErrors(level)).toEqual([])
+  })
+
+  it('flags a resourceTagged check with an invalid kind', () => {
+    const level = {
+      ...validLevel(),
+      objectives: [{ description: 'x', check: { type: 'resourceTagged', kind: 'volume', name: 'x', key: 'k', value: 'v' } }],
+    }
+    expect(collectLevelErrors(level).some((e) => e.includes('check.kind'))).toBe(true)
+  })
+
+  it('accepts a well-formed resourceTagged check', () => {
+    const level = {
+      ...validLevel(),
+      objectives: [{ description: 'x', check: { type: 'resourceTagged', kind: 'instance', name: 'web', key: 'team', value: 'payments' } }],
+    }
+    expect(collectLevelErrors(level)).toEqual([])
+  })
+
+  it('accepts a commandRan check referencing the new instance-tag and storage-tag verbs', () => {
+    const level = {
+      ...validLevel(),
+      objectives: [{ description: 'x', check: { type: 'commandRan', verb: 'instance-tag' } }],
+    }
+    expect(collectLevelErrors(level)).toEqual([])
+  })
+
   it('flags an autoscaleConfig check missing max', () => {
     const level = {
       ...validLevel(),
