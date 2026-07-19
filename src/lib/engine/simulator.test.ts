@@ -185,6 +185,17 @@ describe('applyCommand', () => {
       const result = applyCommand(state, parseCommand('git merge feature')!)
       expect(result.error).toBe(true)
     })
+
+    it('fast-forwards when the current branch has no commits yet', () => {
+      const state = stateWith({
+        commits: { c1: { id: 'c1', message: 'x', parent: null } },
+        branches: { feature: 'c1' },
+        currentBranch: 'main',
+      })
+      const result = applyCommand(state, parseCommand('git merge feature')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.branches['main']).toBe('c1')
+    })
   })
 
   describe('log', () => {
