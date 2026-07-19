@@ -185,6 +185,28 @@ describe('validateLevel', () => {
     expect(validateLevel(level).some((e) => e.includes('initialState.variables.size'))).toBe(true)
   })
 
+  it('accepts a level with pre-seeded workspaces and currentWorkspace', () => {
+    const level = validLevel()
+    const state = level.initialState as Record<string, unknown>
+    state.workspaces = { prod: {} }
+    state.currentWorkspace = 'default'
+    expect(validateLevel(level)).toEqual([])
+  })
+
+  it('flags a malformed workspace resource map', () => {
+    const level = validLevel()
+    const state = level.initialState as Record<string, unknown>
+    state.workspaces = { prod: { 'instance.web': { type: 'instance' } } }
+    expect(validateLevel(level).some((e) => e.includes('workspaces.prod.instance.web'))).toBe(true)
+  })
+
+  it('flags an empty currentWorkspace', () => {
+    const level = validLevel()
+    const state = level.initialState as Record<string, unknown>
+    state.currentWorkspace = ''
+    expect(validateLevel(level).some((e) => e.includes('currentWorkspace'))).toBe(true)
+  })
+
   it('accepts a variableEquals check', () => {
     const level = validLevel()
     const objectives = level.objectives as Record<string, unknown>[]
@@ -213,6 +235,20 @@ describe('validateLevel', () => {
     const objectives = level.objectives as Record<string, unknown>[]
     objectives[0].check = { type: 'moduleSynced' }
     expect(validateLevel(level).some((e) => e.includes('check.module'))).toBe(true)
+  })
+
+  it('accepts a workspaceIs check', () => {
+    const level = validLevel()
+    const objectives = level.objectives as Record<string, unknown>[]
+    objectives[0].check = { type: 'workspaceIs', name: 'prod' }
+    expect(validateLevel(level)).toEqual([])
+  })
+
+  it('flags a workspaceIs check missing name', () => {
+    const level = validLevel()
+    const objectives = level.objectives as Record<string, unknown>[]
+    objectives[0].check = { type: 'workspaceIs' }
+    expect(validateLevel(level).some((e) => e.includes('check.name'))).toBe(true)
   })
 
   it('flags hints that is not an array of strings', () => {

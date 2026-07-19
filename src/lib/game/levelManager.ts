@@ -28,6 +28,8 @@ export function checkObjective(
       const inModule = Object.values(state.resources).filter((r) => r.module === check.module)
       return inModule.length > 0 && inModule.every((r) => r.status === 'applied')
     }
+    case 'workspaceIs':
+      return (state.currentWorkspace ?? 'default') === check.name
   }
 }
 

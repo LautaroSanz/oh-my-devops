@@ -94,6 +94,28 @@ function validateInitialState(value: unknown, errors: string[]): void {
   }
 
   validateVariables(value.variables, errors)
+
+  if (value.currentWorkspace !== undefined && (typeof value.currentWorkspace !== 'string' || value.currentWorkspace === '')) {
+    errors.push('initialState.currentWorkspace must be a non-empty string when present')
+  }
+  validateWorkspaces(value.workspaces, errors)
+}
+
+function validateWorkspaces(value: unknown, errors: string[]): void {
+  if (value === undefined) return
+  if (!isRecord(value)) {
+    errors.push('initialState.workspaces must be an object when present')
+    return
+  }
+  for (const [wsName, resources] of Object.entries(value)) {
+    if (!isRecord(resources)) {
+      errors.push(`initialState.workspaces.${wsName} must be an object`)
+      continue
+    }
+    for (const [key, resource] of Object.entries(resources)) {
+      validateResourceState(resource, `workspaces.${wsName}.${key}`, errors)
+    }
+  }
 }
 
 function validateObjectiveCheck(value: unknown, index: number, errors: string[]): void {
@@ -138,6 +160,10 @@ function validateObjectiveCheck(value: unknown, index: number, errors: string[])
   } else if (checkType === 'moduleSynced') {
     if (typeof value.module !== 'string' || value.module === '') {
       errors.push(`objectives[${index}].check.module must be a non-empty string`)
+    }
+  } else if (checkType === 'workspaceIs') {
+    if (typeof value.name !== 'string' || value.name === '') {
+      errors.push(`objectives[${index}].check.name must be a non-empty string`)
     }
   }
 }

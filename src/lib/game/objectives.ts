@@ -7,6 +7,7 @@ export type ObjectiveCheck =
   | { type: 'commandRan'; verb: IacVerb; name?: string }
   | { type: 'variableEquals'; name: string; value: string }
   | { type: 'moduleSynced'; module: string }
+  | { type: 'workspaceIs'; name: string }
 
 export interface Objective {
   description: string

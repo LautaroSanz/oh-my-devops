@@ -78,6 +78,12 @@ describe('checkObjective', () => {
   it('moduleSynced is false for a module with no resources', () => {
     expect(checkObjective({ type: 'moduleSynced', module: 'nope' }, { resources: {} }, [])).toBe(false)
   })
+
+  it('workspaceIs matches the active workspace, defaulting to "default"', () => {
+    expect(checkObjective({ type: 'workspaceIs', name: 'default' }, { resources: {} }, [])).toBe(true)
+    expect(checkObjective({ type: 'workspaceIs', name: 'prod' }, { resources: {}, currentWorkspace: 'prod' }, [])).toBe(true)
+    expect(checkObjective({ type: 'workspaceIs', name: 'prod' }, { resources: {} }, [])).toBe(false)
+  })
 })
 
 describe('checkAllObjectives', () => {

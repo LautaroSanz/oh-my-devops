@@ -3,7 +3,7 @@ import { createIacState, applyCommand } from './simulator'
 import { parseCommand } from './parser'
 import type { IacState, ResourceState } from './resources'
 
-function resource(overrides: Partial<ResourceState>): ResourceState {
+function resource(overrides: Partial<ResourceState> = {}): ResourceState {
   return {
     type: 'instance',
     name: 'web',
@@ -277,6 +277,69 @@ describe('applyCommand', () => {
       )
       const result = applyCommand(state, parseCommand('iac import instance.web')!)
       expect(result.error).toBe(true)
+    })
+  })
+
+  describe('workspaces', () => {
+    it('workspace new archives the current resources and switches to an empty one', () => {
+      const state = stateWith(resource({ status: 'applied' }))
+      const result = applyCommand(state, parseCommand('iac workspace new prod')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.currentWorkspace).toBe('prod')
+      expect(result.state.resources).toEqual({})
+      expect(result.state.workspaces?.default['instance.web'].status).toBe('applied')
+    })
+
+    it('workspace new rejects a name that already exists', () => {
+      const state: IacState = { resources: {}, workspaces: { prod: {} } }
+      const result = applyCommand(state, parseCommand('iac workspace new prod')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('workspace new rejects the current workspace name', () => {
+      const state = stateWith(resource())
+      const result = applyCommand(state, parseCommand('iac workspace new default')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('workspace select swaps active and archived resource maps', () => {
+      const state: IacState = {
+        resources: {},
+        currentWorkspace: 'default',
+        workspaces: { prod: { 'instance.web': resource({ status: 'applied' }) } },
+      }
+      const result = applyCommand(state, parseCommand('iac workspace select prod')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.currentWorkspace).toBe('prod')
+      expect(result.state.resources['instance.web'].status).toBe('applied')
+      expect(result.state.workspaces?.default).toEqual({})
+      expect(result.state.workspaces?.prod).toBeUndefined()
+    })
+
+    it('workspace select errors for an unknown workspace', () => {
+      const state = stateWith(resource())
+      const result = applyCommand(state, parseCommand('iac workspace select nope')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('workspace select errors when already in that workspace', () => {
+      const state = stateWith(resource())
+      const result = applyCommand(state, parseCommand('iac workspace select default')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('workspace list marks the current workspace and always includes default', () => {
+      const state = stateWith(resource())
+      const result = applyCommand(state, parseCommand('iac workspace list')!)
+      expect(result.output).toContain('* default')
+    })
+
+    it('workspace list includes every archived workspace', () => {
+      const state: IacState = { resources: {}, currentWorkspace: 'default', workspaces: { prod: {}, staging: {} } }
+      const result = applyCommand(state, parseCommand('iac workspace list')!)
+      expect(result.output).toContain('* default')
+      expect(result.output).toContain('prod')
+      expect(result.output).toContain('staging')
     })
   })
 })

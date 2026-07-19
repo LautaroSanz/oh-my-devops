@@ -159,6 +159,50 @@ function handleVarList(state: IacState): CommandResult {
   return { state, output: entries.map(([k, v]) => `${k} = ${v.value}`).join('\n') }
 }
 
+function handleWorkspaceNew(state: IacState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name) return { state, output: '"iac workspace new" requires a name.', error: true }
+
+  const current = state.currentWorkspace ?? 'default'
+  if (cmd.name === current) return { state, output: `Error: already in workspace "${cmd.name}".`, error: true }
+  if (state.workspaces?.[cmd.name]) return { state, output: `Error: workspace "${cmd.name}" already exists.`, error: true }
+
+  const workspaces = { ...state.workspaces, [current]: state.resources }
+  return {
+    state: { ...state, resources: {}, workspaces, currentWorkspace: cmd.name },
+    output: `Created and switched to workspace "${cmd.name}".`,
+  }
+}
+
+function handleWorkspaceSelect(state: IacState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name) return { state, output: '"iac workspace select" requires a name.', error: true }
+
+  const current = state.currentWorkspace ?? 'default'
+  if (cmd.name === current) return { state, output: `Error: already in workspace "${cmd.name}".`, error: true }
+
+  const target = state.workspaces?.[cmd.name]
+  if (!target) {
+    return {
+      state,
+      output: `Error: workspace "${cmd.name}" does not exist. Use "iac workspace new ${cmd.name}" to create it.`,
+      error: true,
+    }
+  }
+
+  const archived = { ...state.workspaces, [current]: state.resources }
+  const { [cmd.name]: _activated, ...workspaces } = archived
+  return {
+    state: { ...state, resources: target, workspaces, currentWorkspace: cmd.name },
+    output: `Switched to workspace "${cmd.name}".`,
+  }
+}
+
+function handleWorkspaceList(state: IacState): CommandResult {
+  const current = state.currentWorkspace ?? 'default'
+  const names = new Set([current, ...Object.keys(state.workspaces ?? {})])
+  const lines = [...names].sort().map((n) => (n === current ? `* ${n}` : `  ${n}`))
+  return { state, output: lines.join('\n') }
+}
+
 export function applyCommand(state: IacState, cmd: ParsedCommand): CommandResult {
   switch (cmd.verb) {
     case 'plan': return handlePlan(state)
@@ -169,9 +213,12 @@ export function applyCommand(state: IacState, cmd: ParsedCommand): CommandResult
     case 'import': return handleImport(state, cmd)
     case 'varSet': return handleVarSet(state, cmd)
     case 'varList': return handleVarList(state)
-    // workspaceNew/workspaceSelect/workspaceList/stateLock/stateUnlock are wired
-    // in task-by-task below (Wave 2a) — this default keeps the switch exhaustive
-    // (satisfies the TS return-type checker) between tasks.
+    case 'workspaceNew': return handleWorkspaceNew(state, cmd)
+    case 'workspaceSelect': return handleWorkspaceSelect(state, cmd)
+    case 'workspaceList': return handleWorkspaceList(state)
+    // stateLock/stateUnlock are wired in task-by-task below (Wave 2a) — this
+    // default keeps the switch exhaustive (satisfies the TS return-type checker)
+    // between tasks.
     default: return { state, output: `Error: "${cmd.verb}" is not implemented yet.`, error: true }
   }
 }
