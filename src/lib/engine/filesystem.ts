@@ -5,6 +5,7 @@ export interface FileSystemEntry {
   permissions: string
   content?: string
   linkTarget?: string // only present when type === 'symlink'; absolute path resolved at creation time
+  modifiedAt?: number // simulated mtime: value of LinuxState.time when content was last created/modified
 }
 
 export type ProcessStatus = 'running' | 'killed'
@@ -19,6 +20,7 @@ export interface LinuxState {
   cwd: string
   processes: Record<string, ProcessEntry>
   env: Record<string, string>
+  time?: number // simulated clock in seconds, advanced only by applyCommandLine's single tick point
 }
 
 export type LinuxVerb =
