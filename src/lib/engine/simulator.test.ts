@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { createLinuxState, applyCommand } from './simulator'
+import { createLinuxState, applyCommand, applyCommandLine } from './simulator'
 import { parseCommand } from './parser'
 import type { LinuxState } from './filesystem'
 
@@ -278,5 +278,352 @@ describe('applyCommand', () => {
       processes: {},
       env: {},
     })
+  })
+})
+
+describe('symlinks', () => {
+  it('cd follows a symlink to its real directory', () => {
+    const state = stateWith({
+      filesystem: {
+        ...stateWith().filesystem,
+        '/home/user/atajo': { type: 'symlink', permissions: 'rwxrwxrwx', linkTarget: '/home/user/docs' },
+      },
+    })
+    const result = applyCommand(state, parseCommand('cd atajo')!)
+    expect(result.error).toBeUndefined()
+    expect(result.state.cwd).toBe('/home/user/docs')
+  })
+
+  it('cat follows a symlink to its real file', () => {
+    const state = stateWith({
+      filesystem: {
+        ...stateWith().filesystem,
+        '/home/user/link.txt': { type: 'symlink', permissions: 'rwxrwxrwx', linkTarget: '/home/user/docs/config.txt' },
+      },
+    })
+    const result = applyCommand(state, parseCommand('cat link.txt')!)
+    expect(result.error).toBeUndefined()
+    expect(result.output).toBe('puerto=8080')
+  })
+
+  it('follows a 2-hop symlink chain', () => {
+    const state = stateWith({
+      filesystem: {
+        ...stateWith().filesystem,
+        '/home/user/a': { type: 'symlink', permissions: 'rwxrwxrwx', linkTarget: '/home/user/b' },
+        '/home/user/b': { type: 'symlink', permissions: 'rwxrwxrwx', linkTarget: '/home/user/docs/config.txt' },
+      },
+    })
+    const result = applyCommand(state, parseCommand('cat a')!)
+    expect(result.output).toBe('puerto=8080')
+  })
+
+  it('errors with No such file or directory for a dangling symlink', () => {
+    const state = stateWith({
+      filesystem: {
+        ...stateWith().filesystem,
+        '/home/user/roto': { type: 'symlink', permissions: 'rwxrwxrwx', linkTarget: '/no/existe' },
+      },
+    })
+    const result = applyCommand(state, parseCommand('cat roto')!)
+    expect(result.error).toBe(true)
+    expect(result.output).toContain('No such file or directory')
+  })
+
+  it('errors on a symlink loop instead of hanging', () => {
+    const state = stateWith({
+      filesystem: {
+        ...stateWith().filesystem,
+        '/home/user/a': { type: 'symlink', permissions: 'rwxrwxrwx', linkTarget: '/home/user/b' },
+        '/home/user/b': { type: 'symlink', permissions: 'rwxrwxrwx', linkTarget: '/home/user/a' },
+      },
+    })
+    const result = applyCommand(state, parseCommand('cat a')!)
+    expect(result.error).toBe(true)
+  })
+
+  it('ls shows a symlink with -> target notation', () => {
+    const state = stateWith({
+      cwd: '/home/user',
+      filesystem: {
+        ...stateWith().filesystem,
+        '/home/user/atajo': { type: 'symlink', permissions: 'rwxrwxrwx', linkTarget: '/home/user/docs' },
+      },
+    })
+    const result = applyCommand(state, parseCommand('ls')!)
+    expect(result.output).toContain('atajo -> /home/user/docs')
+  })
+
+  it('cd on a symlink to a file errors with Not a directory', () => {
+    const state = stateWith({
+      filesystem: {
+        ...stateWith().filesystem,
+        '/home/user/link.txt': { type: 'symlink', permissions: 'rwxrwxrwx', linkTarget: '/home/user/docs/config.txt' },
+      },
+    })
+    const result = applyCommand(state, parseCommand('cd link.txt')!)
+    expect(result.error).toBe(true)
+    expect(result.output).toContain('Not a directory')
+  })
+
+  it('chmod refuses to operate on a symlink', () => {
+    const state = stateWith({
+      filesystem: {
+        ...stateWith().filesystem,
+        '/home/user/atajo': { type: 'symlink', permissions: 'rwxrwxrwx', linkTarget: '/home/user/docs' },
+      },
+    })
+    const result = applyCommand(state, parseCommand('chmod 644 atajo')!)
+    expect(result.error).toBe(true)
+  })
+})
+
+describe('ln', () => {
+  it('creates a symlink entry', () => {
+    const state = stateWith()
+    const result = applyCommand(state, parseCommand('ln -s docs/config.txt atajo.txt')!)
+    expect(result.error).toBeUndefined()
+    expect(result.state.filesystem['/home/user/atajo.txt']).toEqual({
+      type: 'symlink',
+      permissions: 'rwxrwxrwx',
+      linkTarget: '/home/user/docs/config.txt',
+    })
+  })
+
+  it('allows a dangling target', () => {
+    const state = stateWith()
+    const result = applyCommand(state, parseCommand('ln -s /no/existe fantasma')!)
+    expect(result.error).toBeUndefined()
+  })
+
+  it('errors when the link path already exists', () => {
+    const state = stateWith()
+    const result = applyCommand(state, parseCommand('ln -s docs/config.txt docs')!)
+    expect(result.error).toBe(true)
+    expect(result.output).toContain('File exists')
+  })
+
+  it('errors on missing operands (no -s)', () => {
+    const state = stateWith()
+    const result = applyCommand(state, parseCommand('ln docs/config.txt atajo.txt')!)
+    expect(result.error).toBe(true)
+  })
+
+  it('never mutates state', () => {
+    const state = stateWith()
+    applyCommand(state, parseCommand('ln -s docs/config.txt atajo.txt')!)
+    expect(state.filesystem['/home/user/atajo.txt']).toBeUndefined()
+  })
+})
+
+describe('echo', () => {
+  it('prints its text verbatim', () => {
+    const result = applyCommand(stateWith(), parseCommand('echo hola mundo')!)
+    expect(result.error).toBeUndefined()
+    expect(result.output).toBe('hola mundo')
+  })
+
+  it('prints an empty line with no arguments', () => {
+    const result = applyCommand(stateWith(), parseCommand('echo')!)
+    expect(result.output).toBe('')
+    expect(result.error).toBeUndefined()
+  })
+})
+
+describe('grep', () => {
+  it('filters lines of a file by substring', () => {
+    const state = stateWith({
+      filesystem: {
+        ...stateWith().filesystem,
+        '/home/user/log.txt': { type: 'file', permissions: 'rw-r--r--', content: 'ok\nerror: disk full\nok\nerror: timeout' },
+      },
+    })
+    const result = applyCommand(state, parseCommand('grep error log.txt')!)
+    expect(result.error).toBeUndefined()
+    expect(result.output).toBe('error: disk full\nerror: timeout')
+  })
+
+  it('filters stdin when no path is given', () => {
+    const result = applyCommand(stateWith(), { verb: 'grep', pattern: 'error' }, 'ok\nerror: x\nok')
+    expect(result.output).toBe('error: x')
+  })
+
+  it('errors when neither path nor stdin is available', () => {
+    const result = applyCommand(stateWith(), { verb: 'grep', pattern: 'error' })
+    expect(result.error).toBe(true)
+  })
+
+  it('errors when the pattern is missing', () => {
+    const result = applyCommand(stateWith(), { verb: 'grep' })
+    expect(result.error).toBe(true)
+  })
+
+  it('respects permission checks like cat', () => {
+    const result = applyCommand(stateWith(), parseCommand('grep clave secreto.txt')!)
+    expect(result.error).toBe(true)
+    expect(result.output).toContain('Permission denied')
+  })
+
+  it('errors when the target is a directory', () => {
+    const result = applyCommand(stateWith(), parseCommand('grep x docs')!)
+    expect(result.error).toBe(true)
+    expect(result.output).toContain('Is a directory')
+  })
+})
+
+describe('find', () => {
+  it('finds a file by exact name under a path', () => {
+    const state = stateWith()
+    const result = applyCommand(state, parseCommand('find /home -name config.txt')!)
+    expect(result.error).toBeUndefined()
+    expect(result.output).toBe('/home/user/docs/config.txt')
+  })
+
+  it('finds by glob pattern', () => {
+    const state = stateWith()
+    const result = applyCommand(state, parseCommand('find /home -name "*.txt"')!)
+    expect(result.output.split('\n').sort()).toEqual(
+      ['/home/user/docs/config.txt', '/home/user/secreto.txt'].sort(),
+    )
+  })
+
+  it('searches from cwd when no path is given', () => {
+    const state = stateWith({ cwd: '/home/user/docs' })
+    const result = applyCommand(state, parseCommand('find -name config.txt')!)
+    expect(result.output).toBe('/home/user/docs/config.txt')
+  })
+
+  it('returns empty output when nothing matches', () => {
+    const state = stateWith()
+    const result = applyCommand(state, parseCommand('find /home -name nope.txt')!)
+    expect(result.error).toBeUndefined()
+    expect(result.output).toBe('')
+  })
+
+  it('errors when the base path does not exist', () => {
+    const state = stateWith()
+    const result = applyCommand(state, parseCommand('find /nope -name x')!)
+    expect(result.error).toBe(true)
+  })
+})
+
+describe('env var expansion', () => {
+  it('expands $VAR in a cd path', () => {
+    const state = stateWith({ env: { HOME: '/home/user/docs' } })
+    const result = applyCommand(state, parseCommand('cd $HOME')!)
+    expect(result.state.cwd).toBe('/home/user/docs')
+  })
+
+  it('expands ${VAR} form', () => {
+    const state = stateWith({ env: { HOME: '/home/user/docs' } })
+    const result = applyCommand(state, parseCommand('cd ${HOME}')!)
+    expect(result.state.cwd).toBe('/home/user/docs')
+  })
+
+  it('expands an undefined variable to an empty string', () => {
+    const state = stateWith()
+    const result = applyCommand(state, parseCommand('echo $NOPE')!)
+    expect(result.output).toBe('')
+  })
+
+  it('expands a variable inside echo text', () => {
+    const state = stateWith({ env: { NAME: 'mundo' } })
+    const result = applyCommand(state, parseCommand('echo hola $NAME')!)
+    expect(result.output).toBe('hola mundo')
+  })
+
+  it('never mutates the original ParsedCommand object', () => {
+    const state = stateWith({ env: { HOME: '/home/user/docs' } })
+    const cmd = parseCommand('cd $HOME')!
+    applyCommand(state, cmd)
+    expect(cmd.path).toBe('$HOME')
+  })
+})
+
+describe('applyCommandLine', () => {
+  it('behaves like applyCommand for a single non-piped, non-redirected stage', () => {
+    const state = stateWith()
+    const result = applyCommandLine(state, { stages: [parseCommand('ls')!] })
+    expect(result.output).toBe(applyCommand(state, parseCommand('ls')!).output)
+  })
+
+  it('pipes the output of the first stage into the second as stdin', () => {
+    const state = stateWith({
+      filesystem: {
+        ...stateWith().filesystem,
+        '/home/user/log.txt': { type: 'file', permissions: 'rw-r--r--', content: 'ok\nerror: x' },
+      },
+    })
+    const result = applyCommandLine(state, {
+      stages: [parseCommand('cat log.txt')!, parseCommand('grep error')!],
+    })
+    expect(result.error).toBeUndefined()
+    expect(result.output).toBe('error: x')
+  })
+
+  it('stops the pipeline at the first error', () => {
+    const state = stateWith()
+    const result = applyCommandLine(state, {
+      stages: [parseCommand('cat nope.txt')!, parseCommand('grep x')!],
+    })
+    expect(result.error).toBe(true)
+  })
+
+  it('writes a redirect to a new file on success', () => {
+    const state = stateWith()
+    const result = applyCommandLine(state, {
+      stages: [parseCommand('echo hola')!],
+      redirect: { mode: 'overwrite', path: 'out.txt' },
+    })
+    expect(result.error).toBeUndefined()
+    expect(result.output).toBe('')
+    expect(result.state.filesystem['/home/user/out.txt'].content).toBe('hola')
+  })
+
+  it('appends with a newline separator when the file already has content', () => {
+    const state = stateWith({
+      filesystem: {
+        ...stateWith().filesystem,
+        '/home/user/out.txt': { type: 'file', permissions: 'rw-r--r--', content: 'linea1' },
+      },
+    })
+    const result = applyCommandLine(state, {
+      stages: [parseCommand('echo linea2')!],
+      redirect: { mode: 'append', path: 'out.txt' },
+    })
+    expect(result.state.filesystem['/home/user/out.txt'].content).toBe('linea1\nlinea2')
+  })
+
+  it('overwrite mode replaces existing content entirely', () => {
+    const state = stateWith({
+      filesystem: {
+        ...stateWith().filesystem,
+        '/home/user/out.txt': { type: 'file', permissions: 'rw-r--r--', content: 'viejo' },
+      },
+    })
+    const result = applyCommandLine(state, {
+      stages: [parseCommand('echo nuevo')!],
+      redirect: { mode: 'overwrite', path: 'out.txt' },
+    })
+    expect(result.state.filesystem['/home/user/out.txt'].content).toBe('nuevo')
+  })
+
+  it('errors when redirecting to an existing directory', () => {
+    const state = stateWith()
+    const result = applyCommandLine(state, {
+      stages: [parseCommand('echo x')!],
+      redirect: { mode: 'overwrite', path: 'docs' },
+    })
+    expect(result.error).toBe(true)
+  })
+
+  it('does not write the redirect when the pipeline errored', () => {
+    const state = stateWith()
+    const result = applyCommandLine(state, {
+      stages: [parseCommand('cat nope.txt')!],
+      redirect: { mode: 'overwrite', path: 'out.txt' },
+    })
+    expect(result.error).toBe(true)
+    expect(result.state.filesystem['/home/user/out.txt']).toBeUndefined()
   })
 })

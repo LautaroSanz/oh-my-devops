@@ -1,4 +1,12 @@
-import type { LinuxState, FileSystemEntry, ProcessEntry, ParsedCommand, CommandResult } from './filesystem'
+import type {
+  LinuxState,
+  FileSystemEntry,
+  ProcessEntry,
+  ParsedCommand,
+  CommandResult,
+  CommandLine,
+  RedirectSpec,
+} from './filesystem'
 
 export function createLinuxState(): LinuxState {
   return {
@@ -30,6 +38,45 @@ function resolvePath(cwd: string, target: string): string {
   return stack.length === 0 ? '/' : `/${stack.join('/')}`
 }
 
+const MAX_SYMLINK_DEPTH = 10
+
+function resolveEntry(state: LinuxState, path: string): { entry: FileSystemEntry; path: string } | undefined {
+  let current = path
+  for (let i = 0; i < MAX_SYMLINK_DEPTH; i++) {
+    const entry = state.filesystem[current]
+    if (!entry) return undefined
+    if (entry.type !== 'symlink') return { entry, path: current }
+    current = entry.linkTarget!
+  }
+  return undefined
+}
+
+const ENV_VAR_PATTERN = /\$\{([A-Za-z_][A-Za-z0-9_]*)\}|\$([A-Za-z_][A-Za-z0-9_]*)/g
+
+function expandEnvVars(value: string | undefined, env: Record<string, string>): string | undefined {
+  if (value === undefined) return undefined
+  return value.replace(ENV_VAR_PATTERN, (_match, braced: string | undefined, bare: string | undefined) => {
+    const name = braced ?? bare!
+    return env[name] ?? ''
+  })
+}
+
+function expandCommand(cmd: ParsedCommand, env: Record<string, string>): ParsedCommand {
+  return {
+    ...cmd,
+    path: expandEnvVars(cmd.path, env),
+    pattern: expandEnvVars(cmd.pattern, env),
+    text: expandEnvVars(cmd.text, env),
+    linkTarget: expandEnvVars(cmd.linkTarget, env),
+    varValue: expandEnvVars(cmd.varValue, env),
+  }
+}
+
+function globToRegExp(pattern: string): RegExp {
+  const escaped = pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')
+  return new RegExp(`^${escaped}$`)
+}
+
 const MODE_DIGIT_TO_RWX: Record<string, string> = {
   '0': '---', '1': '--x', '2': '-w-', '3': '-wx',
   '4': 'r--', '5': 'r-x', '6': 'rw-', '7': 'rwx',
@@ -48,6 +95,7 @@ function handleLs(state: LinuxState): CommandResult {
   const lines = children.map((path) => {
     const entry = state.filesystem[path]
     const name = path.slice(path.lastIndexOf('/') + 1)
+    if (entry.type === 'symlink') return `${entry.permissions}  ${name} -> ${entry.linkTarget}`
     const label = entry.type === 'dir' ? `${name}/` : name
     return `${entry.permissions}  ${label}`
   })
@@ -61,16 +109,16 @@ function handleCd(state: LinuxState, cmd: ParsedCommand): CommandResult {
   }
 
   const target = resolvePath(state.cwd, cmd.path)
-  const entry = state.filesystem[target]
+  const resolved = resolveEntry(state, target)
 
-  if (!entry) {
+  if (!resolved) {
     return { state, output: `cd: ${cmd.path}: No such file or directory`, error: true }
   }
-  if (entry.type !== 'dir') {
+  if (resolved.entry.type !== 'dir') {
     return { state, output: `cd: ${cmd.path}: Not a directory`, error: true }
   }
 
-  return { state: { ...state, cwd: target }, output: '' }
+  return { state: { ...state, cwd: resolved.path }, output: '' }
 }
 
 function handleCat(state: LinuxState, cmd: ParsedCommand): CommandResult {
@@ -79,19 +127,19 @@ function handleCat(state: LinuxState, cmd: ParsedCommand): CommandResult {
   }
 
   const target = resolvePath(state.cwd, cmd.path)
-  const entry = state.filesystem[target]
+  const resolved = resolveEntry(state, target)
 
-  if (!entry) {
+  if (!resolved) {
     return { state, output: `cat: ${cmd.path}: No such file or directory`, error: true }
   }
-  if (entry.type !== 'file') {
+  if (resolved.entry.type !== 'file') {
     return { state, output: `cat: ${cmd.path}: Is a directory`, error: true }
   }
-  if (entry.permissions[0] !== 'r') {
+  if (resolved.entry.permissions[0] !== 'r') {
     return { state, output: `cat: ${cmd.path}: Permission denied`, error: true }
   }
 
-  return { state, output: entry.content ?? '' }
+  return { state, output: resolved.entry.content ?? '' }
 }
 
 function handleChmod(state: LinuxState, cmd: ParsedCommand): CommandResult {
@@ -108,6 +156,9 @@ function handleChmod(state: LinuxState, cmd: ParsedCommand): CommandResult {
   const entry = state.filesystem[target]
   if (!entry) {
     return { state, output: `chmod: ${cmd.path}: No such file or directory`, error: true }
+  }
+  if (entry.type === 'symlink') {
+    return { state, output: `chmod: ${cmd.path}: cannot operate on a symbolic link`, error: true }
   }
 
   const updated: FileSystemEntry = { ...entry, permissions }
@@ -159,14 +210,135 @@ function handleExport(state: LinuxState, cmd: ParsedCommand): CommandResult {
   }
 }
 
-export function applyCommand(state: LinuxState, cmd: ParsedCommand): CommandResult {
-  switch (cmd.verb) {
-    case 'ls': return handleLs(state)
-    case 'cd': return handleCd(state, cmd)
-    case 'cat': return handleCat(state, cmd)
-    case 'chmod': return handleChmod(state, cmd)
-    case 'ps': return handlePs(state)
-    case 'kill': return handleKill(state, cmd)
-    case 'export': return handleExport(state, cmd)
+function handleGrep(state: LinuxState, cmd: ParsedCommand, stdin?: string): CommandResult {
+  if (!cmd.pattern) {
+    return { state, output: 'grep: missing pattern operand', error: true }
   }
+
+  if (cmd.path) {
+    const target = resolvePath(state.cwd, cmd.path)
+    const resolved = resolveEntry(state, target)
+    if (!resolved) {
+      return { state, output: `grep: ${cmd.path}: No such file or directory`, error: true }
+    }
+    if (resolved.entry.type !== 'file') {
+      return { state, output: `grep: ${cmd.path}: Is a directory`, error: true }
+    }
+    if (resolved.entry.permissions[0] !== 'r') {
+      return { state, output: `grep: ${cmd.path}: Permission denied`, error: true }
+    }
+    const lines = (resolved.entry.content ?? '').split('\n').filter((line) => line.includes(cmd.pattern!))
+    return { state, output: lines.join('\n') }
+  }
+
+  if (stdin === undefined) {
+    return { state, output: 'grep: no input', error: true }
+  }
+  const lines = stdin.split('\n').filter((line) => line.includes(cmd.pattern!))
+  return { state, output: lines.join('\n') }
+}
+
+function handleFind(state: LinuxState, cmd: ParsedCommand): CommandResult {
+  const basePath = cmd.path ? resolvePath(state.cwd, cmd.path) : state.cwd
+  if (!state.filesystem[basePath]) {
+    return { state, output: `find: '${cmd.path}': No such file or directory`, error: true }
+  }
+  if (!cmd.pattern) {
+    return { state, output: 'find: missing -name pattern', error: true }
+  }
+
+  const regex = globToRegExp(cmd.pattern)
+  const prefix = basePath === '/' ? '/' : `${basePath}/`
+  const matches = Object.keys(state.filesystem)
+    .filter((path) => path === basePath || path.startsWith(prefix))
+    .filter((path) => regex.test(path.slice(path.lastIndexOf('/') + 1)))
+    .sort()
+
+  return { state, output: matches.join('\n') }
+}
+
+function handleLn(state: LinuxState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.linkTarget || !cmd.path) {
+    return { state, output: 'ln: usage: ln -s TARGET LINK_NAME', error: true }
+  }
+
+  const linkPath = resolvePath(state.cwd, cmd.path)
+  if (state.filesystem[linkPath]) {
+    return { state, output: `ln: ${cmd.path}: File exists`, error: true }
+  }
+
+  const targetPath = resolvePath(state.cwd, cmd.linkTarget)
+  const entry: FileSystemEntry = { type: 'symlink', permissions: 'rwxrwxrwx', linkTarget: targetPath }
+
+  return {
+    state: { ...state, filesystem: { ...state.filesystem, [linkPath]: entry } },
+    output: '',
+  }
+}
+
+function handleEcho(cmd: ParsedCommand, state: LinuxState): CommandResult {
+  return { state, output: cmd.text ?? '' }
+}
+
+export function applyCommand(state: LinuxState, cmd: ParsedCommand, stdin?: string): CommandResult {
+  const expanded = expandCommand(cmd, state.env)
+
+  switch (expanded.verb) {
+    case 'ls': return handleLs(state)
+    case 'cd': return handleCd(state, expanded)
+    case 'cat': return handleCat(state, expanded)
+    case 'chmod': return handleChmod(state, expanded)
+    case 'ps': return handlePs(state)
+    case 'kill': return handleKill(state, expanded)
+    case 'export': return handleExport(state, expanded)
+    case 'grep': return handleGrep(state, expanded, stdin)
+    case 'find': return handleFind(state, expanded)
+    case 'ln': return handleLn(state, expanded)
+    case 'echo': return handleEcho(expanded, state)
+  }
+}
+
+function writeRedirect(state: LinuxState, redirect: RedirectSpec, content: string): CommandResult {
+  const target = resolvePath(state.cwd, redirect.path)
+  const existing = state.filesystem[target]
+
+  if (existing?.type === 'dir') {
+    return { state, output: `bash: ${redirect.path}: Is a directory`, error: true }
+  }
+  if (existing?.type === 'symlink') {
+    return { state, output: `bash: ${redirect.path}: redirection to a symlink is not supported`, error: true }
+  }
+
+  const newContent =
+    redirect.mode === 'append' && existing?.content ? `${existing.content}\n${content}` : content
+  const entry: FileSystemEntry = {
+    type: 'file',
+    permissions: existing?.permissions ?? 'rw-r--r--',
+    content: newContent,
+  }
+
+  return {
+    state: { ...state, filesystem: { ...state.filesystem, [target]: entry } },
+    output: '',
+  }
+}
+
+export function applyCommandLine(state: LinuxState, line: CommandLine): CommandResult {
+  let currentState = state
+  let output = ''
+
+  for (let i = 0; i < line.stages.length; i++) {
+    const result = applyCommand(currentState, line.stages[i], i === 0 ? undefined : output)
+    currentState = result.state
+    output = result.output
+    if (result.error) {
+      return { state: currentState, output, error: true }
+    }
+  }
+
+  if (line.redirect) {
+    return writeRedirect(currentState, line.redirect, output)
+  }
+
+  return { state: currentState, output }
 }
