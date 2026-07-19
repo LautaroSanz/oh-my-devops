@@ -143,6 +143,14 @@ describe('applyCommand', () => {
       expect(result.state.resources['instance.web']).toBeUndefined()
     })
 
+    it('reports a Terraform-style completion message', () => {
+      const state = stateWith(resource({ status: 'applied' }))
+      const result = applyCommand(state, parseCommand('iac destroy instance.web')!)
+      expect(result.output).toBe(
+        'instance.web: Destruction complete after 0s\n\nDestroy complete! Resources: 1 destroyed.',
+      )
+    })
+
     it('errors when the resource does not exist', () => {
       const state = stateWith(resource({ status: 'applied' }))
       const result = applyCommand(state, parseCommand('iac destroy instance.nope')!)

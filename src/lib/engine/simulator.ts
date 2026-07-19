@@ -111,7 +111,10 @@ function handleDestroy(state: IacState, cmd: ParsedCommand): CommandResult {
   }
 
   const { [cmd.name]: _removed, ...rest } = state.resources
-  return { state: { ...state, resources: rest }, output: `Destroyed ${cmd.name}.` }
+  return {
+    state: { ...state, resources: rest },
+    output: `${cmd.name}: Destruction complete after 0s\n\nDestroy complete! Resources: 1 destroyed.`,
+  }
 }
 
 function handleState(state: IacState, cmd: ParsedCommand): CommandResult {
