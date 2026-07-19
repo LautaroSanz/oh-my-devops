@@ -196,6 +196,21 @@ describe('applyCommand', () => {
     })
   })
 
+  describe('record', () => {
+    it('record computes a derived metric from two existing ones', () => {
+      const state = { ...createMonitoringState(), metrics: { errors: 5, requests: 100 } }
+      const result = applyCommand(state, { verb: 'record', name: 'error_ratio', metricA: 'errors', op: '/', metricB: 'requests' })
+      expect(result.error).toBeFalsy()
+      expect(result.state.metrics.error_ratio).toBe(0.05)
+    })
+
+    it('record errors when a referenced metric does not exist', () => {
+      const state = { ...createMonitoringState(), metrics: { errors: 5 } }
+      const result = applyCommand(state, { verb: 'record', name: 'error_ratio', metricA: 'errors', op: '/', metricB: 'requests' })
+      expect(result.error).toBe(true)
+    })
+  })
+
   describe('silence', () => {
     it('silence sets an alert to silenced for N cycles', () => {
       let state: MonitoringState = { ...createMonitoringState(), metrics: { m: 90 } }

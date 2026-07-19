@@ -203,6 +203,33 @@ function handleTick(state: MonitoringState): CommandResult {
   return { state: { ...state, tick, alerts }, output: `tick ${tick}` }
 }
 
+function handleRecord(state: MonitoringState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name || !cmd.metricA || !cmd.op || !cmd.metricB) {
+    return { state, output: '"mon record" requires a name, two metrics, and an operator (+, -, *, /).', error: true }
+  }
+  if (!hasOwn(state.metrics, cmd.metricA)) {
+    return { state, output: `Error: metric not found: ${cmd.metricA}`, error: true }
+  }
+  if (!hasOwn(state.metrics, cmd.metricB)) {
+    return { state, output: `Error: metric not found: ${cmd.metricB}`, error: true }
+  }
+
+  const a = state.metrics[cmd.metricA]
+  const b = state.metrics[cmd.metricB]
+  let value: number
+  switch (cmd.op) {
+    case '+': value = a + b; break
+    case '-': value = a - b; break
+    case '*': value = a * b; break
+    case '/': value = b === 0 ? NaN : a / b; break
+  }
+
+  return {
+    state: { ...state, metrics: { ...state.metrics, [cmd.name]: value } },
+    output: `${cmd.name} = ${value}`,
+  }
+}
+
 export function applyCommand(state: MonitoringState, cmd: ParsedCommand): CommandResult {
   switch (cmd.verb) {
     case 'metrics': return handleMetrics(state, cmd)
@@ -212,7 +239,7 @@ export function applyCommand(state: MonitoringState, cmd: ParsedCommand): Comman
     case 'ack': return handleAck(state, cmd)
     case 'metricsSet': return handleMetricsSet(state, cmd)
     case 'tick': return handleTick(state)
-    case 'record': return { state, output: 'not yet implemented', error: true }
+    case 'record': return handleRecord(state, cmd)
     case 'sloCreate': return { state, output: 'not yet implemented', error: true }
     case 'sloRead': return { state, output: 'not yet implemented', error: true }
     case 'silence': return handleSilence(state, cmd)
