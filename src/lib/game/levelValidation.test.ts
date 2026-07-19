@@ -73,7 +73,7 @@ describe('validateLevel', () => {
 
   it('throws when a commandRan check has an unknown verb', () => {
     const raw = validRawLevel({
-      objectives: [{ description: 'x', check: { type: 'commandRan', verb: 'traceroute' } }],
+      objectives: [{ description: 'x', check: { type: 'commandRan', verb: 'frobnicate' } }],
     })
     expect(() => validateLevel(raw)).toThrow(/check\.verb/)
   })
@@ -93,5 +93,79 @@ describe('validateLevel', () => {
   it('throws when the root value is not an object', () => {
     expect(() => validateLevel(null)).toThrow()
     expect(() => validateLevel('nope')).toThrow()
+  })
+
+  it('accepts a host with subnet and cname', () => {
+    const level = validateLevel({
+      id: 'x', title: 't', description: 'd',
+      initialState: {
+        hosts: { web: { name: 'web', ip: '10.0.0.5', port: 80, protocol: 'HTTP', subnet: 'dmz', cname: 'alias-for-web' } },
+        firewall: {},
+      },
+      objectives: [{ description: 'd', check: { type: 'commandRan', verb: 'dig', host: 'web' } }],
+      hints: [],
+    })
+    expect(level.initialState.hosts.web.subnet).toBe('dmz')
+    expect(level.initialState.hosts.web.cname).toBe('alias-for-web')
+  })
+
+  it('defaults subnets/routes/scopedFirewall to empty when absent', () => {
+    const level = validateLevel({
+      id: 'x', title: 't', description: 'd',
+      initialState: { hosts: {}, firewall: {} },
+      objectives: [{ description: 'd', check: { type: 'commandRan', verb: 'dig' } }],
+      hints: [],
+    })
+    expect(level.initialState.subnets).toEqual({})
+    expect(level.initialState.routes).toEqual([])
+    expect(level.initialState.scopedFirewall).toEqual([])
+  })
+
+  it('accepts explicit subnets/routes/scopedFirewall', () => {
+    const level = validateLevel({
+      id: 'x', title: 't', description: 'd',
+      initialState: {
+        hosts: {},
+        firewall: {},
+        subnets: { dmz: { name: 'dmz' } },
+        routes: [{ from: 'operator', to: 'dmz' }],
+        scopedFirewall: [{ port: 80, fromSubnet: 'operator', protocol: 'HTTP', action: 'allow' }],
+      },
+      objectives: [{ description: 'd', check: { type: 'commandRan', verb: 'dig' } }],
+      hints: [],
+    })
+    expect(level.initialState.subnets.dmz).toEqual({ name: 'dmz' })
+    expect(level.initialState.routes).toEqual([{ from: 'operator', to: 'dmz' }])
+    expect(level.initialState.scopedFirewall).toEqual([{ port: 80, fromSubnet: 'operator', protocol: 'HTTP', action: 'allow' }])
+  })
+
+  it('accepts commandRan with routeAdd verb and from/to fields', () => {
+    const level = validateLevel({
+      id: 'x', title: 't', description: 'd',
+      initialState: { hosts: {}, firewall: {} },
+      objectives: [{ description: 'd', check: { type: 'commandRan', verb: 'routeAdd', from: 'operator', to: 'dmz' } }],
+      hints: [],
+    })
+    expect(level.objectives[0].check).toEqual({ type: 'commandRan', verb: 'routeAdd', from: 'operator', to: 'dmz' })
+  })
+
+  it('accepts a scopedFirewallRule objective check', () => {
+    const level = validateLevel({
+      id: 'x', title: 't', description: 'd',
+      initialState: { hosts: {}, firewall: {} },
+      objectives: [{ description: 'd', check: { type: 'scopedFirewallRule', port: 80, fromSubnet: 'operator', action: 'allow' } }],
+      hints: [],
+    })
+    expect(level.objectives[0].check).toEqual({ type: 'scopedFirewallRule', port: 80, fromSubnet: 'operator', action: 'allow' })
+  })
+
+  it('accepts a hostReachable objective check', () => {
+    const level = validateLevel({
+      id: 'x', title: 't', description: 'd',
+      initialState: { hosts: {}, firewall: {} },
+      objectives: [{ description: 'd', check: { type: 'hostReachable', host: 'db', reachable: false } }],
+      hints: [],
+    })
+    expect(level.objectives[0].check).toEqual({ type: 'hostReachable', host: 'db', reachable: false })
   })
 })

@@ -21,6 +21,9 @@ function testLevel(overrides: Partial<Level> = {}): Level {
     initialState: {
       hosts: { web: { name: 'web', ip: '10.0.0.5', port: 80, protocol: 'HTTP' } },
       firewall: { '80': 'allow' },
+      subnets: {},
+      routes: [],
+      scopedFirewall: [],
     },
     objectives: [{ description: 'succeed', check: { type: 'commandRan', verb: 'ping', host: 'web' } }],
     hints: [],
@@ -49,6 +52,9 @@ describe('startLevel', () => {
       initialState: {
         hosts: { db: { name: 'db', ip: '10.0.0.10', port: 5432, protocol: 'TCP' } },
         firewall: { '5432': 'deny' },
+        subnets: {},
+        routes: [],
+        scopedFirewall: [],
       },
     }
     startLevel(otherLevel)

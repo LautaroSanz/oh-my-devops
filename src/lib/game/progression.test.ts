@@ -7,7 +7,7 @@ function level(id: string): Level {
     id,
     title: id,
     description: '',
-    initialState: { hosts: {}, firewall: {} },
+    initialState: { hosts: {}, firewall: {}, subnets: {}, routes: [], scopedFirewall: [] },
     objectives: [],
     hints: [],
   }

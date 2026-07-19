@@ -13,6 +13,10 @@ export function parseCommand(input: string): ParsedCommand | null {
 
   const verb = tokens[1]
 
+  if (verb === 'traceroute') {
+    return { verb: 'traceroute', host: tokens[2] }
+  }
+
   if (HOST_VERBS.has(verb)) {
     return { verb: verb as NetVerb, host: tokens[2] }
   }
@@ -26,6 +30,15 @@ export function parseCommand(input: string): ParsedCommand | null {
     const parsed = tokens[3] !== undefined ? Number(tokens[3]) : NaN
     const port = Number.isInteger(parsed) ? parsed : undefined
     return { verb: sub === 'allow' ? 'fwAllow' : 'fwDeny', port }
+  }
+
+  if (verb === 'route') {
+    const sub = tokens[2]
+    if (sub !== 'add') return null
+    const from = tokens[3]
+    const to = tokens[4]
+    if (from === undefined || to === undefined) return null
+    return { verb: 'routeAdd', from, to }
   }
 
   return null

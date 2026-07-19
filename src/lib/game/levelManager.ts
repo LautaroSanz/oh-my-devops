@@ -22,6 +22,11 @@ export function checkObjective(
           (check.host === undefined || cmd.host === check.host) &&
           (check.port === undefined || cmd.port === check.port),
       )
+    case 'scopedFirewallRule':
+    case 'hostReachable':
+      // Real evaluation lands in a later task; unreachable from any currently
+      // shipped level, so fail closed rather than silently passing.
+      return false
   }
 }
 

@@ -11,7 +11,7 @@ function stateWith(
   hosts: Record<string, HostState> = {},
   firewall: Record<string, 'allow' | 'deny'> = {},
 ): NetState {
-  return { hosts, firewall }
+  return { hosts, firewall, subnets: {}, routes: [], scopedFirewall: [] }
 }
 
 describe('applyCommand', () => {
@@ -138,7 +138,7 @@ describe('applyCommand', () => {
     })
   })
 
-  it('createNetState returns empty hosts and firewall maps', () => {
-    expect(createNetState()).toEqual({ hosts: {}, firewall: {} })
+  it('createNetState returns empty hosts, firewall, subnets, routes, and scoped firewall collections', () => {
+    expect(createNetState()).toEqual({ hosts: {}, firewall: {}, subnets: {}, routes: [], scopedFirewall: [] })
   })
 })

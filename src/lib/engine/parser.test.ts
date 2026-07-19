@@ -13,7 +13,7 @@ describe('parseCommand', () => {
   })
 
   it('rejects unknown net verbs', () => {
-    expect(parseCommand('net traceroute web')).toBeNull()
+    expect(parseCommand('net frobnicate web')).toBeNull()
     expect(parseCommand('net whoami')).toBeNull()
   })
 
@@ -56,5 +56,17 @@ describe('parseCommand', () => {
 
   it('handles quoted host names', () => {
     expect(parseCommand('net ping "web prod"')).toEqual({ verb: 'ping', host: 'web prod' })
+  })
+
+  it('parses route add', () => {
+    expect(parseCommand('net route add operator dmz')).toEqual({ verb: 'routeAdd', from: 'operator', to: 'dmz' })
+  })
+
+  it('parses traceroute', () => {
+    expect(parseCommand('net traceroute web')).toEqual({ verb: 'traceroute', host: 'web' })
+  })
+
+  it('route add without both subnets is null', () => {
+    expect(parseCommand('net route add operator')).toBeNull()
   })
 })

@@ -7,7 +7,7 @@ function levelWith(maxCommands?: number): Level {
     id: 'test-level',
     title: 'Test',
     description: '',
-    initialState: { hosts: {}, firewall: {} },
+    initialState: { hosts: {}, firewall: {}, subnets: {}, routes: [], scopedFirewall: [] },
     objectives: [],
     hints: [],
     maxCommands,

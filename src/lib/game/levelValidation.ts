@@ -1,9 +1,31 @@
 import type { Level, Objective, ObjectiveCheck } from './objectives'
-import type { NetState, HostState, FirewallAction, NetVerb } from '../engine/network'
+import type {
+  NetState,
+  HostState,
+  FirewallAction,
+  NetVerb,
+  SubnetState,
+  Route,
+  ScopedFirewallRule,
+} from '../engine/network'
 
 const VALID_FIREWALL_ACTIONS: ReadonlySet<string> = new Set(['allow', 'deny'])
-const VALID_NET_VERBS: ReadonlySet<string> = new Set(['dig', 'ping', 'fwAllow', 'fwDeny', 'fwList'])
-const VALID_CHECK_TYPES: ReadonlySet<string> = new Set(['firewallRule', 'firewallExact', 'commandRan'])
+const VALID_NET_VERBS: ReadonlySet<string> = new Set([
+  'dig',
+  'ping',
+  'fwAllow',
+  'fwDeny',
+  'fwList',
+  'routeAdd',
+  'traceroute',
+])
+const VALID_CHECK_TYPES: ReadonlySet<string> = new Set([
+  'firewallRule',
+  'firewallExact',
+  'commandRan',
+  'scopedFirewallRule',
+  'hostReachable',
+])
 
 export class LevelValidationError extends Error {
   constructor(levelId: string, field: string, reason: string) {
@@ -30,7 +52,64 @@ function validateHostState(levelId: string, name: string, value: unknown): HostS
   if (typeof value.ip !== 'string') fail(levelId, `initialState.hosts.${name}.ip`, 'must be a string')
   if (typeof value.port !== 'number') fail(levelId, `initialState.hosts.${name}.port`, 'must be a number')
   if (typeof value.protocol !== 'string') fail(levelId, `initialState.hosts.${name}.protocol`, 'must be a string')
-  return { name: value.name, ip: value.ip, port: value.port, protocol: value.protocol }
+
+  const host: HostState = { name: value.name, ip: value.ip, port: value.port, protocol: value.protocol }
+
+  if (value.subnet !== undefined) {
+    if (typeof value.subnet !== 'string') fail(levelId, `initialState.hosts.${name}.subnet`, 'must be a string when present')
+    host.subnet = value.subnet
+  }
+  if (value.cname !== undefined) {
+    if (typeof value.cname !== 'string') fail(levelId, `initialState.hosts.${name}.cname`, 'must be a string when present')
+    host.cname = value.cname
+  }
+
+  return host
+}
+
+function validateSubnets(levelId: string, field: string, value: unknown): Record<string, SubnetState> {
+  if (value === undefined) return {}
+  if (!isRecord(value)) fail(levelId, field, 'must be an object when present')
+  const subnets: Record<string, SubnetState> = {}
+  for (const [name, entry] of Object.entries(value)) {
+    if (!isRecord(entry) || typeof entry.name !== 'string') {
+      fail(levelId, `${field}.${name}`, 'must be an object with a string "name"')
+    }
+    subnets[name] = { name: entry.name }
+  }
+  return subnets
+}
+
+function validateRoutes(levelId: string, field: string, value: unknown): Route[] {
+  if (value === undefined) return []
+  if (!Array.isArray(value)) fail(levelId, field, 'must be an array when present')
+  return value.map((entry, i) => {
+    if (!isRecord(entry) || typeof entry.from !== 'string' || typeof entry.to !== 'string') {
+      fail(levelId, `${field}[${i}]`, 'must be an object with string "from" and "to"')
+    }
+    return { from: entry.from, to: entry.to }
+  })
+}
+
+function validateScopedFirewall(levelId: string, field: string, value: unknown): ScopedFirewallRule[] {
+  if (value === undefined) return []
+  if (!Array.isArray(value)) fail(levelId, field, 'must be an array when present')
+  return value.map((entry, i) => {
+    const entryField = `${field}[${i}]`
+    if (!isRecord(entry)) fail(levelId, entryField, 'must be an object')
+    if (typeof entry.port !== 'number') fail(levelId, `${entryField}.port`, 'must be a number')
+    if (!isFirewallAction(entry.action)) fail(levelId, `${entryField}.action`, 'must be "allow" or "deny"')
+    const rule: ScopedFirewallRule = { port: entry.port, action: entry.action }
+    if (entry.fromSubnet !== undefined) {
+      if (typeof entry.fromSubnet !== 'string') fail(levelId, `${entryField}.fromSubnet`, 'must be a string when present')
+      rule.fromSubnet = entry.fromSubnet
+    }
+    if (entry.protocol !== undefined) {
+      if (typeof entry.protocol !== 'string') fail(levelId, `${entryField}.protocol`, 'must be a string when present')
+      rule.protocol = entry.protocol
+    }
+    return rule
+  })
 }
 
 function validateFirewall(
@@ -60,7 +139,11 @@ function validateInitialState(levelId: string, value: unknown): NetState {
   }
 
   const firewall = validateFirewall(levelId, 'initialState.firewall', value.firewall)
-  return { hosts, firewall }
+  const subnets = validateSubnets(levelId, 'initialState.subnets', value.subnets)
+  const routes = validateRoutes(levelId, 'initialState.routes', value.routes)
+  const scopedFirewall = validateScopedFirewall(levelId, 'initialState.scopedFirewall', value.scopedFirewall)
+
+  return { hosts, firewall, subnets, routes, scopedFirewall }
 }
 
 function validateObjectiveCheck(levelId: string, index: number, value: unknown): ObjectiveCheck {
@@ -83,6 +166,27 @@ function validateObjectiveCheck(levelId: string, index: number, value: unknown):
     return { type: 'firewallExact', rules }
   }
 
+  if (type === 'scopedFirewallRule') {
+    if (typeof value.port !== 'number') fail(levelId, `${field}.port`, 'must be a number')
+    if (!isFirewallAction(value.action)) fail(levelId, `${field}.action`, 'must be "allow" or "deny"')
+    const check: ObjectiveCheck = { type: 'scopedFirewallRule', port: value.port, action: value.action }
+    if (value.fromSubnet !== undefined) {
+      if (typeof value.fromSubnet !== 'string') fail(levelId, `${field}.fromSubnet`, 'must be a string when present')
+      check.fromSubnet = value.fromSubnet
+    }
+    if (value.protocol !== undefined) {
+      if (typeof value.protocol !== 'string') fail(levelId, `${field}.protocol`, 'must be a string when present')
+      check.protocol = value.protocol
+    }
+    return check
+  }
+
+  if (type === 'hostReachable') {
+    if (typeof value.host !== 'string' || value.host.length === 0) fail(levelId, `${field}.host`, 'must be a non-empty string')
+    if (typeof value.reachable !== 'boolean') fail(levelId, `${field}.reachable`, 'must be a boolean')
+    return { type: 'hostReachable', host: value.host, reachable: value.reachable }
+  }
+
   // type === 'commandRan'
   if (typeof value.verb !== 'string' || !VALID_NET_VERBS.has(value.verb)) {
     fail(levelId, `${field}.verb`, `must be one of ${[...VALID_NET_VERBS].join('/')}, got "${String(value.verb)}"`)
@@ -93,11 +197,19 @@ function validateObjectiveCheck(levelId: string, index: number, value: unknown):
   if (value.port !== undefined && typeof value.port !== 'number') {
     fail(levelId, `${field}.port`, 'must be a number when present')
   }
+  if (value.from !== undefined && typeof value.from !== 'string') {
+    fail(levelId, `${field}.from`, 'must be a string when present')
+  }
+  if (value.to !== undefined && typeof value.to !== 'string') {
+    fail(levelId, `${field}.to`, 'must be a string when present')
+  }
   return {
     type: 'commandRan',
     verb: value.verb as NetVerb,
     host: value.host as string | undefined,
     port: value.port as number | undefined,
+    from: value.from as string | undefined,
+    to: value.to as string | undefined,
   }
 }
 

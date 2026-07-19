@@ -1,7 +1,7 @@
 import type { NetState, HostState, ParsedCommand, CommandResult, FirewallAction } from './network'
 
 export function createNetState(): NetState {
-  return { hosts: {}, firewall: {} }
+  return { hosts: {}, firewall: {}, subnets: {}, routes: [], scopedFirewall: [] }
 }
 
 function resolveHost(state: NetState, name: string | undefined): HostState | undefined {
@@ -87,5 +87,7 @@ export function applyCommand(state: NetState, cmd: ParsedCommand): CommandResult
     case 'fwAllow': return handleFwAllow(state, cmd)
     case 'fwDeny': return handleFwDeny(state, cmd)
     case 'fwList': return handleFwList(state)
+    case 'routeAdd': return { state, output: 'not yet implemented', error: true }
+    case 'traceroute': return { state, output: 'not yet implemented', error: true }
   }
 }
