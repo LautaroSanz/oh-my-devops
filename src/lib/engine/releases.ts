@@ -7,6 +7,10 @@ export interface Revision {
   values: Record<string, string>
   status: RevisionStatus
   hooksRun?: string[]
+  /** The value of `HelmState.time` when this revision became the deployed one. Optional
+   * because hand-authored level JSON revisions predate this field; treated as `0` wherever
+   * elapsed time is computed (see `./time`'s `currentTime`). */
+  deployedAt?: number
 }
 
 export interface ReleaseState {

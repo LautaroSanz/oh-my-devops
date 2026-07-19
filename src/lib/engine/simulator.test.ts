@@ -27,7 +27,13 @@ describe('applyCommand', () => {
       const created = result.state.releases['web']
       expect(result.error).toBeUndefined()
       expect(created.status).toBe('deployed')
-      expect(created.revisions).toEqual([{ number: 1, chart: 'nginx-1.0.0', values: { version: '1.0.0' }, status: 'deployed' }])
+      expect(created.revisions).toEqual([{ number: 1, chart: 'nginx-1.0.0', values: { version: '1.0.0' }, status: 'deployed', deployedAt: 60 }])
+    })
+
+    it('stamps the new revision with deployedAt at the post-tick time', () => {
+      const state = stateWith({})
+      const result = applyCommand(state, parseCommand('helm install web nginx')!)
+      expect(result.state.releases['web'].revisions[0].deployedAt).toBe(60)
     })
 
     it('resolves to the latest available chart version', () => {
@@ -70,7 +76,13 @@ describe('applyCommand', () => {
       const updated = result.state.releases['web']
       expect(updated.revisions).toHaveLength(2)
       expect(updated.revisions[0].status).toBe('superseded')
-      expect(updated.revisions[1]).toEqual({ number: 2, chart: 'nginx-1.2.0', values: { version: '1.2.0' }, status: 'deployed' })
+      expect(updated.revisions[1]).toEqual({ number: 2, chart: 'nginx-1.2.0', values: { version: '1.2.0' }, status: 'deployed', deployedAt: 60 })
+    })
+
+    it('stamps the new revision with deployedAt at the post-tick time', () => {
+      const state = stateWith({ web: release() }, { nginx: ['1.0.0', '1.2.0'] })
+      const result = applyCommand(state, parseCommand('helm upgrade web nginx')!)
+      expect(result.state.releases['web'].revisions[1].deployedAt).toBe(60)
     })
 
     it('errors when the release is not installed', () => {
@@ -106,7 +118,20 @@ describe('applyCommand', () => {
       const updated = result.state.releases['web']
       expect(updated.revisions).toHaveLength(3)
       expect(updated.revisions[1].status).toBe('superseded')
-      expect(updated.revisions[2]).toEqual({ number: 3, chart: 'nginx-1.0.0', values: { version: '1.0.0' }, status: 'deployed' })
+      expect(updated.revisions[2]).toEqual({ number: 3, chart: 'nginx-1.0.0', values: { version: '1.0.0' }, status: 'deployed', deployedAt: 60 })
+    })
+
+    it('stamps the new revision with deployedAt at the post-tick time', () => {
+      const state = stateWith({
+        web: release({
+          revisions: [
+            { number: 1, chart: 'nginx-1.0.0', values: { version: '1.0.0' }, status: 'superseded' },
+            { number: 2, chart: 'nginx-1.2.0', values: { version: '1.2.0' }, status: 'deployed' },
+          ],
+        }),
+      })
+      const result = applyCommand(state, parseCommand('helm rollback web 1')!)
+      expect(result.state.releases['web'].revisions[2].deployedAt).toBe(60)
     })
 
     it('errors when the release is not installed', () => {

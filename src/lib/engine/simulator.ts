@@ -1,5 +1,5 @@
 import type { HelmState, ReleaseState, Revision, ParsedCommand, CommandResult } from './releases'
-import { tickIfMutating } from './time'
+import { currentTime, tickIfMutating } from './time'
 
 export function createHelmState(): HelmState {
   return { releases: {}, availableCharts: {}, time: 0 }
@@ -121,6 +121,7 @@ function handleInstall(state: HelmState, cmd: ParsedCommand): CommandResult {
         chart: resolved.ref,
         values: { version: resolved.version, ...(cmd.values ?? {}) },
         status: 'deployed',
+        deployedAt: currentTime(state),
         ...(hook ? { hooksRun: ['pre-install'] } : {}),
       },
     ],
@@ -171,6 +172,7 @@ function handleUpgrade(state: HelmState, cmd: ParsedCommand): CommandResult {
       chart: resolved.ref,
       values: { version: resolved.version, ...(cmd.values ?? {}) },
       status: 'deployed',
+      deployedAt: currentTime(state),
       ...(hook ? { hooksRun: ['post-upgrade'] } : {}),
     },
   ]
@@ -207,7 +209,7 @@ function handleRollback(state: HelmState, cmd: ParsedCommand): CommandResult {
   const nextNumber = currentRevision(existing).number + 1
   const revisions: Revision[] = [
     ...supersedeCurrent(existing.revisions),
-    { number: nextNumber, chart: target.chart, values: target.values, status: 'deployed' },
+    { number: nextNumber, chart: target.chart, values: target.values, status: 'deployed', deployedAt: currentTime(state) },
   ]
 
   const release: ReleaseState = { ...existing, revisions }

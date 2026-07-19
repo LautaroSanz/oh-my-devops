@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { currentTime, tickIfMutating, TICK_SECONDS } from './time'
+import { currentTime, tickIfMutating, formatElapsed, TICK_SECONDS } from './time'
 import type { HelmState } from './releases'
 
 function emptyState(overrides: Partial<HelmState> = {}): HelmState {
@@ -51,5 +51,29 @@ describe('tickIfMutating', () => {
     const state = emptyState({ time: 0 })
     const result = tickIfMutating(state, 'list')
     expect(result).toBe(state)
+  })
+})
+
+describe('formatElapsed', () => {
+  it('renders 0 as "0s"', () => {
+    expect(formatElapsed(0)).toBe('0s')
+  })
+
+  it('renders negative or missing elapsed time as "0s" (never a negative display)', () => {
+    expect(formatElapsed(-30)).toBe('0s')
+  })
+
+  it('renders sub-minute values in seconds', () => {
+    expect(formatElapsed(45)).toBe('45s')
+  })
+
+  it('renders whole minutes without a seconds remainder', () => {
+    expect(formatElapsed(60)).toBe('1m')
+    expect(formatElapsed(180)).toBe('3m')
+  })
+
+  it('renders whole hours once past 60 minutes', () => {
+    expect(formatElapsed(3600)).toBe('1h')
+    expect(formatElapsed(7200)).toBe('2h')
   })
 })
