@@ -217,14 +217,31 @@ function handleReset(state: GitState, cmd: ParsedCommand): CommandResult {
 
   const mode = cmd.mode ?? 'mixed'
   const files = { ...state.files }
+  const unstagedPaths: string[] = []
   for (const [path, status] of Object.entries(files)) {
-    if (mode === 'mixed' && status === 'staged') files[path] = 'modified'
+    if (mode === 'mixed' && status === 'staged') {
+      files[path] = 'modified'
+      unstagedPaths.push(path)
+    }
     if (mode === 'hard' && (status === 'staged' || status === 'modified')) files[path] = 'committed'
   }
 
+  // Real git's three reset modes have three genuinely different output conventions (verified
+  // empirically against a real git binary), not one generic message differing only by a mode word:
+  // --soft is silent; --mixed reports which files left the index, only when at least one did;
+  // --hard reports where HEAD landed, naming the target commit's message.
+  const output =
+    mode === 'soft'
+      ? ''
+      : mode === 'hard'
+        ? `HEAD is now at ${cmd.commitId} ${state.commits[cmd.commitId].message}`
+        : unstagedPaths.length > 0
+          ? `Unstaged changes after reset:\n${unstagedPaths.map((p) => `M\t${p}`).join('\n')}`
+          : ''
+
   return {
     state: { ...state, files, branches: { ...state.branches, [state.currentBranch]: cmd.commitId } },
-    output: `HEAD is now at ${cmd.commitId} (${mode} reset).`,
+    output,
   }
 }
 

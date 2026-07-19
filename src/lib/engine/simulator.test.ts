@@ -339,21 +339,30 @@ describe('applyCommand', () => {
       expect(result.error).toBe(true)
     })
 
-    it('--soft moves the branch pointer and leaves a staged file staged', () => {
+    it('--soft moves the branch pointer, leaves a staged file staged, and produces no output (matches real git)', () => {
       const state = twoCommitState({ files: { 'a.txt': 'staged' } })
       const result = applyCommand(state, parseCommand('git reset --soft c1')!)
       expect(result.error).toBeUndefined()
       expect(result.state.branches['main']).toBe('c1')
       expect(result.state.files['a.txt']).toBe('staged')
+      expect(result.output).toBe('')
     })
 
-    it('--mixed unstages a staged file, leaving committed files untouched', () => {
+    it('--mixed unstages a staged file, leaving committed files untouched, and reports it real-git style', () => {
       const state = twoCommitState({ files: { 'a.txt': 'staged', 'b.txt': 'committed' } })
       const result = applyCommand(state, parseCommand('git reset --mixed c1')!)
       expect(result.error).toBeUndefined()
       expect(result.state.branches['main']).toBe('c1')
       expect(result.state.files['a.txt']).toBe('modified')
       expect(result.state.files['b.txt']).toBe('committed')
+      expect(result.output).toBe('Unstaged changes after reset:\nM\ta.txt')
+    })
+
+    it('--mixed produces no output when there is nothing to unstage (matches real git)', () => {
+      const state = twoCommitState({ files: { 'b.txt': 'committed' } })
+      const result = applyCommand(state, parseCommand('git reset --mixed c1')!)
+      expect(result.error).toBeUndefined()
+      expect(result.output).toBe('')
     })
 
     it('bare reset (default mixed) unstages a staged file', () => {
@@ -361,15 +370,17 @@ describe('applyCommand', () => {
       const result = applyCommand(state, parseCommand('git reset c1')!)
       expect(result.error).toBeUndefined()
       expect(result.state.files['a.txt']).toBe('modified')
+      expect(result.output).toBe('Unstaged changes after reset:\nM\ta.txt')
     })
 
-    it('--hard moves the pointer and discards staged and modified changes', () => {
+    it('--hard moves the pointer, discards staged and modified changes, and reports the target commit real-git style', () => {
       const state = twoCommitState({ files: { 'a.txt': 'staged', 'b.txt': 'modified' } })
       const result = applyCommand(state, parseCommand('git reset --hard c1')!)
       expect(result.error).toBeUndefined()
       expect(result.state.branches['main']).toBe('c1')
       expect(result.state.files['a.txt']).toBe('committed')
       expect(result.state.files['b.txt']).toBe('committed')
+      expect(result.output).toBe('HEAD is now at c1 first')
     })
 
     it('never mutates state', () => {
