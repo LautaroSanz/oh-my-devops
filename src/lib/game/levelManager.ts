@@ -1,5 +1,5 @@
 import type { PipelineState, ParsedCommand } from '../engine/resources'
-import type { Level, ObjectiveCheck } from './objectives'
+import type { Level, LevelProgress, ObjectiveCheck } from './objectives'
 import { assertValidLevel } from './levelValidation'
 
 export function checkObjective(
@@ -42,4 +42,21 @@ export function loadLevel(id: string): Level | undefined {
 
 export function getAllLevels(): Level[] {
   return Object.values(LEVEL_REGISTRY)
+}
+
+export function areAllBasicsComplete(
+  levels: Level[],
+  progress: Record<string, LevelProgress>,
+): boolean {
+  const basics = levels.filter((l) => l.category === 'basics')
+  return basics.length > 0 && basics.every((l) => progress[l.id]?.completed === true)
+}
+
+export function isLevelUnlocked(
+  level: Level,
+  levels: Level[],
+  progress: Record<string, LevelProgress>,
+): boolean {
+  if (level.category !== 'challenges') return true
+  return areAllBasicsComplete(levels, progress)
 }

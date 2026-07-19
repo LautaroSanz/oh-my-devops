@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest'
-import { checkObjective, checkAllObjectives, registerLevel, loadLevel, getAllLevels } from './levelManager'
+import {
+  checkObjective,
+  checkAllObjectives,
+  registerLevel,
+  loadLevel,
+  getAllLevels,
+  areAllBasicsComplete,
+  isLevelUnlocked,
+} from './levelManager'
 import type { PipelineState, ParsedCommand, Stage } from '../engine/resources'
 import type { Level } from './objectives'
 
@@ -156,5 +164,66 @@ describe('registerLevel validation', () => {
     const malformed: unknown = { id: 'never-registered' }
     expect(() => registerLevel(malformed)).toThrow()
     expect(loadLevel('never-registered')).toBeUndefined()
+  })
+})
+
+describe('level unlocking', () => {
+  function basicsLevel(id: string): Level {
+    return {
+      id,
+      title: id,
+      description: '',
+      category: 'basics',
+      initialState: { stages: [] },
+      objectives: [],
+      hints: [],
+    }
+  }
+
+  function challengeLevel(id: string): Level {
+    return {
+      id,
+      title: id,
+      description: '',
+      category: 'challenges',
+      initialState: { stages: [] },
+      objectives: [],
+      hints: [],
+    }
+  }
+
+  it('basics levels are always unlocked, regardless of progress', () => {
+    const levels = [basicsLevel('b1')]
+    expect(isLevelUnlocked(levels[0], levels, {})).toBe(true)
+  })
+
+  it('challenges are locked when no basics are completed', () => {
+    const levels = [basicsLevel('b1'), challengeLevel('c1')]
+    expect(isLevelUnlocked(levels[1], levels, {})).toBe(false)
+  })
+
+  it('challenges are locked when only some basics are completed', () => {
+    const levels = [basicsLevel('b1'), basicsLevel('b2'), challengeLevel('c1')]
+    const progress = { b1: { completed: true, stars: 1, hintsUsed: 0 } }
+    expect(isLevelUnlocked(levels[2], levels, progress)).toBe(false)
+  })
+
+  it('challenges unlock once every basics level is completed', () => {
+    const levels = [basicsLevel('b1'), basicsLevel('b2'), challengeLevel('c1')]
+    const progress = {
+      b1: { completed: true, stars: 1, hintsUsed: 0 },
+      b2: { completed: true, stars: 2, hintsUsed: 1 },
+    }
+    expect(isLevelUnlocked(levels[2], levels, progress)).toBe(true)
+  })
+
+  it('areAllBasicsComplete is false when there are no basics levels at all', () => {
+    expect(areAllBasicsComplete([], {})).toBe(false)
+  })
+
+  it('areAllBasicsComplete ignores challenges levels when checking completion', () => {
+    const levels = [basicsLevel('b1'), challengeLevel('c1')]
+    const progress = { b1: { completed: true, stars: 1, hintsUsed: 0 } }
+    expect(areAllBasicsComplete(levels, progress)).toBe(true)
   })
 })
