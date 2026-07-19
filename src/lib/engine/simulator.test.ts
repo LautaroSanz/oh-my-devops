@@ -153,6 +153,23 @@ describe('applyCommand', () => {
       expect(result.error).toBe(true)
     })
 
+    it('succeeds when only a deny grant exists for that exact principal/role (re-granting after a deny)', () => {
+      const state = stateWith({ iamGrants: [{ principal: 'maria', role: 'admin', effect: 'deny' }] })
+      const result = applyCommand(state, parseCommand('cloud iam grant maria admin')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.iamGrants).toEqual([
+        { principal: 'maria', role: 'admin', effect: 'deny' },
+        { principal: 'maria', role: 'admin' },
+      ])
+    })
+
+    it('errors when the role is not a known role', () => {
+      const state = stateWith()
+      const result = applyCommand(state, parseCommand('cloud iam grant maria superadmin')!)
+      expect(result.error).toBe(true)
+      expect(result.state.iamGrants).toEqual([])
+    })
+
     it('never mutates state', () => {
       const state = stateWith()
       applyCommand(state, parseCommand('cloud iam grant maria viewer')!)
@@ -467,6 +484,13 @@ describe('applyCommand', () => {
         { principal: 'maria', role: 'admin' },
         { principal: 'maria', role: 'admin', effect: 'deny' },
       ])
+    })
+
+    it('errors when the role is not a known role', () => {
+      const state = stateWith()
+      const result = applyCommand(state, parseCommand('cloud iam deny maria superadmin')!)
+      expect(result.error).toBe(true)
+      expect(result.state.iamGrants).toEqual([])
     })
 
     it('never mutates state', () => {

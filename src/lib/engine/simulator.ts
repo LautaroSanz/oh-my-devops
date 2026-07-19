@@ -1,11 +1,12 @@
 import type { BucketState, CloudState, InstanceState, IamGrant, ParsedCommand, CommandResult, StorageClass } from './cloud'
 import { STORAGE_CLASSES } from './cloud'
 import { SIZE_COST_PER_HOUR, estimateHourlyCost } from './cost'
-import { evaluateIamAccess } from './iamPolicy'
+import { ROLE_PERMISSIONS, evaluateIamAccess } from './iamPolicy'
 
 const DEFAULT_INSTANCE_SIZE = 'small'
 const VALID_STORAGE_CLASSES: ReadonlySet<string> = new Set(STORAGE_CLASSES)
 const VALID_SIZES: ReadonlySet<string> = new Set(Object.keys(SIZE_COST_PER_HOUR))
+const VALID_ROLES: ReadonlySet<string> = new Set(Object.keys(ROLE_PERMISSIONS))
 
 export function createCloudState(): CloudState {
   return { instances: {}, buckets: {}, iamGrants: [], autoscale: null }
@@ -83,8 +84,13 @@ function handleIamGrant(state: CloudState, cmd: ParsedCommand): CommandResult {
   if (!cmd.principal || !cmd.role) {
     return { state, output: '"cloud iam grant" requires a principal and a role.', error: true }
   }
+  if (!VALID_ROLES.has(cmd.role)) {
+    return { state, output: `Error: role must be one of ${[...VALID_ROLES].join(', ')}.`, error: true }
+  }
 
-  const alreadyGranted = state.iamGrants.some((g) => g.principal === cmd.principal && g.role === cmd.role)
+  const alreadyGranted = state.iamGrants.some(
+    (g) => g.principal === cmd.principal && g.role === cmd.role && (g.effect ?? 'allow') === 'allow',
+  )
   if (alreadyGranted) {
     return { state, output: `Error: "${cmd.principal}" already has role "${cmd.role}".`, error: true }
   }
@@ -192,6 +198,9 @@ function handleClockTick(state: CloudState): CommandResult {
 function handleIamDeny(state: CloudState, cmd: ParsedCommand): CommandResult {
   if (!cmd.principal || !cmd.role) {
     return { state, output: '"cloud iam deny" requires a principal and a role.', error: true }
+  }
+  if (!VALID_ROLES.has(cmd.role)) {
+    return { state, output: `Error: role must be one of ${[...VALID_ROLES].join(', ')}.`, error: true }
   }
 
   const alreadyDenied = state.iamGrants.some(
