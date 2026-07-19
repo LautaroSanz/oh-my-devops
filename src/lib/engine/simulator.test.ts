@@ -199,6 +199,14 @@ describe('applyCommand', () => {
       expect(result.error).toBeUndefined()
       expect(result.output).toBe('No processes running.')
     })
+
+    it('prints a header row before the process rows', () => {
+      const state = stateWith()
+      const result = applyCommand(state, parseCommand('ps')!)
+      const [header, ...rows] = result.output.split('\n')
+      expect(header).toBe(`${'PID'.padEnd(8)}${'NAME'.padEnd(20)}STATUS`)
+      expect(rows).toHaveLength(2)
+    })
   })
 
   describe('kill', () => {

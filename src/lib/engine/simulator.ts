@@ -172,8 +172,9 @@ function handlePs(state: LinuxState): CommandResult {
   const entries = Object.entries(state.processes)
   if (entries.length === 0) return { state, output: 'No processes running.' }
 
+  const header = `${'PID'.padEnd(8)}${'NAME'.padEnd(20)}STATUS`
   const lines = entries.map(([pid, proc]) => `${pid.padEnd(8)}${proc.name.padEnd(20)}${proc.status}`)
-  return { state, output: lines.join('\n') }
+  return { state, output: [header, ...lines].join('\n') }
 }
 
 function handleKill(state: LinuxState, cmd: ParsedCommand): CommandResult {
