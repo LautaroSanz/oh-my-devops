@@ -4,7 +4,7 @@
 
 Second of the two Wave 2b fronts. 2b-i (the category-message bug fix, and the `HelmState.time`/`Revision.deployedAt`/`formatElapsed` machinery) lands first — this spec assumes it's already implemented. This is the "real per-kind output formatting" front named in the task brief, adapted to this domain: Helm doesn't have `oh-my-kube`'s many resource *kinds* each needing bespoke `get`/`describe` columns — it has three tabular commands (`helm list`, `helm history`, `helm repo list`), and today none of them render real Helm column conventions.
 
-Current output, read directly from `src/lib/engine/releases.ts`:
+Current output, read directly from `src/lib/engine/simulator.ts`:
 
 - `handleList` (line 240): `${name.padEnd(20)}${chart.padEnd(20)}revision ${number}` (or, with `-A`, an inserted namespace column) — **no header row at all**, no `STATUS` column, no `APP VERSION` column, and the revision number is embedded in a literal `"revision N"` string rather than appearing as its own `REVISION` column value. Real Helm's actual header: `NAME NAMESPACE REVISION UPDATED STATUS CHART APP VERSION`.
 - `handleHistory` (line 257): `${String(number).padEnd(6)}${chart.padEnd(20)}${status}` — **no header row**, no `UPDATED`, no `APP VERSION`, no `DESCRIPTION`. Real Helm's actual header: `REVISION UPDATED STATUS CHART APP VERSION DESCRIPTION`.
@@ -41,7 +41,7 @@ For revisions that predate this field (every revision defined directly in a leve
 
 ## Architecture
 
-`src/lib/engine/format.ts` (new file) holds the header constants and per-row formatting functions (`formatListHeader`/`formatListRow`, `formatHistoryHeader`/`formatHistoryRow`, `formatRepoListHeader`), keeping `releases.ts`'s handlers thin (they call into `format.ts` rather than building padded strings inline) — following the existing repo convention of many small, focused files over one large one. `handleList`/`handleHistory`/`handleRepoList` are updated to use these instead of their current ad hoc string-building.
+`src/lib/engine/format.ts` (new file) holds the header constants and per-row formatting functions (`formatListHeader`/`formatListRow`, `formatHistoryHeader`/`formatHistoryRow`, `formatRepoListHeader`), keeping `simulator.ts`'s handlers thin (they call into `format.ts` rather than building padded strings inline) — following the existing repo convention of many small, focused files over one large one. `handleList`/`handleHistory`/`handleRepoList` (all in `simulator.ts`) are updated to use these instead of their current ad hoc string-building.
 
 ## Explicitly out of scope
 

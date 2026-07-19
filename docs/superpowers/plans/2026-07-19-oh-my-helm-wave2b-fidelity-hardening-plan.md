@@ -32,27 +32,27 @@ Ground rules for every task below:
 
 - **RED**: extend `time.test.ts` with `formatElapsed(seconds)` cases: `0` → `'0s'`, `45` → `'45s'`, `60` → `'1m'`, `180` → `'3m'`, `3600` → `'1h'`.
 - **GREEN**: add `formatElapsed` to `time.ts`.
-- **RED**: in `releases.ts`'s `handleInstall`/`handleUpgrade`/`handleRollback`, add tests (in `simulator.test.ts`) that a newly created revision's `deployedAt` equals the post-tick `state.time`.
-- **GREEN**: add `deployedAt?: number` to `Revision` (`releases.ts`); stamp `deployedAt: state.time` on the revision object created in `handleInstall`, `handleUpgrade`, `handleRollback` (the ticked `state` is already threaded in from Task 2).
+- **RED**: for `simulator.ts`'s `handleInstall`/`handleUpgrade`/`handleRollback`, add tests (in `simulator.test.ts`) that a newly created revision's `deployedAt` equals the post-tick `state.time`.
+- **GREEN**: add `deployedAt?: number` to `Revision` (`releases.ts`, the types file); stamp `deployedAt: state.time` on the revision object created in `handleInstall`, `handleUpgrade`, `handleRollback` (all in `simulator.ts`; the ticked `state` is already threaded in from Task 2).
 - **Update the three pre-existing exact-object-equality assertions** in `simulator.test.ts` that check a freshly created revision's full shape (install's revision-1 check, upgrade's revision-2 check, rollback's revision-3 check) to include the now-real `deployedAt` value. This is expected fallout from a deliberate behavior change to engine-internal unit tests, not a level-content change.
 - Verify: full suite + typecheck.
 
 ## Task 4 — `helm repo list` header
 
 - **RED**: `simulator.test.ts`, extend the `'lists added repositories'` repo test (or add one) asserting the output's first line is `NAME`.padEnd(20) + `URL``.
-- **GREEN**: create `src/lib/engine/format.ts`; add `formatRepoListHeader()`; use it in `handleRepoList` (`releases.ts`).
+- **GREEN**: create `src/lib/engine/format.ts`; add `formatRepoListHeader()`; use it in `handleRepoList` (`simulator.ts`).
 - Verify: full suite + typecheck.
 
 ## Task 5 — `helm list` real columns
 
 - **RED**: `simulator.test.ts`'s `describe('list')` block — add/extend tests asserting: a header row containing `NAME`, `NAMESPACE`, `REVISION`, `UPDATED`, `STATUS`, `CHART`, `APP VERSION`; a data row containing the release's namespace even without `-A`; the `UPDATED` value renders via `formatElapsed` (e.g. after one mutating command, contains `1m`); `APP VERSION` shows the resolved chart's version string.
-- **GREEN**: add `formatListHeader()`/`formatListRow()` to `format.ts`; rewrite `handleList` (`releases.ts`) to build output via these instead of its current inline `padEnd` string-building, always including the namespace column (removing the current `-A`-only namespace branch, matching real Helm).
+- **GREEN**: add `formatListHeader()`/`formatListRow()` to `format.ts`; rewrite `handleList` (`simulator.ts`) to build output via these instead of its current inline `padEnd` string-building, always including the namespace column (removing the current `-A`-only namespace branch, matching real Helm).
 - Verify: full suite + typecheck (watch for the existing `-A` tests in the `namespaces` describe block — update if the removed `-A`-only-namespace-column branching changes any assertion, though those tests already only use `toContain`).
 
 ## Task 6 — `helm history` real columns, including `DESCRIPTION`
 
 - **RED**: `simulator.test.ts`'s `describe('history')` block — add/extend tests asserting: a header row containing `REVISION`, `UPDATED`, `STATUS`, `CHART`, `APP VERSION`, `DESCRIPTION`; an install-created revision's row contains `Install complete`; an upgrade-created revision's row contains `Upgrade complete`; a rollback-created revision's row contains `Rollback to 1` (or whatever target revision the test rolls back to).
-- **GREEN**: add `description?: string` to `Revision` (`releases.ts`); stamp it in `handleInstall` (`'Install complete'`), `handleUpgrade` (`'Upgrade complete'`), `handleRollback` (`` `Rollback to ${target.number}` ``). Add `defaultDescription(revisionNumber)` to `format.ts` (revision `1` → `'Install complete'`, else `'Upgrade complete'`) for revisions with no stamped `description` (static level-JSON revisions). Add `formatHistoryHeader()`/`formatHistoryRow()` to `format.ts`; rewrite `handleHistory` to use them.
+- **GREEN**: add `description?: string` to `Revision` (`releases.ts`, the types file); stamp it in `handleInstall` (`'Install complete'`), `handleUpgrade` (`'Upgrade complete'`), `handleRollback` (`` `Rollback to ${target.number}` ``) — all in `simulator.ts`. Add `defaultDescription(revisionNumber)` to `format.ts` (revision `1` → `'Install complete'`, else `'Upgrade complete'`) for revisions with no stamped `description` (static level-JSON revisions). Add `formatHistoryHeader()`/`formatHistoryRow()` to `format.ts`; rewrite `handleHistory` (`simulator.ts`) to use them.
 - Verify: full suite + typecheck.
 
 ## Task 7 — Final pass
