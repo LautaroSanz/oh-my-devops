@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { registerAllLevels } from './index'
 import { getAllLevels, checkAllObjectives } from '../lib/game/levelManager'
-import { parseCommand } from '../lib/engine/parser'
-import { applyCommand } from '../lib/engine/simulator'
+import { parseCommandLine } from '../lib/engine/parser'
+import { applyCommandLine } from '../lib/engine/simulator'
 import type { LinuxState, ParsedCommand } from '../lib/engine/filesystem'
 
 registerAllLevels()
@@ -66,11 +66,11 @@ describe('level content', () => {
       const ranCommands: ParsedCommand[] = []
 
       for (const input of SOLUTIONS[level.id]) {
-        const cmd = parseCommand(input)
-        if (!cmd) throw new Error(`unparseable solution command: ${input}`)
-        const result = applyCommand(state, cmd)
+        const line = parseCommandLine(input)
+        if (!line) throw new Error(`unparseable solution command: ${input}`)
+        const result = applyCommandLine(state, line)
         state = result.state
-        if (!result.error) ranCommands.push(cmd)
+        if (!result.error) ranCommands.push(...line.stages)
       }
 
       const results = checkAllObjectives(level, state, ranCommands)
