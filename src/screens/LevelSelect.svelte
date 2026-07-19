@@ -32,6 +32,7 @@
           class="level-card"
           class:locked={!unlocked}
           class:challenges={level.category === 'challenges'}
+          class:advanced={level.category === 'advanced'}
           onclick={() => onSelect(level)}
           disabled={!unlocked}
         >
@@ -50,6 +51,9 @@
 
   {#if levels.some((l) => l.category === 'challenges' && !unlockedIds.has(l.id))}
     <p class="unlock-hint">🔒 Completá los 4 niveles básicos para desbloquear los challenges</p>
+  {/if}
+  {#if levels.some((l) => l.category === 'advanced' && !unlockedIds.has(l.id))}
+    <p class="unlock-hint">🔒 Completá todos los niveles challenges para desbloquear los avanzados</p>
   {/if}
 
   <details class="achievements">
@@ -110,6 +114,8 @@
   .level-card:hover:not(.locked) { border-color: var(--blue); }
 
   .level-card.challenges { border-left: 3px solid var(--purple); }
+
+  .level-card.advanced { border-left: 3px solid var(--orange); }
 
   .level-card.locked { opacity: 0.45; cursor: not-allowed; }
 
