@@ -8,7 +8,7 @@ const VALID_VERBS: ReadonlySet<string> = new Set([
 export function parseCommand(input: string): ParsedCommand | null {
   const trimmed = input.trim()
   if (!trimmed) return null
-  return parseTokens(tokenize(trimmed))
+  return parseTokens(tokenize(trimmed).map((t) => t.value))
 }
 
 function parseTokens(tokens: string[]): ParsedCommand | null {
@@ -62,18 +62,19 @@ export function parseCommandLine(input: string): CommandLine | null {
   let tokens = tokenize(trimmed)
   let redirect: RedirectSpec | undefined
 
-  const redirectIdx = tokens.findIndex((t) => t === '>' || t === '>>')
+  // A quoted "|"/">"/">>" is a literal argument (e.g. a grep pattern), never an operator.
+  const redirectIdx = tokens.findIndex((t) => !t.quoted && (t.value === '>' || t.value === '>>'))
   if (redirectIdx !== -1) {
-    const mode = tokens[redirectIdx] === '>>' ? 'append' : 'overwrite'
-    const path = tokens[redirectIdx + 1]
-    if (!path || redirectIdx + 2 < tokens.length) return null
-    redirect = { mode, path }
+    const mode = tokens[redirectIdx].value === '>>' ? 'append' : 'overwrite'
+    const pathToken = tokens[redirectIdx + 1]
+    if (!pathToken || redirectIdx + 2 < tokens.length) return null
+    redirect = { mode, path: pathToken.value }
     tokens = tokens.slice(0, redirectIdx)
   }
 
-  const stageGroups: string[][] = [[]]
+  const stageGroups: Token[][] = [[]]
   for (const token of tokens) {
-    if (token === '|') {
+    if (!token.quoted && token.value === '|') {
       stageGroups.push([])
     } else {
       stageGroups[stageGroups.length - 1].push(token)
@@ -84,7 +85,7 @@ export function parseCommandLine(input: string): CommandLine | null {
 
   const stages: ParsedCommand[] = []
   for (const group of stageGroups) {
-    const parsed = parseTokens(group)
+    const parsed = parseTokens(group.map((t) => t.value))
     if (!parsed) return null
     stages.push(parsed)
   }
@@ -92,9 +93,15 @@ export function parseCommandLine(input: string): CommandLine | null {
   return { stages, redirect }
 }
 
-function tokenize(input: string): string[] {
-  const tokens: string[] = []
+interface Token {
+  value: string
+  quoted: boolean
+}
+
+function tokenize(input: string): Token[] {
+  const tokens: Token[] = []
   let current = ''
+  let currentQuoted = false
   let inQuote: string | null = null
 
   for (const ch of input) {
@@ -106,16 +113,18 @@ function tokenize(input: string): string[] {
       }
     } else if (ch === '"' || ch === "'") {
       inQuote = ch
+      currentQuoted = true
     } else if (ch === ' ' || ch === '\t') {
       if (current) {
-        tokens.push(current)
+        tokens.push({ value: current, quoted: currentQuoted })
         current = ''
+        currentQuoted = false
       }
     } else {
       current += ch
     }
   }
 
-  if (current) tokens.push(current)
+  if (current) tokens.push({ value: current, quoted: currentQuoted })
   return tokens
 }

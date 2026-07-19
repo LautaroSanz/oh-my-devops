@@ -48,7 +48,7 @@ function validateFileSystemEntry(value: unknown, levelId: string, path: string):
   const type = entry.type
   if (typeof type !== 'string') fail(levelId, `${field}.type`, `must be a string, got ${JSON.stringify(type)}`)
   if (!VALID_ENTRY_TYPES.has(type)) {
-    fail(levelId, `${field}.type`, `must be "file" or "dir", got ${JSON.stringify(type)}`)
+    fail(levelId, `${field}.type`, `must be "file", "dir", or "symlink", got ${JSON.stringify(type)}`)
   }
 
   const permissions = entry.permissions
@@ -120,7 +120,11 @@ function validateObjectiveCheck(value: unknown, levelId: string, index: number):
   const type = check.type
   if (typeof type !== 'string') fail(levelId, `${field}.type`, `must be a string, got ${JSON.stringify(type)}`)
   if (!VALID_CHECK_TYPES.has(type)) {
-    fail(levelId, `${field}.type`, `must be one of cwdEquals/commandRan/processStatus/envVar, got ${JSON.stringify(type)}`)
+    fail(
+      levelId,
+      `${field}.type`,
+      `must be one of cwdEquals/commandRan/processStatus/envVar/fileContentEquals/symlinkTarget, got ${JSON.stringify(type)}`,
+    )
   }
 
   if (type === 'cwdEquals') {

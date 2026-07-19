@@ -191,4 +191,18 @@ describe('parseCommandLine', () => {
   it('returns null when any stage does not parse', () => {
     expect(parseCommandLine('ls | sudo rm')).toBeNull()
   })
+
+  it('treats a quoted pipe character as a literal grep pattern, not an operator', () => {
+    expect(parseCommandLine('grep "|" file.txt')).toEqual({
+      stages: [{ verb: 'grep', pattern: '|', path: 'file.txt' }],
+      redirect: undefined,
+    })
+  })
+
+  it('treats a quoted > character as a literal grep pattern, not a redirect', () => {
+    expect(parseCommandLine('grep ">" file.txt')).toEqual({
+      stages: [{ verb: 'grep', pattern: '>', path: 'file.txt' }],
+      redirect: undefined,
+    })
+  })
 })

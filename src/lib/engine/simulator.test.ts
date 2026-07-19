@@ -409,6 +409,13 @@ describe('ln', () => {
     expect(result.error).toBe(true)
   })
 
+  it('errors instead of creating an orphaned entry when the link parent directory does not exist', () => {
+    const state = stateWith()
+    const result = applyCommand(state, parseCommand('ln -s docs/config.txt /nope/atajo.txt')!)
+    expect(result.error).toBe(true)
+    expect(result.state.filesystem['/nope/atajo.txt']).toBeUndefined()
+  })
+
   it('never mutates state', () => {
     const state = stateWith()
     applyCommand(state, parseCommand('ln -s docs/config.txt atajo.txt')!)
@@ -625,5 +632,25 @@ describe('applyCommandLine', () => {
     })
     expect(result.error).toBe(true)
     expect(result.state.filesystem['/home/user/out.txt']).toBeUndefined()
+  })
+
+  it('errors instead of creating an orphaned file when the redirect target parent does not exist', () => {
+    const state = stateWith()
+    const result = applyCommandLine(state, {
+      stages: [parseCommand('echo x')!],
+      redirect: { mode: 'overwrite', path: '/nope/out.txt' },
+    })
+    expect(result.error).toBe(true)
+    expect(result.state.filesystem['/nope/out.txt']).toBeUndefined()
+  })
+
+  it('expands $VAR in the redirect target path', () => {
+    const state = stateWith({ env: { REPORT_DIR: '/home/user/docs' } })
+    const result = applyCommandLine(state, {
+      stages: [parseCommand('echo hola')!],
+      redirect: { mode: 'overwrite', path: '$REPORT_DIR/out.txt' },
+    })
+    expect(result.error).toBeUndefined()
+    expect(result.state.filesystem['/home/user/docs/out.txt'].content).toBe('hola')
   })
 })

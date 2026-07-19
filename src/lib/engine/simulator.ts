@@ -38,6 +38,8 @@ function resolvePath(cwd: string, target: string): string {
   return stack.length === 0 ? '/' : `/${stack.join('/')}`
 }
 
+// Allows up to MAX_SYMLINK_DEPTH - 1 chained symlink hops before the final real entry
+// (the loop's last iteration is spent resolving that real entry, not following a link).
 const MAX_SYMLINK_DEPTH = 10
 
 function resolveEntry(state: LinuxState, path: string): { entry: FileSystemEntry; path: string } | undefined {
@@ -263,6 +265,9 @@ function handleLn(state: LinuxState, cmd: ParsedCommand): CommandResult {
   }
 
   const linkPath = resolvePath(state.cwd, cmd.path)
+  if (!state.filesystem[parentOf(linkPath)]) {
+    return { state, output: `ln: ${cmd.path}: No such file or directory`, error: true }
+  }
   if (state.filesystem[linkPath]) {
     return { state, output: `ln: ${cmd.path}: File exists`, error: true }
   }
@@ -276,7 +281,7 @@ function handleLn(state: LinuxState, cmd: ParsedCommand): CommandResult {
   }
 }
 
-function handleEcho(cmd: ParsedCommand, state: LinuxState): CommandResult {
+function handleEcho(state: LinuxState, cmd: ParsedCommand): CommandResult {
   return { state, output: cmd.text ?? '' }
 }
 
@@ -294,12 +299,17 @@ export function applyCommand(state: LinuxState, cmd: ParsedCommand, stdin?: stri
     case 'grep': return handleGrep(state, expanded, stdin)
     case 'find': return handleFind(state, expanded)
     case 'ln': return handleLn(state, expanded)
-    case 'echo': return handleEcho(expanded, state)
+    case 'echo': return handleEcho(state, expanded)
   }
 }
 
 function writeRedirect(state: LinuxState, redirect: RedirectSpec, content: string): CommandResult {
   const target = resolvePath(state.cwd, redirect.path)
+
+  if (!state.filesystem[parentOf(target)]) {
+    return { state, output: `bash: ${redirect.path}: No such file or directory`, error: true }
+  }
+
   const existing = state.filesystem[target]
 
   if (existing?.type === 'dir') {
@@ -337,7 +347,11 @@ export function applyCommandLine(state: LinuxState, line: CommandLine): CommandR
   }
 
   if (line.redirect) {
-    return writeRedirect(currentState, line.redirect, output)
+    const expandedRedirect: RedirectSpec = {
+      ...line.redirect,
+      path: expandEnvVars(line.redirect.path, currentState.env)!,
+    }
+    return writeRedirect(currentState, expandedRedirect, output)
   }
 
   return { state: currentState, output }
