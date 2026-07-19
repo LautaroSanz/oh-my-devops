@@ -73,6 +73,18 @@ describe('applyCommand', () => {
       expect(result.output).not.toContain('pending')
     })
 
+    it('blocked message is prefixed like every other error output', () => {
+      const state: PipelineState = { stages: [stage({ status: 'failed' })] }
+      const result = applyCommand(state, parseCommand('pipeline trigger')!)
+      expect(result.output).toMatch(/^Error: /)
+    })
+
+    it('already-finished message is prefixed like every other error output', () => {
+      const state: PipelineState = { stages: [stage({ status: 'success' })] }
+      const result = applyCommand(state, parseCommand('pipeline trigger')!)
+      expect(result.output).toMatch(/^Error: /)
+    })
+
     it('errors when the pipeline already fully succeeded', () => {
       const state: PipelineState = { stages: [stage({ status: 'success' })] }
       const result = applyCommand(state, parseCommand('pipeline trigger')!)
@@ -100,6 +112,12 @@ describe('applyCommand', () => {
       const result = applyCommand(threeStagePipeline(), parseCommand('pipeline logs nope')!)
       expect(result.error).toBe(true)
     })
+
+    it('errors with a prefixed message when no stage name is given', () => {
+      const result = applyCommand(threeStagePipeline(), parseCommand('pipeline logs')!)
+      expect(result.error).toBe(true)
+      expect(result.output).toMatch(/^Error: /)
+    })
   })
 
   describe('retry', () => {
@@ -124,6 +142,12 @@ describe('applyCommand', () => {
     it('errors when the stage does not exist', () => {
       const result = applyCommand(threeStagePipeline(), parseCommand('pipeline retry nope')!)
       expect(result.error).toBe(true)
+    })
+
+    it('errors with a prefixed message when no stage name is given', () => {
+      const result = applyCommand(threeStagePipeline(), parseCommand('pipeline retry')!)
+      expect(result.error).toBe(true)
+      expect(result.output).toMatch(/^Error: /)
     })
   })
 
@@ -405,6 +429,11 @@ describe('Wave 2a: pipeline skip verb', () => {
   it('requires a stage name', () => {
     const result = applyCommand({ stages: [] }, parseCommand('pipeline skip')!)
     expect(result.error).toBe(true)
+  })
+
+  it('errors with a prefixed message when no stage name is given', () => {
+    const result = applyCommand({ stages: [] }, parseCommand('pipeline skip')!)
+    expect(result.output).toMatch(/^Error: /)
   })
 })
 

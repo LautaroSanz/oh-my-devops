@@ -108,14 +108,14 @@ function handleTrigger(state: PipelineState): CommandResult {
   if (blocked) {
     return {
       state,
-      output: 'Pipeline is waiting on a failed or waiting-approval stage. Use retry or approve.',
+      output: 'Error: Pipeline is waiting on a failed or waiting-approval stage. Use retry or approve.',
       error: true,
     }
   }
 
   const alreadyDone = state.stages.length > 0 && state.stages.every((s) => s.status === 'success' || s.status === 'cancelled')
   if (alreadyDone) {
-    return { state, output: 'Pipeline already finished. Nothing to trigger.', error: true }
+    return { state, output: 'Error: Pipeline already finished. Nothing to trigger.', error: true }
   }
 
   const nextState = advance(state)
@@ -127,7 +127,7 @@ function handleStatus(state: PipelineState): CommandResult {
 }
 
 function handleLogs(state: PipelineState, cmd: ParsedCommand): CommandResult {
-  if (!cmd.stage) return { state, output: '"pipeline logs" requires a stage name.', error: true }
+  if (!cmd.stage) return { state, output: 'Error: "pipeline logs" requires a stage name.', error: true }
 
   const stage = findStage(state, cmd.stage)
   if (!stage) return { state, output: `Error: no such stage: ${cmd.stage}`, error: true }
@@ -136,7 +136,7 @@ function handleLogs(state: PipelineState, cmd: ParsedCommand): CommandResult {
 }
 
 function handleRetry(state: PipelineState, cmd: ParsedCommand): CommandResult {
-  if (!cmd.stage) return { state, output: '"pipeline retry" requires a stage name.', error: true }
+  if (!cmd.stage) return { state, output: 'Error: "pipeline retry" requires a stage name.', error: true }
 
   const stage = findStage(state, cmd.stage)
   if (!stage) return { state, output: `Error: no such stage: ${cmd.stage}`, error: true }
@@ -184,7 +184,7 @@ function handleCancel(state: PipelineState): CommandResult {
 }
 
 function handleSkip(state: PipelineState, cmd: ParsedCommand): CommandResult {
-  if (!cmd.stage) return { state, output: '"pipeline skip" requires a stage name.', error: true }
+  if (!cmd.stage) return { state, output: 'Error: "pipeline skip" requires a stage name.', error: true }
 
   const stage = findStage(state, cmd.stage)
   if (!stage) return { state, output: `Error: no such stage: ${cmd.stage}`, error: true }
