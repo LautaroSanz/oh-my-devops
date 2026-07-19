@@ -6,14 +6,16 @@ import type {
   CommandResult,
   CommandLine,
   RedirectSpec,
+  LinuxVerb,
 } from './filesystem'
 
 export function createLinuxState(): LinuxState {
   return {
-    filesystem: { '/': { type: 'dir', permissions: 'rwxr-xr-x' } },
+    filesystem: { '/': { type: 'dir', permissions: 'rwxr-xr-x', modifiedAt: 0 } },
     cwd: '/',
     processes: {},
     env: {},
+    time: 0,
   }
 }
 
@@ -41,6 +43,9 @@ function resolvePath(cwd: string, target: string): string {
 // Allows up to MAX_SYMLINK_DEPTH - 1 chained symlink hops before the final real entry
 // (the loop's last iteration is spent resolving that real entry, not following a link).
 const MAX_SYMLINK_DEPTH = 10
+
+const TICK_SECONDS = 60
+const MUTATING_VERBS: ReadonlySet<LinuxVerb> = new Set(['chmod', 'kill', 'export', 'ln'])
 
 function resolveEntry(state: LinuxState, path: string): { entry: FileSystemEntry; path: string } | undefined {
   let current = path
@@ -89,6 +94,15 @@ function modeToPermissions(mode: string): string | undefined {
   return mode.split('').map((digit) => MODE_DIGIT_TO_RWX[digit]).join('')
 }
 
+function formatSimTime(totalSeconds: number): string {
+  const wrapped = totalSeconds % 86400
+  const hours = Math.floor(wrapped / 3600)
+  const minutes = Math.floor((wrapped % 3600) / 60)
+  const seconds = wrapped % 60
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`
+}
+
 function handleLs(state: LinuxState): CommandResult {
   const children = Object.keys(state.filesystem)
     .filter((path) => path !== state.cwd && parentOf(path) === state.cwd)
@@ -99,9 +113,10 @@ function handleLs(state: LinuxState): CommandResult {
     const name = path.slice(path.lastIndexOf('/') + 1)
     const typeChar = entry.type === 'dir' ? 'd' : entry.type === 'symlink' ? 'l' : '-'
     const perms = `${typeChar}${entry.permissions}`
-    if (entry.type === 'symlink') return `${perms}  ${name} -> ${entry.linkTarget}`
+    const timeStr = formatSimTime(entry.modifiedAt ?? 0)
+    if (entry.type === 'symlink') return `${perms}  ${timeStr}  ${name} -> ${entry.linkTarget}`
     const label = entry.type === 'dir' ? `${name}/` : name
-    return `${perms}  ${label}`
+    return `${perms}  ${timeStr}  ${label}`
   })
 
   return { state, output: lines.join('\n') }
@@ -273,7 +288,7 @@ function handleLn(state: LinuxState, cmd: ParsedCommand): CommandResult {
   }
 
   const targetPath = resolvePath(state.cwd, cmd.linkTarget)
-  const entry: FileSystemEntry = { type: 'symlink', permissions: 'rwxrwxrwx', linkTarget: targetPath }
+  const entry: FileSystemEntry = { type: 'symlink', permissions: 'rwxrwxrwx', linkTarget: targetPath, modifiedAt: state.time }
 
   return {
     state: { ...state, filesystem: { ...state.filesystem, [linkPath]: entry } },
@@ -325,6 +340,7 @@ function writeRedirect(state: LinuxState, redirect: RedirectSpec, content: strin
     type: 'file',
     permissions: existing?.permissions ?? 'rw-r--r--',
     content: newContent,
+    modifiedAt: state.time,
   }
 
   return {
@@ -334,7 +350,8 @@ function writeRedirect(state: LinuxState, redirect: RedirectSpec, content: strin
 }
 
 export function applyCommandLine(state: LinuxState, line: CommandLine): CommandResult {
-  let currentState = state
+  const isMutating = line.stages.some((s) => MUTATING_VERBS.has(s.verb)) || line.redirect !== undefined
+  let currentState = isMutating ? { ...state, time: (state.time ?? 0) + TICK_SECONDS } : state
   let output = ''
 
   for (let i = 0; i < line.stages.length; i++) {

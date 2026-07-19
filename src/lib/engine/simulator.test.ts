@@ -29,13 +29,24 @@ describe('applyCommand', () => {
       const state = stateWith()
       const result = applyCommand(state, parseCommand('ls')!)
       expect(result.error).toBeUndefined()
-      expect(result.output).toBe('drwxr-xr-x  docs/\n----r--r--  secreto.txt')
+      expect(result.output).toBe('drwxr-xr-x  00:00:00  docs/\n----r--r--  00:00:00  secreto.txt')
     })
 
     it('lists only the direct children, not deeper descendants', () => {
       const state = stateWith({ cwd: '/home/user/docs' })
       const result = applyCommand(state, parseCommand('ls')!)
-      expect(result.output).toBe('-rw-r--r--  config.txt')
+      expect(result.output).toBe('-rw-r--r--  00:00:00  config.txt')
+    })
+
+    it('renders a non-default modifiedAt as a real elapsed time, not always 00:00:00', () => {
+      const state = stateWith({
+        filesystem: {
+          ...stateWith().filesystem,
+          '/home/user/reciente.txt': { type: 'file', permissions: 'rw-r--r--', content: 'x', modifiedAt: 125 },
+        },
+      })
+      const result = applyCommand(state, parseCommand('ls')!)
+      expect(result.output).toContain('00:02:05  reciente.txt')
     })
 
     it('never mutates state', () => {
@@ -281,10 +292,11 @@ describe('applyCommand', () => {
 
   it('createLinuxState returns the root directory only, cwd at root, empty processes and env', () => {
     expect(createLinuxState()).toEqual({
-      filesystem: { '/': { type: 'dir', permissions: 'rwxr-xr-x' } },
+      filesystem: { '/': { type: 'dir', permissions: 'rwxr-xr-x', modifiedAt: 0 } },
       cwd: '/',
       processes: {},
       env: {},
+      time: 0,
     })
   })
 })
@@ -686,5 +698,92 @@ describe('applyCommandLine', () => {
     })
     expect(result.error).toBeUndefined()
     expect(result.state.filesystem['/home/user/docs/out.txt'].content).toBe('hola')
+  })
+})
+
+describe('simulated clock', () => {
+  it('does not advance time for a read-only command line', () => {
+    const state = stateWith({ time: 5 })
+    const result = applyCommandLine(state, { stages: [parseCommand('ls')!] })
+    expect(result.state.time).toBe(5)
+  })
+
+  it('does not advance time for cd', () => {
+    const state = stateWith({ time: 5 })
+    const result = applyCommandLine(state, { stages: [parseCommand('cd docs')!] })
+    expect(result.state.time).toBe(5)
+  })
+
+  it('advances time by one tick for chmod', () => {
+    const state = stateWith()
+    const result = applyCommandLine(state, { stages: [parseCommand('chmod 644 secreto.txt')!] })
+    expect(result.state.time).toBe(60)
+  })
+
+  it('advances time by one tick for kill', () => {
+    const state = stateWith()
+    const result = applyCommandLine(state, { stages: [parseCommand('kill 4821')!] })
+    expect(result.state.time).toBe(60)
+  })
+
+  it('advances time by one tick for export', () => {
+    const state = stateWith()
+    const result = applyCommandLine(state, { stages: [parseCommand('export FOO=bar')!] })
+    expect(result.state.time).toBe(60)
+  })
+
+  it('advances time by one tick for ln', () => {
+    const state = stateWith()
+    const result = applyCommandLine(state, { stages: [parseCommand('ln -s docs/config.txt atajo.txt')!] })
+    expect(result.state.time).toBe(60)
+  })
+
+  it('advances time for a redirect even though the piped verbs are read-only', () => {
+    const state = stateWith()
+    const result = applyCommandLine(state, {
+      stages: [parseCommand('echo hola')!],
+      redirect: { mode: 'overwrite', path: 'out.txt' },
+    })
+    expect(result.state.time).toBe(60)
+  })
+
+  it('accumulates ticks across sequential mutating command lines', () => {
+    const first = applyCommandLine(stateWith(), { stages: [parseCommand('kill 4821')!] })
+    const second = applyCommandLine(first.state, { stages: [parseCommand('export FOO=bar')!] })
+    expect(second.state.time).toBe(120)
+  })
+
+  it('still advances time when the mutating command line ultimately errors', () => {
+    const state = stateWith()
+    const result = applyCommandLine(state, { stages: [parseCommand('kill 9999')!] }) // no such pid
+    expect(result.error).toBe(true)
+    expect(result.state.time).toBe(60)
+  })
+
+  it('stamps modifiedAt on a new symlink created via ln', () => {
+    const state = stateWith()
+    const result = applyCommandLine(state, { stages: [parseCommand('ln -s docs/config.txt atajo.txt')!] })
+    expect(result.state.filesystem['/home/user/atajo.txt'].modifiedAt).toBe(60)
+  })
+
+  it('stamps modifiedAt on a file written via redirect', () => {
+    const state = stateWith()
+    const result = applyCommandLine(state, {
+      stages: [parseCommand('echo hola')!],
+      redirect: { mode: 'overwrite', path: 'out.txt' },
+    })
+    expect(result.state.filesystem['/home/user/out.txt'].modifiedAt).toBe(60)
+  })
+
+  it('does not change an existing modifiedAt when chmod changes only permissions', () => {
+    const state = stateWith({
+      filesystem: {
+        ...stateWith().filesystem,
+        '/home/user/secreto.txt': { type: 'file', permissions: '---r--r--', content: 'clave=hunter2', modifiedAt: 30 },
+      },
+    })
+    const result = applyCommandLine(state, { stages: [parseCommand('chmod 644 secreto.txt')!] })
+    expect(result.state.time).toBe(60) // clock still advances...
+    expect(result.state.filesystem['/home/user/secreto.txt'].modifiedAt).toBe(30) // ...but mtime is untouched, matching real chmod
   })
 })
