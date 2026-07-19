@@ -143,6 +143,22 @@ describe('applyCommand', () => {
       expect(result.output).toContain('instance.web')
       expect(result.output).toContain('applied')
     })
+
+    it('filters by --module when given', () => {
+      const state = stateWith(
+        resource({ type: 'instance', name: 'web', status: 'applied', module: 'frontend' }),
+        resource({ type: 'database', name: 'main', status: 'applied', module: 'backend' }),
+      )
+      const result = applyCommand(state, parseCommand('iac state --module frontend')!)
+      expect(result.output).toContain('instance.web')
+      expect(result.output).not.toContain('database.main')
+    })
+
+    it('reports no resources for an empty module filter', () => {
+      const state = stateWith(resource({ status: 'applied', module: 'frontend' }))
+      const result = applyCommand(state, parseCommand('iac state --module backend')!)
+      expect(result.output).toContain('No resources in module')
+    })
   })
 
   describe('show', () => {

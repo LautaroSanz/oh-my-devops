@@ -6,6 +6,7 @@ export type ObjectiveCheck =
   | { type: 'resourceNotExists'; name: string }
   | { type: 'commandRan'; verb: IacVerb; name?: string }
   | { type: 'variableEquals'; name: string; value: string }
+  | { type: 'moduleSynced'; module: string }
 
 export interface Objective {
   description: string

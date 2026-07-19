@@ -63,6 +63,21 @@ describe('checkObjective', () => {
   it('variableEquals is false when the variable is undeclared', () => {
     expect(checkObjective({ type: 'variableEquals', name: 'size', value: 'large' }, { resources: {} }, [])).toBe(false)
   })
+
+  it('moduleSynced is true when every resource in the module is applied', () => {
+    const state: IacState = {
+      resources: {
+        'instance.web': resource({ status: 'applied', module: 'frontend' }),
+        'database.main': resource({ name: 'main', type: 'database', status: 'planned', module: 'backend' }),
+      },
+    }
+    expect(checkObjective({ type: 'moduleSynced', module: 'frontend' }, state, [])).toBe(true)
+    expect(checkObjective({ type: 'moduleSynced', module: 'backend' }, state, [])).toBe(false)
+  })
+
+  it('moduleSynced is false for a module with no resources', () => {
+    expect(checkObjective({ type: 'moduleSynced', module: 'nope' }, { resources: {} }, [])).toBe(false)
+  })
 })
 
 describe('checkAllObjectives', () => {

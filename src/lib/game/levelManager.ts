@@ -24,6 +24,10 @@ export function checkObjective(
       )
     case 'variableEquals':
       return state.variables?.[check.name]?.value === check.value
+    case 'moduleSynced': {
+      const inModule = Object.values(state.resources).filter((r) => r.module === check.module)
+      return inModule.length > 0 && inModule.every((r) => r.status === 'applied')
+    }
   }
 }
 

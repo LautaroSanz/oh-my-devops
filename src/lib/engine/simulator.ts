@@ -92,9 +92,13 @@ function handleDestroy(state: IacState, cmd: ParsedCommand): CommandResult {
   return { state: { ...state, resources: rest }, output: `Destroyed ${cmd.name}.` }
 }
 
-function handleState(state: IacState): CommandResult {
-  const entries = Object.values(state.resources)
-  if (entries.length === 0) return { state, output: 'No resources.' }
+function handleState(state: IacState, cmd: ParsedCommand): CommandResult {
+  const moduleFilter = typeof cmd.flags['module'] === 'string' ? cmd.flags['module'] : undefined
+  const entries = Object.values(state.resources).filter((r) => !moduleFilter || r.module === moduleFilter)
+
+  if (entries.length === 0) {
+    return { state, output: moduleFilter ? `No resources in module "${moduleFilter}".` : 'No resources.' }
+  }
   return { state, output: entries.map((r) => `${resourceKey(r).padEnd(20)}${r.status}`).join('\n') }
 }
 
@@ -160,7 +164,7 @@ export function applyCommand(state: IacState, cmd: ParsedCommand): CommandResult
     case 'plan': return handlePlan(state)
     case 'apply': return handleApply(state)
     case 'destroy': return handleDestroy(state, cmd)
-    case 'state': return handleState(state)
+    case 'state': return handleState(state, cmd)
     case 'show': return handleShow(state, cmd)
     case 'import': return handleImport(state, cmd)
     case 'varSet': return handleVarSet(state, cmd)

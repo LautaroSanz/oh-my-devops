@@ -93,6 +93,20 @@ describe('validateLevel', () => {
     expect(validateLevel(level).some((e) => e.includes('dependsOn'))).toBe(true)
   })
 
+  it('accepts a resource with a module tag', () => {
+    const level = validLevel()
+    const state = level.initialState as { resources: Record<string, Record<string, unknown>> }
+    state.resources['instance.web'].module = 'frontend'
+    expect(validateLevel(level)).toEqual([])
+  })
+
+  it('flags an empty module tag', () => {
+    const level = validLevel()
+    const state = level.initialState as { resources: Record<string, Record<string, unknown>> }
+    state.resources['instance.web'].module = ''
+    expect(validateLevel(level).some((e) => e.includes('module'))).toBe(true)
+  })
+
   it('flags a resource key that does not match type.name', () => {
     const level = validLevel()
     const state = level.initialState as { resources: Record<string, Record<string, unknown>> }
@@ -185,6 +199,20 @@ describe('validateLevel', () => {
     const errors = validateLevel(level)
     expect(errors.some((e) => e.includes('check.name'))).toBe(true)
     expect(errors.some((e) => e.includes('check.value'))).toBe(true)
+  })
+
+  it('accepts a moduleSynced check', () => {
+    const level = validLevel()
+    const objectives = level.objectives as Record<string, unknown>[]
+    objectives[0].check = { type: 'moduleSynced', module: 'frontend' }
+    expect(validateLevel(level)).toEqual([])
+  })
+
+  it('flags a moduleSynced check missing module', () => {
+    const level = validLevel()
+    const objectives = level.objectives as Record<string, unknown>[]
+    objectives[0].check = { type: 'moduleSynced' }
+    expect(validateLevel(level).some((e) => e.includes('check.module'))).toBe(true)
   })
 
   it('flags hints that is not an array of strings', () => {

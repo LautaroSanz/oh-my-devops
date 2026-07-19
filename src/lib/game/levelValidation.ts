@@ -135,6 +135,10 @@ function validateObjectiveCheck(value: unknown, index: number, errors: string[])
     if (typeof value.value !== 'string') {
       errors.push(`objectives[${index}].check.value must be a string`)
     }
+  } else if (checkType === 'moduleSynced') {
+    if (typeof value.module !== 'string' || value.module === '') {
+      errors.push(`objectives[${index}].check.module must be a non-empty string`)
+    }
   }
 }
 
