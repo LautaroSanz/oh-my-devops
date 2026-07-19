@@ -1,0 +1,29 @@
+{
+  "id": "advanced-04",
+  "title": "Variables con validación",
+  "description": "El tamaño de instance.web viene de una variable declarada con valores permitidos. Configurala en \"large\" y aplicá.",
+  "initialState": {
+    "resources": {
+      "instance.web": {
+        "type": "instance",
+        "name": "web",
+        "attributes": {},
+        "status": "planned",
+        "desiredAttributes": { "size": "${var.instance_size}" }
+      }
+    },
+    "variables": {
+      "instance_size": { "value": "small", "allowedValues": ["small", "large"] }
+    }
+  },
+  "objectives": [
+    { "description": "instance_size vale \"large\"", "check": { "type": "variableEquals", "name": "instance_size", "value": "large" } },
+    { "description": "instance.web está aplicado", "check": { "type": "resourceStatus", "name": "instance.web", "status": "applied" } }
+  ],
+  "hints": [
+    "iac var list para ver las variables declaradas",
+    "iac var set instance_size large",
+    "iac apply"
+  ],
+  "maxCommands": 2
+}

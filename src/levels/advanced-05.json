@@ -1,0 +1,30 @@
+{
+  "id": "advanced-05",
+  "title": "Validación de variables",
+  "description": "environment es una variable con valores permitidos (dev, staging, prod). Fijate qué pasa si probás un valor inválido antes de usar uno correcto.",
+  "initialState": {
+    "resources": {
+      "instance.web": {
+        "type": "instance",
+        "name": "web",
+        "attributes": {},
+        "status": "planned",
+        "desiredAttributes": { "environment": "${var.environment}" }
+      }
+    },
+    "variables": {
+      "environment": { "value": "dev", "allowedValues": ["dev", "staging", "prod"] }
+    }
+  },
+  "objectives": [
+    { "description": "environment vale \"prod\"", "check": { "type": "variableEquals", "name": "environment", "value": "prod" } },
+    { "description": "instance.web está aplicado", "check": { "type": "resourceStatus", "name": "instance.web", "status": "applied" } }
+  ],
+  "hints": [
+    "iac var set environment production — ese valor no está permitido",
+    "Los valores permitidos son dev, staging y prod",
+    "iac var set environment prod",
+    "iac apply"
+  ],
+  "maxCommands": 2
+}

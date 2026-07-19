@@ -1,0 +1,24 @@
+{
+  "id": "advanced-07",
+  "title": "Crear un ambiente nuevo",
+  "description": "A veces necesitás un ambiente completamente aislado, sin heredar nada del actual. Creá el workspace \"staging\".",
+  "initialState": {
+    "resources": {
+      "instance.web": {
+        "type": "instance",
+        "name": "web",
+        "attributes": { "size": "small" },
+        "status": "applied",
+        "desiredAttributes": { "size": "small" }
+      }
+    }
+  },
+  "objectives": [
+    { "description": "Creaste el workspace \"staging\"", "check": { "type": "commandRan", "verb": "workspaceNew", "name": "staging" } },
+    { "description": "Estás en el workspace \"staging\"", "check": { "type": "workspaceIs", "name": "staging" } }
+  ],
+  "hints": [
+    "iac workspace new staging"
+  ],
+  "maxCommands": 1
+}

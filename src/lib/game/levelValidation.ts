@@ -43,37 +43,37 @@ function validateVariables(value: unknown, errors: string[]): void {
   }
 }
 
-function validateResourceState(value: unknown, key: string, errors: string[]): void {
+function validateResourceState(value: unknown, key: string, errors: string[], labelPrefix = 'resources'): void {
   if (!isRecord(value)) {
-    errors.push(`resources.${key} must be an object`)
+    errors.push(`${labelPrefix}.${key} must be an object`)
     return
   }
 
   const type = value.type
   const name = value.name
 
-  if (typeof type !== 'string' || type === '') errors.push(`resources.${key}.type must be a non-empty string`)
-  if (typeof name !== 'string' || name === '') errors.push(`resources.${key}.name must be a non-empty string`)
+  if (typeof type !== 'string' || type === '') errors.push(`${labelPrefix}.${key}.type must be a non-empty string`)
+  if (typeof name !== 'string' || name === '') errors.push(`${labelPrefix}.${key}.name must be a non-empty string`)
   if (!isStringRecord(value.attributes)) {
-    errors.push(`resources.${key}.attributes must be a Record<string, string>`)
+    errors.push(`${labelPrefix}.${key}.attributes must be a Record<string, string>`)
   }
   if (!isStringRecord(value.desiredAttributes)) {
-    errors.push(`resources.${key}.desiredAttributes must be a Record<string, string>`)
+    errors.push(`${labelPrefix}.${key}.desiredAttributes must be a Record<string, string>`)
   }
   if (typeof value.status !== 'string' || !VALID_STATUSES.has(value.status)) {
-    errors.push(`resources.${key}.status must be one of: ${[...VALID_STATUSES].join(', ')}`)
+    errors.push(`${labelPrefix}.${key}.status must be one of: ${[...VALID_STATUSES].join(', ')}`)
   }
   if (value.dependsOn !== undefined) {
     if (!Array.isArray(value.dependsOn) || !value.dependsOn.every((d) => typeof d === 'string')) {
-      errors.push(`resources.${key}.dependsOn must be an array of strings when present`)
+      errors.push(`${labelPrefix}.${key}.dependsOn must be an array of strings when present`)
     }
   }
   if (value.module !== undefined && (typeof value.module !== 'string' || value.module === '')) {
-    errors.push(`resources.${key}.module must be a non-empty string when present`)
+    errors.push(`${labelPrefix}.${key}.module must be a non-empty string when present`)
   }
   if (typeof type === 'string' && typeof name === 'string') {
     const expectedKey = `${type}.${name}`
-    if (expectedKey !== key) errors.push(`resources.${key} key does not match type.name ("${expectedKey}")`)
+    if (expectedKey !== key) errors.push(`${labelPrefix}.${key} key does not match type.name ("${expectedKey}")`)
   }
 }
 
@@ -121,7 +121,7 @@ function validateWorkspaces(value: unknown, errors: string[]): void {
       continue
     }
     for (const [key, resource] of Object.entries(resources)) {
-      validateResourceState(resource, `workspaces.${wsName}.${key}`, errors)
+      validateResourceState(resource, key, errors, `workspaces.${wsName}`)
     }
   }
 }
