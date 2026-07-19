@@ -2,7 +2,7 @@ import type { ParsedCommand, GitVerb } from './repo'
 
 const VALID_VERBS: ReadonlySet<string> = new Set([
   'add', 'commit', 'branch', 'checkout', 'merge', 'log',
-  'tag',
+  'tag', 'cherry-pick',
 ])
 
 export function parseCommand(input: string): ParsedCommand | null {
@@ -42,6 +42,8 @@ export function parseCommand(input: string): ParsedCommand | null {
       const message = mFlagIndex !== -1 ? rest[mFlagIndex + 1] : undefined
       return { verb: 'tag', name, annotated, message }
     }
+    case 'cherry-pick':
+      return { verb: 'cherry-pick', commitId: rest[0] }
   }
 }
 

@@ -16,6 +16,7 @@ const VALID_VERBS: ReadonlySet<GitVerb> = new Set([
   'merge',
   'log',
   'tag',
+  'cherry-pick',
 ])
 const VALID_CHECK_TYPES: ReadonlySet<string> = new Set([
   'fileStatus',

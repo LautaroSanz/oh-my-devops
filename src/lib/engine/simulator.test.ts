@@ -242,6 +242,68 @@ describe('applyCommand', () => {
     })
   })
 
+  describe('cherry-pick', () => {
+    it('errors when there is no commit id', () => {
+      const state = stateWith({ commits: { c1: { id: 'c1', message: 'x', parent: null } }, branches: { main: 'c1' } })
+      const result = applyCommand(state, parseCommand('git cherry-pick')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('errors when the commit id does not exist', () => {
+      const state = stateWith({ commits: { c1: { id: 'c1', message: 'x', parent: null } }, branches: { main: 'c1' } })
+      const result = applyCommand(state, parseCommand('git cherry-pick c9')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('errors when the commit is already the current branch head', () => {
+      const state = stateWith({ commits: { c1: { id: 'c1', message: 'x', parent: null } }, branches: { main: 'c1' } })
+      const result = applyCommand(state, parseCommand('git cherry-pick c1')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('errors when the commit is an ancestor of the current branch head', () => {
+      const state = stateWith({
+        commits: {
+          c1: { id: 'c1', message: 'x', parent: null },
+          c2: { id: 'c2', message: 'y', parent: 'c1' },
+        },
+        branches: { main: 'c2' },
+      })
+      const result = applyCommand(state, parseCommand('git cherry-pick c1')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('replays a commit from another branch onto the current branch tip', () => {
+      const state = stateWith({
+        commits: {
+          c1: { id: 'c1', message: 'base', parent: null },
+          c2: { id: 'c2', message: 'feature work', parent: 'c1' },
+        },
+        branches: { main: 'c1', feature: 'c2' },
+        currentBranch: 'main',
+      })
+      const result = applyCommand(state, parseCommand('git cherry-pick c2')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.commits['c3']).toEqual({ id: 'c3', message: 'feature work', parent: 'c1', replayedFrom: 'c2' })
+      expect(result.state.branches['main']).toBe('c3')
+      // original commit and branch are untouched
+      expect(result.state.branches['feature']).toBe('c2')
+    })
+
+    it('never mutates state', () => {
+      const state = stateWith({
+        commits: {
+          c1: { id: 'c1', message: 'base', parent: null },
+          c2: { id: 'c2', message: 'feature work', parent: 'c1' },
+        },
+        branches: { main: 'c1', feature: 'c2' },
+      })
+      applyCommand(state, parseCommand('git cherry-pick c2')!)
+      expect(state.commits['c3']).toBeUndefined()
+      expect(state.branches['main']).toBe('c1')
+    })
+  })
+
   describe('log', () => {
     it('lists commits from the current branch head to the root, most recent first', () => {
       const state = stateWith({

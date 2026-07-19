@@ -160,6 +160,38 @@ function handleTag(state: GitState, cmd: ParsedCommand): CommandResult {
   }
 }
 
+function handleCherryPick(state: GitState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.commitId) {
+    return { state, output: '"git cherry-pick" requires a commit id.', error: true }
+  }
+
+  const picked = state.commits[cmd.commitId]
+  if (!picked) {
+    return { state, output: `error: commit "${cmd.commitId}" not found.`, error: true }
+  }
+
+  const currentHead = state.branches[state.currentBranch]
+  if (currentHead !== undefined && isAncestor(state.commits, cmd.commitId, currentHead)) {
+    return {
+      state,
+      output: `error: nothing to cherry-pick — "${cmd.commitId}" is already part of the current branch history.`,
+      error: true,
+    }
+  }
+
+  const id = nextCommitId(state.commits)
+  const commit: Commit = { id, message: picked.message, parent: currentHead ?? null, replayedFrom: cmd.commitId }
+
+  return {
+    state: {
+      ...state,
+      commits: { ...state.commits, [id]: commit },
+      branches: { ...state.branches, [state.currentBranch]: id },
+    },
+    output: `[${state.currentBranch} ${id}] ${picked.message} (cherry picked from ${cmd.commitId})`,
+  }
+}
+
 function handleLog(state: GitState): CommandResult {
   const head = state.branches[state.currentBranch]
   if (head === undefined) {
@@ -187,5 +219,6 @@ export function applyCommand(state: GitState, cmd: ParsedCommand): CommandResult
     case 'merge': return handleMerge(state, cmd)
     case 'log': return handleLog(state)
     case 'tag': return handleTag(state, cmd)
+    case 'cherry-pick': return handleCherryPick(state, cmd)
   }
 }

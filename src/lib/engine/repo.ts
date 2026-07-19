@@ -33,7 +33,7 @@ export interface GitState {
 
 export type GitVerb =
   | 'add' | 'commit' | 'branch' | 'checkout' | 'merge' | 'log'
-  | 'tag'
+  | 'tag' | 'cherry-pick'
 
 export interface ParsedCommand {
   verb: GitVerb

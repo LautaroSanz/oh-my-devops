@@ -68,4 +68,8 @@ describe('parseCommand', () => {
       verb: 'tag', name: 'v1.0', annotated: true, message: 'Release 1.0',
     })
   })
+
+  it('parses git cherry-pick with a commit id', () => {
+    expect(parseCommand('git cherry-pick c2')).toEqual({ verb: 'cherry-pick', commitId: 'c2' })
+  })
 })
