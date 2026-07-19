@@ -1,9 +1,10 @@
-export type EntryType = 'file' | 'dir'
+export type EntryType = 'file' | 'dir' | 'symlink'
 
 export interface FileSystemEntry {
   type: EntryType
   permissions: string
   content?: string
+  linkTarget?: string // only present when type === 'symlink'; absolute path resolved at creation time
 }
 
 export type ProcessStatus = 'running' | 'killed'
@@ -20,7 +21,9 @@ export interface LinuxState {
   env: Record<string, string>
 }
 
-export type LinuxVerb = 'ls' | 'cd' | 'cat' | 'chmod' | 'ps' | 'kill' | 'export'
+export type LinuxVerb =
+  | 'ls' | 'cd' | 'cat' | 'chmod' | 'ps' | 'kill' | 'export'
+  | 'grep' | 'find' | 'ln' | 'echo'
 
 export interface ParsedCommand {
   verb: LinuxVerb
@@ -29,6 +32,19 @@ export interface ParsedCommand {
   pid?: number
   varName?: string
   varValue?: string
+  pattern?: string // grep <pattern>, find -name <pattern>
+  linkTarget?: string // ln -s <linkTarget> <path>
+  text?: string // echo <text>
+}
+
+export interface RedirectSpec {
+  mode: 'overwrite' | 'append' // '>' | '>>'
+  path: string
+}
+
+export interface CommandLine {
+  stages: ParsedCommand[] // length 1 for a plain command; >1 when piped
+  redirect?: RedirectSpec
 }
 
 export interface CommandResult {

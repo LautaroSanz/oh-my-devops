@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parseCommand } from './parser'
+import { parseCommand, parseCommandLine } from './parser'
 
 describe('parseCommand', () => {
   it('returns null for empty input', () => {
@@ -87,5 +87,108 @@ describe('parseCommand', () => {
 
   it('handles quoted paths with spaces', () => {
     expect(parseCommand('cat "my file.txt"')).toEqual({ verb: 'cat', path: 'my file.txt' })
+  })
+})
+
+describe('new verbs', () => {
+  it('parses grep with a pattern and a file', () => {
+    expect(parseCommand('grep error log.txt')).toEqual({ verb: 'grep', pattern: 'error', path: 'log.txt' })
+  })
+
+  it('parses grep with only a pattern, leaving path undefined (piped usage)', () => {
+    expect(parseCommand('grep error')).toEqual({ verb: 'grep', pattern: 'error', path: undefined })
+  })
+
+  it('parses find with a path and -name pattern', () => {
+    expect(parseCommand('find /srv -name "*.log"')).toEqual({ verb: 'find', path: '/srv', pattern: '*.log' })
+  })
+
+  it('parses find with only -name pattern, searching from cwd', () => {
+    expect(parseCommand('find -name config.txt')).toEqual({ verb: 'find', path: undefined, pattern: 'config.txt' })
+  })
+
+  it('parses ln -s with a target and link name', () => {
+    expect(parseCommand('ln -s /var/log/real.log shortcut.log')).toEqual({
+      verb: 'ln', linkTarget: '/var/log/real.log', path: 'shortcut.log',
+    })
+  })
+
+  it('parses ln without -s as an unsupported/empty form', () => {
+    expect(parseCommand('ln real.log shortcut.log')).toEqual({ verb: 'ln', linkTarget: undefined, path: undefined })
+  })
+
+  it('parses echo joining all remaining tokens with a space', () => {
+    expect(parseCommand('echo hello world')).toEqual({ verb: 'echo', text: 'hello world' })
+  })
+
+  it('parses echo with a quoted argument as one token', () => {
+    expect(parseCommand('echo "hello world"')).toEqual({ verb: 'echo', text: 'hello world' })
+  })
+
+  it('parses echo with no arguments as empty text', () => {
+    expect(parseCommand('echo')).toEqual({ verb: 'echo', text: '' })
+  })
+})
+
+describe('parseCommandLine', () => {
+  it('parses a single command with no pipe or redirect the same as parseCommand', () => {
+    expect(parseCommandLine('ls')).toEqual({ stages: [{ verb: 'ls' }], redirect: undefined })
+  })
+
+  it('returns null for empty input', () => {
+    expect(parseCommandLine('   ')).toBeNull()
+  })
+
+  it('splits two stages on a pipe', () => {
+    expect(parseCommandLine('cat log.txt | grep error')).toEqual({
+      stages: [
+        { verb: 'cat', path: 'log.txt' },
+        { verb: 'grep', pattern: 'error', path: undefined },
+      ],
+      redirect: undefined,
+    })
+  })
+
+  it('splits three stages on two pipes', () => {
+    const result = parseCommandLine('ls | grep foo | grep bar')
+    expect(result?.stages).toHaveLength(3)
+  })
+
+  it('returns null when a stage is empty (leading/trailing/double pipe)', () => {
+    expect(parseCommandLine('ls | | grep x')).toBeNull()
+    expect(parseCommandLine('| ls')).toBeNull()
+    expect(parseCommandLine('ls |')).toBeNull()
+  })
+
+  it('parses an overwrite redirect', () => {
+    expect(parseCommandLine('echo hola > out.txt')).toEqual({
+      stages: [{ verb: 'echo', text: 'hola' }],
+      redirect: { mode: 'overwrite', path: 'out.txt' },
+    })
+  })
+
+  it('parses an append redirect', () => {
+    expect(parseCommandLine('echo hola >> out.txt')).toEqual({
+      stages: [{ verb: 'echo', text: 'hola' }],
+      redirect: { mode: 'append', path: 'out.txt' },
+    })
+  })
+
+  it('combines a pipe with a trailing redirect', () => {
+    expect(parseCommandLine('cat log.txt | grep error > errors.txt')).toEqual({
+      stages: [
+        { verb: 'cat', path: 'log.txt' },
+        { verb: 'grep', pattern: 'error', path: undefined },
+      ],
+      redirect: { mode: 'overwrite', path: 'errors.txt' },
+    })
+  })
+
+  it('returns null when redirect has no target path', () => {
+    expect(parseCommandLine('echo hola >')).toBeNull()
+  })
+
+  it('returns null when any stage does not parse', () => {
+    expect(parseCommandLine('ls | sudo rm')).toBeNull()
   })
 })
