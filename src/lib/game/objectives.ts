@@ -1,10 +1,11 @@
-import type { CloudState, CloudVerb, InstanceStatus } from '../engine/cloud'
+import type { CloudState, CloudVerb, InstanceStatus, StorageClass } from '../engine/cloud'
 
 export type ObjectiveCheck =
   | { type: 'instanceStatus'; name: string; status: InstanceStatus }
   | { type: 'iamGrantExists'; principal: string; role: string }
   | { type: 'autoscaleConfig'; min: number; max: number }
   | { type: 'commandRan'; verb: CloudVerb; name?: string }
+  | { type: 'bucketStorageClass'; name: string; storageClass: StorageClass }
 
 export interface Objective {
   description: string

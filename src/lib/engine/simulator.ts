@@ -1,6 +1,8 @@
-import type { CloudState, InstanceState, IamGrant, ParsedCommand, CommandResult } from './cloud'
+import type { BucketState, CloudState, InstanceState, IamGrant, ParsedCommand, CommandResult, StorageClass } from './cloud'
+import { STORAGE_CLASSES } from './cloud'
 
 const DEFAULT_INSTANCE_SIZE = 'small'
+const VALID_STORAGE_CLASSES: ReadonlySet<string> = new Set(STORAGE_CLASSES)
 
 export function createCloudState(): CloudState {
   return { instances: {}, buckets: {}, iamGrants: [], autoscale: null }
@@ -109,6 +111,74 @@ function handleAutoscaleSet(state: CloudState, cmd: ParsedCommand): CommandResul
   }
 }
 
+function handleStorageSetClass(state: CloudState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name || !cmd.storageClass) {
+    return { state, output: '"cloud storage set-class" requires a name and a class.', error: true }
+  }
+
+  const existing = state.buckets[cmd.name]
+  if (!existing) {
+    return { state, output: `Error: bucket "${cmd.name}" not found.`, error: true }
+  }
+  if (!VALID_STORAGE_CLASSES.has(cmd.storageClass)) {
+    return { state, output: `Error: class must be one of ${[...STORAGE_CLASSES].join(', ')}.`, error: true }
+  }
+
+  const bucket: BucketState = { ...existing, storageClass: cmd.storageClass as StorageClass }
+
+  return {
+    state: { ...state, buckets: { ...state.buckets, [cmd.name]: bucket } },
+    output: `Bucket "${cmd.name}" storage class set to ${cmd.storageClass}.`,
+  }
+}
+
+function handleStorageLifecycle(state: CloudState, cmd: ParsedCommand): CommandResult {
+  if (!cmd.name || cmd.ticks === undefined || !cmd.storageClass) {
+    return { state, output: '"cloud storage lifecycle" requires a name, a tick count and a target class.', error: true }
+  }
+
+  const existing = state.buckets[cmd.name]
+  if (!existing) {
+    return { state, output: `Error: bucket "${cmd.name}" not found.`, error: true }
+  }
+  if (cmd.ticks <= 0) {
+    return { state, output: 'Error: tick count must be positive.', error: true }
+  }
+  if (!VALID_STORAGE_CLASSES.has(cmd.storageClass)) {
+    return { state, output: `Error: class must be one of ${[...STORAGE_CLASSES].join(', ')}.`, error: true }
+  }
+
+  const bucket: BucketState = {
+    ...existing,
+    lifecycleRule: { targetClass: cmd.storageClass as StorageClass, ticksRemaining: cmd.ticks },
+  }
+
+  return {
+    state: { ...state, buckets: { ...state.buckets, [cmd.name]: bucket } },
+    output: `Bucket "${cmd.name}" will transition to ${cmd.storageClass} in ${cmd.ticks} tick(s).`,
+  }
+}
+
+function handleClockTick(state: CloudState): CommandResult {
+  const buckets: Record<string, BucketState> = {}
+
+  for (const [name, bucket] of Object.entries(state.buckets)) {
+    if (!bucket.lifecycleRule) {
+      buckets[name] = bucket
+      continue
+    }
+
+    const ticksRemaining = bucket.lifecycleRule.ticksRemaining - 1
+    if (ticksRemaining <= 0) {
+      buckets[name] = { ...bucket, storageClass: bucket.lifecycleRule.targetClass, lifecycleRule: undefined }
+    } else {
+      buckets[name] = { ...bucket, lifecycleRule: { ...bucket.lifecycleRule, ticksRemaining } }
+    }
+  }
+
+  return { state: { ...state, buckets }, output: 'Tick advanced.' }
+}
+
 export function applyCommand(state: CloudState, cmd: ParsedCommand): CommandResult {
   switch (cmd.verb) {
     case 'instance-create': return handleInstanceCreate(state, cmd)
@@ -117,5 +187,8 @@ export function applyCommand(state: CloudState, cmd: ParsedCommand): CommandResu
     case 'storage-create': return handleStorageCreate(state, cmd)
     case 'iam-grant': return handleIamGrant(state, cmd)
     case 'autoscale-set': return handleAutoscaleSet(state, cmd)
+    case 'storage-set-class': return handleStorageSetClass(state, cmd)
+    case 'storage-lifecycle': return handleStorageLifecycle(state, cmd)
+    case 'clock-tick': return handleClockTick(state)
   }
 }

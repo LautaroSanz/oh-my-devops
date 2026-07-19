@@ -1,8 +1,9 @@
 import type { ParsedCommand, CloudVerb } from './cloud'
 
-const VALID_VERBS: ReadonlySet<string> = new Set([
+export const VALID_VERBS: ReadonlySet<string> = new Set([
   'instance-create', 'instance-stop', 'instance-list',
   'storage-create', 'iam-grant', 'autoscale-set',
+  'storage-set-class', 'storage-lifecycle', 'clock-tick',
 ])
 
 export function parseCommand(input: string): ParsedCommand | null {
@@ -31,6 +32,12 @@ export function parseCommand(input: string): ParsedCommand | null {
       return { verb: 'iam-grant', principal: rest[0], role: rest[1] }
     case 'autoscale-set':
       return { verb: 'autoscale-set', min: parseIntOrUndefined(rest[0]), max: parseIntOrUndefined(rest[1]) }
+    case 'storage-set-class':
+      return { verb: 'storage-set-class', name: rest[0], storageClass: rest[1] }
+    case 'storage-lifecycle':
+      return { verb: 'storage-lifecycle', name: rest[0], ticks: parseIntOrUndefined(rest[1]), storageClass: rest[2] }
+    case 'clock-tick':
+      return { verb: 'clock-tick' }
   }
 }
 

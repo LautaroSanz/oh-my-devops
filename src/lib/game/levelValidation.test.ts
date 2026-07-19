@@ -87,6 +87,70 @@ describe('collectLevelErrors', () => {
     expect(collectLevelErrors(level).some((e) => e.includes('check.type'))).toBe(true)
   })
 
+  it('flags a bucket with an invalid storageClass', () => {
+    const level = validLevel()
+    ;(level.initialState as Record<string, unknown>).buckets = {
+      data: { name: 'data', region: 'us-east1', storageClass: 'glacier' },
+    }
+    expect(collectLevelErrors(level).some((e) => e.includes('storageClass'))).toBe(true)
+  })
+
+  it('accepts a bucket with a valid storageClass', () => {
+    const level = validLevel()
+    ;(level.initialState as Record<string, unknown>).buckets = {
+      data: { name: 'data', region: 'us-east1', storageClass: 'archive' },
+    }
+    expect(collectLevelErrors(level)).toEqual([])
+  })
+
+  it('flags a bucket with a malformed lifecycleRule', () => {
+    const level = validLevel()
+    ;(level.initialState as Record<string, unknown>).buckets = {
+      data: { name: 'data', region: 'us-east1', lifecycleRule: { targetClass: 'archive' } },
+    }
+    expect(collectLevelErrors(level).some((e) => e.includes('lifecycleRule'))).toBe(true)
+  })
+
+  it('accepts a bucket with a well-formed lifecycleRule', () => {
+    const level = validLevel()
+    ;(level.initialState as Record<string, unknown>).buckets = {
+      data: { name: 'data', region: 'us-east1', lifecycleRule: { targetClass: 'archive', ticksRemaining: 2 } },
+    }
+    expect(collectLevelErrors(level)).toEqual([])
+  })
+
+  it('flags a bucketStorageClass check with an invalid storageClass', () => {
+    const level = {
+      ...validLevel(),
+      objectives: [{ description: 'x', check: { type: 'bucketStorageClass', name: 'data', storageClass: 'glacier' } }],
+    }
+    expect(collectLevelErrors(level).some((e) => e.includes('check.storageClass'))).toBe(true)
+  })
+
+  it('accepts a well-formed bucketStorageClass check', () => {
+    const level = {
+      ...validLevel(),
+      objectives: [{ description: 'x', check: { type: 'bucketStorageClass', name: 'data', storageClass: 'archive' } }],
+    }
+    expect(collectLevelErrors(level)).toEqual([])
+  })
+
+  it('flags a commandRan check referencing the new clock-tick verb only when misspelled', () => {
+    const level = {
+      ...validLevel(),
+      objectives: [{ description: 'x', check: { type: 'commandRan', verb: 'clock-ticks' } }],
+    }
+    expect(collectLevelErrors(level).some((e) => e.includes('check.verb'))).toBe(true)
+  })
+
+  it('accepts a commandRan check referencing the new clock-tick verb', () => {
+    const level = {
+      ...validLevel(),
+      objectives: [{ description: 'x', check: { type: 'commandRan', verb: 'clock-tick' } }],
+    }
+    expect(collectLevelErrors(level)).toEqual([])
+  })
+
   it('flags an autoscaleConfig check missing max', () => {
     const level = {
       ...validLevel(),

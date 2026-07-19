@@ -58,6 +58,22 @@ describe('checkObjective', () => {
     expect(checkObjective({ type: 'commandRan', verb: 'instance-stop', name: 'cache' }, state, ranCommands)).toBe(false)
     expect(checkObjective({ type: 'commandRan', verb: 'instance-create' }, state, ranCommands)).toBe(false)
   })
+
+  it('bucketStorageClass matches a bucket set to the expected storage class', () => {
+    const state = emptyState({ buckets: { data: { name: 'data', region: 'us-east1', storageClass: 'archive' } } })
+    expect(checkObjective({ type: 'bucketStorageClass', name: 'data', storageClass: 'archive' }, state, [])).toBe(true)
+    expect(checkObjective({ type: 'bucketStorageClass', name: 'data', storageClass: 'coldline' }, state, [])).toBe(false)
+  })
+
+  it('bucketStorageClass treats an absent storageClass as standard', () => {
+    const state = emptyState({ buckets: { data: { name: 'data', region: 'us-east1' } } })
+    expect(checkObjective({ type: 'bucketStorageClass', name: 'data', storageClass: 'standard' }, state, [])).toBe(true)
+  })
+
+  it('bucketStorageClass is false when the bucket does not exist', () => {
+    const state = emptyState()
+    expect(checkObjective({ type: 'bucketStorageClass', name: 'data', storageClass: 'archive' }, state, [])).toBe(false)
+  })
 })
 
 describe('checkAllObjectives', () => {

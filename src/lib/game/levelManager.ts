@@ -19,6 +19,8 @@ export function checkObjective(
       return ranCommands.some(
         (cmd) => cmd.verb === check.verb && (!check.name || cmd.name === check.name),
       )
+    case 'bucketStorageClass':
+      return (state.buckets[check.name]?.storageClass ?? 'standard') === check.storageClass
   }
 }
 

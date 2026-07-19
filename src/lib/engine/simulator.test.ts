@@ -200,6 +200,125 @@ describe('applyCommand', () => {
     })
   })
 
+  describe('storage set-class', () => {
+    it('sets the storage class on an existing bucket', () => {
+      const state = stateWith({ buckets: { data: { name: 'data', region: 'us-east1' } } })
+      const result = applyCommand(state, parseCommand('cloud storage set-class data archive')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.buckets['data'].storageClass).toBe('archive')
+    })
+
+    it('errors when the name or class is missing', () => {
+      const state = stateWith({ buckets: { data: { name: 'data', region: 'us-east1' } } })
+      const result = applyCommand(state, parseCommand('cloud storage set-class data')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('errors when the bucket does not exist', () => {
+      const state = stateWith()
+      const result = applyCommand(state, parseCommand('cloud storage set-class data archive')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('errors when the class is not a known storage class', () => {
+      const state = stateWith({ buckets: { data: { name: 'data', region: 'us-east1' } } })
+      const result = applyCommand(state, parseCommand('cloud storage set-class data glacier')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('never mutates state', () => {
+      const state = stateWith({ buckets: { data: { name: 'data', region: 'us-east1' } } })
+      applyCommand(state, parseCommand('cloud storage set-class data archive')!)
+      expect(state.buckets['data'].storageClass).toBeUndefined()
+    })
+  })
+
+  describe('storage lifecycle', () => {
+    it('schedules a lifecycle rule on an existing bucket', () => {
+      const state = stateWith({ buckets: { data: { name: 'data', region: 'us-east1' } } })
+      const result = applyCommand(state, parseCommand('cloud storage lifecycle data 2 coldline')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.buckets['data'].lifecycleRule).toEqual({ targetClass: 'coldline', ticksRemaining: 2 })
+    })
+
+    it('errors when the name, ticks or class is missing', () => {
+      const state = stateWith({ buckets: { data: { name: 'data', region: 'us-east1' } } })
+      const result = applyCommand(state, parseCommand('cloud storage lifecycle data 2')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('errors when the bucket does not exist', () => {
+      const state = stateWith()
+      const result = applyCommand(state, parseCommand('cloud storage lifecycle data 2 coldline')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('errors when ticks is not positive', () => {
+      const state = stateWith({ buckets: { data: { name: 'data', region: 'us-east1' } } })
+      const result = applyCommand(state, parseCommand('cloud storage lifecycle data 0 coldline')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('errors when the target class is not a known storage class', () => {
+      const state = stateWith({ buckets: { data: { name: 'data', region: 'us-east1' } } })
+      const result = applyCommand(state, parseCommand('cloud storage lifecycle data 2 glacier')!)
+      expect(result.error).toBe(true)
+    })
+
+    it('overwrites a previously scheduled rule', () => {
+      const state = stateWith({
+        buckets: { data: { name: 'data', region: 'us-east1', lifecycleRule: { targetClass: 'nearline', ticksRemaining: 5 } } },
+      })
+      const result = applyCommand(state, parseCommand('cloud storage lifecycle data 1 archive')!)
+      expect(result.state.buckets['data'].lifecycleRule).toEqual({ targetClass: 'archive', ticksRemaining: 1 })
+    })
+  })
+
+  describe('clock tick', () => {
+    it('decrements ticksRemaining without transitioning yet', () => {
+      const state = stateWith({
+        buckets: { data: { name: 'data', region: 'us-east1', lifecycleRule: { targetClass: 'archive', ticksRemaining: 2 } } },
+      })
+      const result = applyCommand(state, parseCommand('cloud clock tick')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.buckets['data'].lifecycleRule).toEqual({ targetClass: 'archive', ticksRemaining: 1 })
+      expect(result.state.buckets['data'].storageClass).toBeUndefined()
+    })
+
+    it('applies the transition and clears the rule once ticksRemaining reaches zero', () => {
+      const state = stateWith({
+        buckets: { data: { name: 'data', region: 'us-east1', lifecycleRule: { targetClass: 'archive', ticksRemaining: 1 } } },
+      })
+      const result = applyCommand(state, parseCommand('cloud clock tick')!)
+      expect(result.state.buckets['data'].storageClass).toBe('archive')
+      expect(result.state.buckets['data'].lifecycleRule).toBeUndefined()
+    })
+
+    it('does not reapply a rule once it has already fired', () => {
+      let state = stateWith({
+        buckets: { data: { name: 'data', region: 'us-east1', lifecycleRule: { targetClass: 'archive', ticksRemaining: 1 } } },
+      })
+      state = applyCommand(state, parseCommand('cloud clock tick')!).state
+      const result = applyCommand(state, parseCommand('cloud clock tick')!)
+      expect(result.state.buckets['data'].storageClass).toBe('archive')
+      expect(result.state.buckets['data'].lifecycleRule).toBeUndefined()
+    })
+
+    it('leaves buckets without a lifecycle rule untouched', () => {
+      const state = stateWith({ buckets: { data: { name: 'data', region: 'us-east1' } } })
+      const result = applyCommand(state, parseCommand('cloud clock tick')!)
+      expect(result.state.buckets['data']).toEqual({ name: 'data', region: 'us-east1' })
+    })
+
+    it('never mutates state', () => {
+      const state = stateWith({
+        buckets: { data: { name: 'data', region: 'us-east1', lifecycleRule: { targetClass: 'archive', ticksRemaining: 1 } } },
+      })
+      applyCommand(state, parseCommand('cloud clock tick')!)
+      expect(state.buckets['data'].lifecycleRule).toEqual({ targetClass: 'archive', ticksRemaining: 1 })
+    })
+  })
+
   it('createCloudState returns an empty state', () => {
     expect(createCloudState()).toEqual({ instances: {}, buckets: {}, iamGrants: [], autoscale: null })
   })

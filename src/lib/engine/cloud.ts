@@ -7,9 +7,19 @@ export interface InstanceState {
   status: InstanceStatus
 }
 
+export const STORAGE_CLASSES = ['standard', 'nearline', 'coldline', 'archive'] as const
+export type StorageClass = (typeof STORAGE_CLASSES)[number]
+
+export interface BucketLifecycleRule {
+  targetClass: StorageClass
+  ticksRemaining: number
+}
+
 export interface BucketState {
   name: string
   region: string
+  storageClass?: StorageClass
+  lifecycleRule?: BucketLifecycleRule
 }
 
 export interface IamGrant {
@@ -36,6 +46,9 @@ export type CloudVerb =
   | 'storage-create'
   | 'iam-grant'
   | 'autoscale-set'
+  | 'storage-set-class'
+  | 'storage-lifecycle'
+  | 'clock-tick'
 
 export interface ParsedCommand {
   verb: CloudVerb
@@ -46,6 +59,8 @@ export interface ParsedCommand {
   role?: string
   min?: number
   max?: number
+  storageClass?: string
+  ticks?: number
 }
 
 export interface CommandResult {

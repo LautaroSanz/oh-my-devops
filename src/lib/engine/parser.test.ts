@@ -62,4 +62,26 @@ describe('parseCommand', () => {
   it('handles quoted instance names', () => {
     expect(parseCommand('cloud instance stop "web prod"')).toEqual({ verb: 'instance-stop', name: 'web prod' })
   })
+
+  it('parses "cloud storage set-class" with a name and a class', () => {
+    expect(parseCommand('cloud storage set-class data archive')).toEqual({
+      verb: 'storage-set-class', name: 'data', storageClass: 'archive',
+    })
+  })
+
+  it('parses "cloud storage lifecycle" with a name, tick count and target class', () => {
+    expect(parseCommand('cloud storage lifecycle data 3 archive')).toEqual({
+      verb: 'storage-lifecycle', name: 'data', ticks: 3, storageClass: 'archive',
+    })
+  })
+
+  it('parses "cloud storage lifecycle" with a non-numeric tick count as undefined', () => {
+    expect(parseCommand('cloud storage lifecycle data soon archive')).toEqual({
+      verb: 'storage-lifecycle', name: 'data', ticks: undefined, storageClass: 'archive',
+    })
+  })
+
+  it('parses "cloud clock tick" with no arguments', () => {
+    expect(parseCommand('cloud clock tick')).toEqual({ verb: 'clock-tick' })
+  })
 })

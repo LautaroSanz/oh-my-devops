@@ -1,20 +1,16 @@
+import { STORAGE_CLASSES } from '../engine/cloud'
+import { VALID_VERBS } from '../engine/parser'
 import type { Level, ObjectiveCheck } from './objectives'
 
 const VALID_CATEGORIES: ReadonlySet<string> = new Set(['basics', 'challenges'])
 const VALID_INSTANCE_STATUSES: ReadonlySet<string> = new Set(['running', 'stopped'])
+const VALID_STORAGE_CLASSES: ReadonlySet<string> = new Set(STORAGE_CLASSES)
 const VALID_CHECK_TYPES: ReadonlySet<string> = new Set([
   'instanceStatus',
   'iamGrantExists',
   'autoscaleConfig',
   'commandRan',
-])
-const VALID_VERBS: ReadonlySet<string> = new Set([
-  'instance-create',
-  'instance-stop',
-  'instance-list',
-  'storage-create',
-  'iam-grant',
-  'autoscale-set',
+  'bucketStorageClass',
 ])
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -45,6 +41,20 @@ function validateBucket(id: string, name: string, value: unknown, errors: string
   }
   if (typeof value.name !== 'string') errors.push(`level '${id}': bucket '${name}'.name must be a string`)
   if (typeof value.region !== 'string') errors.push(`level '${id}': bucket '${name}'.region must be a string`)
+  if (value.storageClass !== undefined && (typeof value.storageClass !== 'string' || !VALID_STORAGE_CLASSES.has(value.storageClass))) {
+    errors.push(`level '${id}': bucket '${name}'.storageClass must be one of ${[...STORAGE_CLASSES].join(', ')} when present`)
+  }
+  if (value.lifecycleRule !== undefined) {
+    const rule = value.lifecycleRule
+    const validRule =
+      isRecord(rule) &&
+      typeof rule.ticksRemaining === 'number' &&
+      typeof rule.targetClass === 'string' &&
+      VALID_STORAGE_CLASSES.has(rule.targetClass)
+    if (!validRule) {
+      errors.push(`level '${id}': bucket '${name}'.lifecycleRule must be { targetClass, ticksRemaining } when present`)
+    }
+  }
 }
 
 function validateIamGrant(id: string, index: number, value: unknown, errors: string[]): void {
@@ -123,6 +133,12 @@ function validateObjectiveCheck(id: string, index: number, check: unknown, error
       }
       if (check.name !== undefined && typeof check.name !== 'string') {
         errors.push(`level '${id}': objectives[${index}].check.name must be a string when present`)
+      }
+      break
+    case 'bucketStorageClass':
+      if (typeof check.name !== 'string') errors.push(`level '${id}': objectives[${index}].check.name must be a string`)
+      if (typeof check.storageClass !== 'string' || !VALID_STORAGE_CLASSES.has(check.storageClass)) {
+        errors.push(`level '${id}': objectives[${index}].check.storageClass must be one of ${[...STORAGE_CLASSES].join(', ')}`)
       }
       break
   }
