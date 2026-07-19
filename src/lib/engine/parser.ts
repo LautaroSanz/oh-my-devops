@@ -1,7 +1,7 @@
 import type { ParsedCommand, PipelineVerb } from './resources'
 
-const VALID_VERBS: ReadonlySet<string> = new Set(['trigger', 'status', 'logs', 'retry', 'approve', 'cancel'])
-const VERBS_WITH_STAGE_ARG: ReadonlySet<string> = new Set(['logs', 'retry'])
+const VALID_VERBS: ReadonlySet<string> = new Set(['trigger', 'status', 'logs', 'retry', 'approve', 'cancel', 'skip', 'artifacts'])
+const VERBS_WITH_STAGE_ARG: ReadonlySet<string> = new Set(['logs', 'retry', 'skip'])
 
 export function parseCommand(input: string): ParsedCommand | null {
   const trimmed = input.trim()

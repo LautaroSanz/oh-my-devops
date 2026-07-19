@@ -58,4 +58,14 @@ describe('parseCommand', () => {
     expect(cmd?.verb).toBe('trigger')
     expect(cmd?.flags['force']).toBe(true)
   })
+
+  it('parses pipeline skip with a stage name', () => {
+    const cmd = parseCommand('pipeline skip lint')
+    expect(cmd).toEqual({ verb: 'skip', stage: 'lint', flags: {}, args: ['lint'] })
+  })
+
+  it('parses pipeline artifacts with no stage', () => {
+    const cmd = parseCommand('pipeline artifacts')
+    expect(cmd).toEqual({ verb: 'artifacts', flags: {}, args: [] })
+  })
 })
