@@ -47,3 +47,29 @@ describe('isLevelUnlocked', () => {
     expect(isLevelUnlocked(level('challenges-01'), [level('challenges-01')], {})).toBe(false)
   })
 })
+
+const ALL_LEVELS_3TIER = [...ALL_LEVELS, level('advanced-01')]
+
+describe('isLevelUnlocked — advanced tier', () => {
+  it('advanced levels are locked when no challenges are completed', () => {
+    expect(isLevelUnlocked(level('advanced-01'), ALL_LEVELS_3TIER, {})).toBe(false)
+  })
+
+  it('advanced levels are locked when only some challenges are completed', () => {
+    const p = progress({ 'challenges-01': { completed: true } })
+    expect(isLevelUnlocked(level('advanced-01'), ALL_LEVELS_3TIER, p)).toBe(false)
+  })
+
+  it('advanced levels unlock once every challenges level is completed', () => {
+    const p = progress({ 'challenges-01': { completed: true }, 'challenges-02': { completed: true } })
+    expect(isLevelUnlocked(level('advanced-01'), ALL_LEVELS_3TIER, p)).toBe(true)
+  })
+
+  it('advanced levels stay locked when there are no challenges levels at all', () => {
+    expect(isLevelUnlocked(level('advanced-01'), [level('advanced-01')], {})).toBe(false)
+  })
+
+  it('basics levels are always unlocked even in a 3-tier level set', () => {
+    expect(isLevelUnlocked(level('basics-01'), ALL_LEVELS_3TIER, {})).toBe(true)
+  })
+})

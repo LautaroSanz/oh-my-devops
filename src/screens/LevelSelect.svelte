@@ -9,10 +9,12 @@
   const levels = getAllLevels()
   const basics = levels.filter((l) => l.id.startsWith('basics'))
   const challenges = levels.filter((l) => l.id.startsWith('challenges'))
+  const advanced = levels.filter((l) => l.id.startsWith('advanced'))
   const allAchievements = getAllAchievements()
 
   const earned = $derived(checkAchievements($playerSave.levels, $playerSave.stats, levels.length))
   const anyChallengeLocked = $derived(challenges.some((l) => !isLevelUnlocked(l, levels, $playerSave.levels)))
+  const anyAdvancedLocked = $derived(advanced.some((l) => !isLevelUnlocked(l, levels, $playerSave.levels)))
 
   function locked(level: Level): boolean {
     return !isLevelUnlocked(level, levels, $playerSave.levels)
@@ -64,6 +66,30 @@
     {/if}
     <ul>
       {#each challenges as level (level.id)}
+        <li>
+          <button
+            onclick={() => select(level)}
+            disabled={locked(level)}
+            class:locked={locked(level)}
+          >
+            <span class="title">{locked(level) ? '🔒 ' : ''}{level.title}</span>
+            <span class="desc">{level.description}</span>
+            {#if !locked(level) && stars(level) > 0}
+              <span class="stars">{starDisplay(level)}</span>
+            {/if}
+          </button>
+        </li>
+      {/each}
+    </ul>
+  </section>
+
+  <section>
+    <h2>Avanzado</h2>
+    {#if anyAdvancedLocked}
+      <p class="lock-note">🔒 Completá todos los desafíos para desbloquear el nivel avanzado</p>
+    {/if}
+    <ul>
+      {#each advanced as level (level.id)}
         <li>
           <button
             onclick={() => select(level)}
