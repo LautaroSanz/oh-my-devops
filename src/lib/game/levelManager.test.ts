@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import { checkObjective, checkAllObjectives, registerLevel, loadLevel, getAllLevels } from './levelManager'
+import { createNetState } from '../engine/simulator'
 import type { NetState, ParsedCommand } from '../engine/network'
 import type { Level } from './objectives'
+import type { ObjectiveCheck } from './objectives'
 
 describe('checkObjective', () => {
   it('firewallRule matches an explicit rule for the given port', () => {
@@ -29,6 +31,43 @@ describe('checkObjective', () => {
     expect(checkObjective({ type: 'commandRan', verb: 'ping', host: 'web' }, state, ranCommands)).toBe(true)
     expect(checkObjective({ type: 'commandRan', verb: 'ping', host: 'db' }, state, ranCommands)).toBe(false)
     expect(checkObjective({ type: 'commandRan', verb: 'dig' }, state, ranCommands)).toBe(false)
+  })
+
+  it('scopedFirewallRule objective is satisfied when a matching rule with that action exists', () => {
+    const state = { ...createNetState(), scopedFirewall: [{ port: 80, fromSubnet: 'operator', action: 'allow' as const }] }
+    const check: ObjectiveCheck = { type: 'scopedFirewallRule', port: 80, fromSubnet: 'operator', action: 'allow' }
+    expect(checkObjective(check, state, [])).toBe(true)
+  })
+
+  it('scopedFirewallRule objective is not satisfied when the action differs', () => {
+    const state = { ...createNetState(), scopedFirewall: [{ port: 80, fromSubnet: 'operator', action: 'deny' as const }] }
+    const check: ObjectiveCheck = { type: 'scopedFirewallRule', port: 80, fromSubnet: 'operator', action: 'allow' }
+    expect(checkObjective(check, state, [])).toBe(false)
+  })
+
+  it('hostReachable objective is satisfied when the host is currently reachable', () => {
+    const state = {
+      ...createNetState(),
+      hosts: { web: { name: 'web', ip: '10.0.0.5', port: 80, protocol: 'HTTP' } },
+      firewall: { '80': 'allow' as const },
+    }
+    const check: ObjectiveCheck = { type: 'hostReachable', host: 'web', reachable: true }
+    expect(checkObjective(check, state, [])).toBe(true)
+  })
+
+  it('hostReachable objective can assert a negative (still unreachable)', () => {
+    const state = {
+      ...createNetState(),
+      hosts: { db: { name: 'db', ip: '10.0.0.20', port: 5432, protocol: 'TCP', subnet: 'data' } },
+    }
+    const check: ObjectiveCheck = { type: 'hostReachable', host: 'db', reachable: false }
+    expect(checkObjective(check, state, [])).toBe(true)
+  })
+
+  it('hostReachable is false for an unknown host regardless of the expected value', () => {
+    const state = createNetState()
+    expect(checkObjective({ type: 'hostReachable', host: 'ghost', reachable: true }, state, [])).toBe(false)
+    expect(checkObjective({ type: 'hostReachable', host: 'ghost', reachable: false }, state, [])).toBe(false)
   })
 })
 

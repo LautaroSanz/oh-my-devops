@@ -1,5 +1,6 @@
 import type { NetState, ParsedCommand } from '../engine/network'
 import type { Level, ObjectiveCheck } from './objectives'
+import { hasRoute, matchScopedFirewall, OPERATOR_SUBNET } from '../engine/simulator'
 
 export function checkObjective(
   check: ObjectiveCheck,
@@ -23,10 +24,22 @@ export function checkObjective(
           (check.port === undefined || cmd.port === check.port),
       )
     case 'scopedFirewallRule':
-    case 'hostReachable':
-      // Real evaluation lands in a later task; unreachable from any currently
-      // shipped level, so fail closed rather than silently passing.
-      return false
+      return state.scopedFirewall.some(
+        (r) =>
+          r.port === check.port &&
+          r.fromSubnet === check.fromSubnet &&
+          r.protocol === check.protocol &&
+          r.action === check.action,
+      )
+    case 'hostReachable': {
+      const host = state.hosts[check.host]
+      if (!host) return false
+      const hasRouteToHost = host.subnet === undefined || hasRoute(state, OPERATOR_SUBNET, host.subnet)
+      const scoped = matchScopedFirewall(state, host.port, host.protocol)
+      const action = scoped ?? (state.firewall[String(host.port)] ?? 'deny')
+      const reachable = hasRouteToHost && action === 'allow'
+      return reachable === check.reachable
+    }
   }
 }
 
