@@ -34,12 +34,21 @@ function resolveAttributes(
 
 function handlePlan(state: IacState): CommandResult {
   const lines: string[] = []
+  let toAdd = 0
+  let toChange = 0
   for (const r of Object.values(state.resources)) {
-    if (r.status === 'planned') lines.push(`+ ${resourceKey(r)} will be created`)
-    else if (r.status === 'drifted') lines.push(`~ ${resourceKey(r)} will be updated`)
+    if (r.status === 'planned') {
+      lines.push(`+ ${resourceKey(r)} will be created`)
+      toAdd++
+    } else if (r.status === 'drifted') {
+      lines.push(`~ ${resourceKey(r)} will be updated`)
+      toChange++
+    }
   }
   if (lines.length === 0) return { state, output: 'No changes. Infrastructure is up-to-date.' }
-  return { state, output: lines.join('\n') }
+
+  const summary = `Plan: ${toAdd} to add, ${toChange} to change, 0 to destroy.`
+  return { state, output: `${lines.join('\n')}\n\n${summary}` }
 }
 
 function handleApply(state: IacState): CommandResult {

@@ -47,6 +47,21 @@ describe('applyCommand', () => {
       applyCommand(state, parseCommand('iac plan')!)
       expect(state.resources['instance.web'].status).toBe('planned')
     })
+
+    it('ends with a Terraform-style summary line counting adds and changes', () => {
+      const state = stateWith(
+        resource({ type: 'instance', name: 'web', status: 'planned' }),
+        resource({ type: 'network', name: 'vpc', status: 'drifted', attributes: { cidr: '10.0.0.0/8' }, desiredAttributes: { cidr: '10.0.0.0/16' } }),
+      )
+      const result = applyCommand(state, parseCommand('iac plan')!)
+      expect(result.output).toContain('Plan: 1 to add, 1 to change, 0 to destroy.')
+    })
+
+    it('does not append a summary line when there is nothing to plan', () => {
+      const state = stateWith(resource({ status: 'applied' }))
+      const result = applyCommand(state, parseCommand('iac plan')!)
+      expect(result.output).toBe('No changes. Infrastructure is up-to-date.')
+    })
   })
 
   describe('apply', () => {
