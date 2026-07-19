@@ -1,6 +1,6 @@
 import type { MonitoringState, MonVerb, AlertStatus } from '../engine/monitoring'
 
-export type LevelCategory = 'basics' | 'challenges'
+export type LevelCategory = 'basics' | 'challenges' | 'advanced'
 
 export type ObjectiveCheck =
   | { type: 'commandRan'; verb: MonVerb; name?: string }

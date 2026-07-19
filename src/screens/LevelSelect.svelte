@@ -8,13 +8,24 @@
   const levels = getAllLevels()
   const achievementDefs = getAllAchievements()
   const basicsLevels = levels.filter((l) => l.category === 'basics')
+  const challengesLevels = levels.filter((l) => l.category === 'challenges')
 
   const allBasicsComplete = $derived(
     basicsLevels.length > 0 && basicsLevels.every((l) => $playerSave.levels[l.id]?.completed === true),
   )
+  const allChallengesComplete = $derived(
+    challengesLevels.length > 0 && challengesLevels.every((l) => $playerSave.levels[l.id]?.completed === true),
+  )
 
   function isLocked(level: Level): boolean {
-    return level.category === 'challenges' && !allBasicsComplete
+    if (level.category === 'challenges') return !allBasicsComplete
+    if (level.category === 'advanced') return !allChallengesComplete
+    return false
+  }
+
+  function lockedMessage(level: Level): string {
+    if (level.category === 'advanced') return 'Completá los desafíos para desbloquear'
+    return 'Completá los niveles básicos para desbloquear'
   }
 
   function onSelectLevel(level: Level): void {
@@ -50,7 +61,7 @@
       <li>
         <button class:locked onclick={() => onSelectLevel(level)} disabled={locked}>
           <span class="title">{locked ? '🔒 ' : ''}{level.title}</span>
-          <span class="desc">{locked ? 'Completá los niveles básicos para desbloquear' : level.description}</span>
+          <span class="desc">{locked ? lockedMessage(level) : level.description}</span>
           {#if progress?.completed}
             <span class="stars">{'⭐'.repeat(progress.stars)}</span>
           {/if}

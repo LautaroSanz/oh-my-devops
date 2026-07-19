@@ -1,0 +1,21 @@
+{
+  "id": "advanced-06",
+  "title": "Definir un SLO",
+  "description": "success_rate viene débil. Corregila para que cumpla el objetivo, definí un SLO sobre ella con mon slo create, y consultá cuánto presupuesto de error le queda.",
+  "category": "advanced",
+  "initialState": {
+    "metrics": { "success_rate": 99.5 },
+    "alerts": {},
+    "logs": []
+  },
+  "objectives": [
+    { "description": "Corregí success_rate para que supere el objetivo de 99.9%", "check": { "type": "commandRan", "verb": "metricsSet", "name": "success_rate" } },
+    { "description": "Creá el SLO 'checkout_slo' sobre success_rate con target 99.9", "check": { "type": "commandRan", "verb": "sloCreate", "name": "checkout_slo" } },
+    { "description": "Confirmá que el presupuesto de error de 'checkout_slo' está en verde", "check": { "type": "sloBudget", "name": "checkout_slo", "minBudget": 0 } }
+  ],
+  "hints": [
+    "Probá mon metrics set success_rate 99.95",
+    "Probá mon slo create checkout_slo success_rate 99.9",
+    "Probá mon slo checkout_slo para ver el presupuesto restante"
+  ]
+}

@@ -25,11 +25,38 @@ const SOLUTIONS: Record<string, string[]> = {
   ],
   'challenges-03': ['mon alert create high_memory memory_usage_pct 90', 'mon ack high_memory'],
   'challenges-04': ['mon logs checkout', 'mon ack high_checkout_latency', 'mon ack high_checkout_errors'],
+  'advanced-01': ['mon metrics http_error_rate{region=us-east}'],
+  'advanced-02': ['mon alert create high_cpu cpu_usage 80 --for 3', 'mon tick', 'mon tick', 'mon tick'],
+  'advanced-03': ['mon metrics set checkout_latency_ms 400', 'mon tick'],
+  'advanced-04': ['mon metrics set connections_pct 80', 'mon tick'],
+  'advanced-05': ['mon record error_ratio errors_total / requests_total'],
+  'advanced-06': [
+    'mon metrics set success_rate 99.95',
+    'mon slo create checkout_slo success_rate 99.9',
+    'mon slo checkout_slo',
+  ],
+  'advanced-07': ['mon silence flaky_check 5'],
+  'advanced-08': ['mon silence high_cpu 2', 'mon tick', 'mon tick'],
+  'advanced-09': [
+    'mon tick',
+    'mon tick',
+    'mon logs checkout',
+    'mon metrics set error_rate_pct 2',
+    'mon tick',
+  ],
+  'advanced-10': [
+    'mon metrics latency_p99_ms{service=payments}',
+    'mon metrics set checkout_success_pct 99.95',
+    'mon slo create checkout_slo checkout_success_pct 99.9',
+    'mon metrics set connections_pct 80',
+    'mon tick',
+    'mon silence flaky_check 5',
+  ],
 }
 
 describe('level content', () => {
-  it('registers exactly 8 levels', () => {
-    expect(getAllLevels().length).toBe(8)
+  it('registers exactly 18 levels', () => {
+    expect(getAllLevels().length).toBe(18)
   })
 
   it('every registered level has a scripted solution to verify against', () => {
@@ -40,7 +67,11 @@ describe('level content', () => {
 
   it('every level id has a category consistent with its file prefix', () => {
     for (const level of getAllLevels()) {
-      const expectedCategory = level.id.startsWith('challenges') ? 'challenges' : 'basics'
+      const expectedCategory = level.id.startsWith('challenges')
+        ? 'challenges'
+        : level.id.startsWith('advanced')
+          ? 'advanced'
+          : 'basics'
       expect(level.category).toBe(expectedCategory)
     }
   })

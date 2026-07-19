@@ -11,7 +11,7 @@ import type {
   AlertCondition,
 } from '../engine/monitoring'
 
-const VALID_CATEGORIES: ReadonlySet<string> = new Set(['basics', 'challenges'])
+const VALID_CATEGORIES: ReadonlySet<string> = new Set(['basics', 'challenges', 'advanced'])
 const VALID_VERBS: ReadonlySet<string> = new Set([
   'metrics',
   'metricsSet',

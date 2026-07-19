@@ -1,0 +1,18 @@
+{
+  "id": "advanced-05",
+  "title": "Métricas derivadas",
+  "description": "Nadie calculó todavía la tasa de error de errors_total sobre requests_total. Usá mon record para crear esa métrica derivada.",
+  "category": "advanced",
+  "initialState": {
+    "metrics": { "errors_total": 50, "requests_total": 1000 },
+    "alerts": {},
+    "logs": []
+  },
+  "objectives": [
+    { "description": "Calculá error_ratio como errors_total dividido requests_total", "check": { "type": "metricValue", "name": "error_ratio", "value": 0.05 } }
+  ],
+  "hints": [
+    "mon record crea una métrica a partir de dos existentes: mon record <nombre> <metricA> <operador> <metricB>",
+    "Probá mon record error_ratio errors_total / requests_total"
+  ]
+}

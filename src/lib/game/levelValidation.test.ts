@@ -55,7 +55,7 @@ describe('validateLevel', () => {
   })
 
   it('throws when category is not one of the valid values', () => {
-    const raw = validRawLevel({ category: 'advanced' })
+    const raw = validRawLevel({ category: 'expert' })
     expect(() => validateLevel(raw)).toThrow(/field "category"/)
   })
 

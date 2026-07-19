@@ -1,0 +1,19 @@
+{
+  "id": "advanced-02",
+  "title": "Alertas con período de gracia",
+  "description": "cpu_usage ya está por encima de lo normal, pero no querés que la alerta dispare al toque ante un pico pasajero. Dale un período de gracia con --for antes de que se confirme.",
+  "category": "advanced",
+  "initialState": {
+    "metrics": { "cpu_usage": 95 },
+    "alerts": {},
+    "logs": []
+  },
+  "objectives": [
+    { "description": "Creá 'high_cpu' sobre cpu_usage con umbral 80 y --for 3, y avanzá el reloj hasta que se confirme", "check": { "type": "alertStatus", "name": "high_cpu", "status": "firing" } }
+  ],
+  "hints": [
+    "Probá mon alert create high_cpu cpu_usage 80 --for 3",
+    "La alerta queda en 'pending' hasta que pasen los ciclos indicados — avanzalos con mon tick",
+    "Necesitás 3 mon tick después de crear la alerta para que pase a 'firing'"
+  ]
+}

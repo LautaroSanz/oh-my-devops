@@ -1,0 +1,17 @@
+{
+  "id": "advanced-07",
+  "title": "Silenciar una alerta ruidosa",
+  "description": "'flaky_check' dispara de nuevo por enésima vez esta semana — ya se sabe que es ruidosa. Silenciala mientras el equipo decide qué hacer con el umbral.",
+  "category": "advanced",
+  "initialState": {
+    "metrics": { "flaky_metric": 12 },
+    "alerts": {
+      "flaky_check": { "name": "flaky_check", "metric": "flaky_metric", "threshold": 10, "status": "firing" }
+    },
+    "logs": []
+  },
+  "objectives": [
+    { "description": "Silenciá 'flaky_check' por 5 ciclos", "check": { "type": "alertStatus", "name": "flaky_check", "status": "silenced" } }
+  ],
+  "hints": ["Probá mon silence flaky_check 5"]
+}

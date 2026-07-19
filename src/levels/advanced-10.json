@@ -1,0 +1,44 @@
+{
+  "id": "advanced-10",
+  "title": "Guardia de fin de sprint",
+  "description": "Cierre de sprint agitado: revisá la latencia p99 de 'payments' por región, poné en orden el SLO de checkout, terminá de confirmar 'db_saturation' y silenciá la alerta ruidosa de siempre.",
+  "category": "advanced",
+  "initialState": {
+    "metrics": {
+      "connections_pct": 40,
+      "memory_usage_pct": 92,
+      "checkout_success_pct": 99.4,
+      "flaky_metric": 12
+    },
+    "labeledMetrics": [
+      { "name": "latency_p99_ms", "type": "gauge", "labels": { "service": "payments" }, "value": 950 },
+      { "name": "latency_p99_ms", "type": "gauge", "labels": { "service": "checkout" }, "value": 300 }
+    ],
+    "alerts": {
+      "db_saturation": {
+        "name": "db_saturation",
+        "metric": "memory_usage_pct",
+        "threshold": 85,
+        "status": "ok",
+        "additionalConditions": [{ "metric": "connections_pct", "threshold": 70 }]
+      },
+      "flaky_check": { "name": "flaky_check", "metric": "flaky_metric", "threshold": 10, "status": "firing" }
+    },
+    "logs": []
+  },
+  "objectives": [
+    { "description": "Consultá la latencia p99 del servicio 'payments'", "check": { "type": "commandRan", "verb": "metrics", "name": "latency_p99_ms" } },
+    { "description": "Corregí checkout_success_pct y creá el SLO 'checkout_slo' sobre ella con target 99.9", "check": { "type": "commandRan", "verb": "sloCreate", "name": "checkout_slo" } },
+    { "description": "Confirmá que el presupuesto de error de 'checkout_slo' está en verde", "check": { "type": "sloBudget", "name": "checkout_slo", "minBudget": 0 } },
+    { "description": "Corregí connections_pct y avanzá el reloj para que 'db_saturation' termine de disparar", "check": { "type": "alertStatus", "name": "db_saturation", "status": "firing" } },
+    { "description": "Silenciá 'flaky_check' por 5 ciclos", "check": { "type": "alertStatus", "name": "flaky_check", "status": "silenced" } }
+  ],
+  "hints": [
+    "Probá mon metrics latency_p99_ms{service=payments}",
+    "Probá mon metrics set checkout_success_pct 99.95",
+    "Probá mon slo create checkout_slo checkout_success_pct 99.9",
+    "Probá mon metrics set connections_pct 80",
+    "Probá mon tick",
+    "Probá mon silence flaky_check 5"
+  ]
+}

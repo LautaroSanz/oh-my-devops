@@ -1,0 +1,21 @@
+{
+  "id": "advanced-03",
+  "title": "Resolver una alerta",
+  "description": "'high_latency' sigue en 'firing' porque checkout_latency_ms nunca bajó. Corregí la métrica y avanzá el reloj para que se re-evalúe.",
+  "category": "advanced",
+  "initialState": {
+    "metrics": { "checkout_latency_ms": 1200 },
+    "alerts": {
+      "high_latency": { "name": "high_latency", "metric": "checkout_latency_ms", "threshold": 800, "status": "firing" }
+    },
+    "logs": []
+  },
+  "objectives": [
+    { "description": "Bajá checkout_latency_ms por debajo de 800 y avanzá el reloj", "check": { "type": "alertStatus", "name": "high_latency", "status": "resolved" } }
+  ],
+  "hints": [
+    "Probá mon metrics set checkout_latency_ms 400",
+    "Las alertas no se re-evalúan solas — corré mon tick después de cambiar la métrica",
+    "Probá mon tick"
+  ]
+}

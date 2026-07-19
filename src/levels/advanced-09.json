@@ -1,0 +1,26 @@
+{
+  "id": "advanced-09",
+  "title": "Un incidente de punta a punta",
+  "description": "'high_error_rate' está en 'pending' desde hace un rato. Avanzá el reloj para confirmar que dispara, revisá los logs de 'checkout' para encontrar la causa, corregí error_rate_pct, y avanzá el reloj de nuevo para resolverla.",
+  "category": "advanced",
+  "initialState": {
+    "metrics": { "error_rate_pct": 9 },
+    "alerts": {
+      "high_error_rate": { "name": "high_error_rate", "metric": "error_rate_pct", "threshold": 5, "status": "pending", "forCycles": 2, "pendingSince": 0 }
+    },
+    "logs": [
+      { "service": "checkout", "message": "ERROR payment provider devolviendo 500s de forma intermitente" },
+      { "service": "checkout", "message": "WARN reintentos agotados para el 12% de las requests" }
+    ]
+  },
+  "objectives": [
+    { "description": "Avanzá el reloj hasta que 'high_error_rate' termine de confirmarse", "check": { "type": "commandRan", "verb": "tick" } },
+    { "description": "Corregí error_rate_pct y avanzá el reloj de nuevo para resolver 'high_error_rate'", "check": { "type": "alertStatus", "name": "high_error_rate", "status": "resolved" } }
+  ],
+  "hints": [
+    "Probá mon tick dos veces para que pase de 'pending' a 'firing'",
+    "Probá mon logs checkout para investigar la causa",
+    "Probá mon metrics set error_rate_pct 2",
+    "Probá mon tick de nuevo para resolver la alerta"
+  ]
+}
