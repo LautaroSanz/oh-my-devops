@@ -1,0 +1,36 @@
+{
+  "id": "expert-09",
+  "title": "Auditoría completa de la nube",
+  "description": "Cierre de trimestre: bajá el costo de 'legacy', etiquetá 'app', archivá 'archive-data' con su ciclo de vida, medí la carga para el autoescalado, y retirale el acceso a 'contractor' que ya no trabaja en el proyecto.",
+  "category": "expert",
+  "initialState": {
+    "instances": {
+      "app": { "name": "app", "zone": "us-east1", "size": "medium", "status": "running" },
+      "legacy": { "name": "legacy", "zone": "us-east1", "size": "large", "status": "running" }
+    },
+    "buckets": {
+      "archive-data": { "name": "archive-data", "region": "us-east1" }
+    },
+    "iamGrants": [
+      { "principal": "contractor", "role": "admin" }
+    ],
+    "autoscale": { "min": 3, "max": 9 }
+  },
+  "objectives": [
+    { "description": "Achicá 'legacy' a un tamaño más barato", "check": { "type": "commandRan", "verb": "instance-resize", "name": "legacy" } },
+    { "description": "Bajá el costo estimado a $5/hora o menos", "check": { "type": "costUnderBudget", "maxHourlyCost": 5 } },
+    { "description": "Etiquetá 'app' con team=platform", "check": { "type": "resourceTagged", "kind": "instance", "name": "app", "key": "team", "value": "platform" } },
+    { "description": "Llevá 'archive-data' a la clase 'archive'", "check": { "type": "bucketStorageClass", "name": "archive-data", "storageClass": "archive" } },
+    { "description": "Con 50% de carga, el autoescalado debería recomendar 6 instancias", "check": { "type": "autoscaleCurrentInstances", "count": 6 } },
+    { "description": "'contractor' no debería conservar acceso de administrador", "check": { "type": "iamAccessCheck", "principal": "contractor", "action": "admin", "expected": false } }
+  ],
+  "hints": [
+    "Probá cloud instance resize legacy small",
+    "Probá cloud instance tag app team platform",
+    "Probá cloud storage lifecycle archive-data 1 archive",
+    "Probá cloud load set 50",
+    "Un solo cloud clock tick aplica el archivado y calcula el autoescalado",
+    "Cerrá con cloud iam deny contractor admin"
+  ],
+  "maxCommands": 6
+}

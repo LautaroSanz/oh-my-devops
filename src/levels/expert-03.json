@@ -1,0 +1,20 @@
+{
+  "id": "expert-03",
+  "title": "Ciclo de vida automático",
+  "description": "El bucket 'logs' debería mudarse solo a una clase más barata después de un tiempo. Programá esa transición y avanzá el reloj hasta que se cumpla.",
+  "category": "expert",
+  "initialState": {
+    "instances": {},
+    "buckets": {
+      "logs": { "name": "logs", "region": "us-east1" }
+    },
+    "iamGrants": [],
+    "autoscale": null
+  },
+  "objectives": [
+    { "description": "Programá la transición de 'logs' a 'coldline'", "check": { "type": "commandRan", "verb": "storage-lifecycle", "name": "logs" } },
+    { "description": "Avanzá el reloj hasta que 'logs' pase a 'coldline'", "check": { "type": "bucketStorageClass", "name": "logs", "storageClass": "coldline" } }
+  ],
+  "hints": ["Probá cloud storage lifecycle logs 2 coldline", "Después probá cloud clock tick dos veces"],
+  "maxCommands": 3
+}

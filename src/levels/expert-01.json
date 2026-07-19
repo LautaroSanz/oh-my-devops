@@ -1,0 +1,20 @@
+{
+  "id": "expert-01",
+  "title": "Bajar el gasto",
+  "description": "La instancia 'batch' quedó con un tamaño 'large' que ya no hace falta y está disparando el costo estimado. Achicala a un tamaño más barato.",
+  "category": "expert",
+  "initialState": {
+    "instances": {
+      "batch": { "name": "batch", "zone": "us-east1", "size": "large", "status": "running" }
+    },
+    "buckets": {},
+    "iamGrants": [],
+    "autoscale": null
+  },
+  "objectives": [
+    { "description": "Achicá 'batch' a un tamaño más barato", "check": { "type": "commandRan", "verb": "instance-resize", "name": "batch" } },
+    { "description": "Bajá el costo estimado a $2/hora o menos", "check": { "type": "costUnderBudget", "maxHourlyCost": 2 } }
+  ],
+  "hints": ["Probá cloud instance resize batch small"],
+  "maxCommands": 1
+}
