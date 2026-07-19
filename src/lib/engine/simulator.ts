@@ -5,7 +5,16 @@ export function createGitState(): GitState {
 }
 
 function nextCommitId(commits: Record<string, Commit>): string {
-  return `c${Object.keys(commits).length + 1}`
+  // Derived from the highest existing numeric suffix rather than `Object.keys(commits).length`:
+  // a count-based id would silently collide with an existing commit if `commits` ever had a gap
+  // (e.g. { c1, c3 }, count 2 -> next "c3", clobbering the real c3). Every id in every shipped
+  // level is contiguous today, so this produces identical output for all of them -- it only
+  // changes behavior for a state that was never valid to begin with.
+  const maxN = Object.keys(commits).reduce((max, id) => {
+    const n = Number(id.slice(1))
+    return Number.isFinite(n) && n > max ? n : max
+  }, 0)
+  return `c${maxN + 1}`
 }
 
 function isAncestor(commits: Record<string, Commit>, ancestorId: string, descendantId: string): boolean {

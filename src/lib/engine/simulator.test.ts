@@ -635,4 +635,23 @@ describe('applyCommand', () => {
   it('createGitState returns an empty repo on main with no commits', () => {
     expect(createGitState()).toEqual({ files: {}, commits: {}, branches: {}, currentBranch: 'main' })
   })
+
+  describe('nextCommitId (gapped commit map)', () => {
+    it('derives the next id from the highest existing numeric suffix, not the commit count', () => {
+      // a hand-built gap: 2 commits present (c1, c3), so count-based logic would compute "c3" next
+      // and silently collide with the existing c3 entry -- the fix must derive "c4" instead.
+      const state = stateWith({
+        files: { 'a.txt': 'staged' },
+        commits: {
+          c1: { id: 'c1', message: 'first', parent: null },
+          c3: { id: 'c3', message: 'third (gap before it)', parent: 'c1' },
+        },
+        branches: { main: 'c3' },
+      })
+      const result = applyCommand(state, parseCommand('git commit -m "fourth"')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.commits['c4']).toEqual({ id: 'c4', message: 'fourth', parent: 'c3' })
+      expect(result.state.commits['c3']).toEqual({ id: 'c3', message: 'third (gap before it)', parent: 'c1' })
+    })
+  })
 })
