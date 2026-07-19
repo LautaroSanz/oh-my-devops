@@ -79,6 +79,20 @@ describe('validateLevel', () => {
     expect(validateLevel(level).some((e) => e.includes('resources.instance.web.status'))).toBe(true)
   })
 
+  it('accepts a resource with a valid dependsOn array', () => {
+    const level = validLevel()
+    const state = level.initialState as { resources: Record<string, Record<string, unknown>> }
+    state.resources['instance.web'].dependsOn = ['network.vpc']
+    expect(validateLevel(level)).toEqual([])
+  })
+
+  it('flags a resource with a non-array dependsOn', () => {
+    const level = validLevel()
+    const state = level.initialState as { resources: Record<string, Record<string, unknown>> }
+    state.resources['instance.web'].dependsOn = 'network.vpc'
+    expect(validateLevel(level).some((e) => e.includes('dependsOn'))).toBe(true)
+  })
+
   it('flags a resource key that does not match type.name', () => {
     const level = validLevel()
     const state = level.initialState as { resources: Record<string, Record<string, unknown>> }

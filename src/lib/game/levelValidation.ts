@@ -1,12 +1,18 @@
 import type { Level, ObjectiveCheck } from './objectives'
 
 const VALID_STATUSES: ReadonlySet<string> = new Set(['planned', 'applied', 'drifted', 'unmanaged'])
-const VALID_VERBS: ReadonlySet<string> = new Set(['plan', 'apply', 'destroy', 'state', 'show', 'import'])
+const VALID_VERBS: ReadonlySet<string> = new Set([
+  'plan', 'apply', 'destroy', 'state', 'show', 'import',
+  'varSet', 'varList', 'workspaceNew', 'workspaceSelect', 'workspaceList', 'stateLock', 'stateUnlock',
+])
 const VALID_CHECK_TYPES: ReadonlySet<string> = new Set([
   'resourceStatus',
   'allSynced',
   'resourceNotExists',
   'commandRan',
+  'moduleSynced',
+  'variableEquals',
+  'workspaceIs',
 ])
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -36,6 +42,14 @@ function validateResourceState(value: unknown, key: string, errors: string[]): v
   }
   if (typeof value.status !== 'string' || !VALID_STATUSES.has(value.status)) {
     errors.push(`resources.${key}.status must be one of: ${[...VALID_STATUSES].join(', ')}`)
+  }
+  if (value.dependsOn !== undefined) {
+    if (!Array.isArray(value.dependsOn) || !value.dependsOn.every((d) => typeof d === 'string')) {
+      errors.push(`resources.${key}.dependsOn must be an array of strings when present`)
+    }
+  }
+  if (value.module !== undefined && (typeof value.module !== 'string' || value.module === '')) {
+    errors.push(`resources.${key}.module must be a non-empty string when present`)
   }
   if (typeof type === 'string' && typeof name === 'string') {
     const expectedKey = `${type}.${name}`

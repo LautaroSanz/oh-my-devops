@@ -26,11 +26,22 @@ function handleApply(state: IacState): CommandResult {
   const toApply = Object.values(state.resources).filter((r) => r.status === 'planned' || r.status === 'drifted')
   if (toApply.length === 0) return { state, output: 'Nothing to apply.', error: true }
 
+  const blocked = toApply.filter((r) =>
+    (r.dependsOn ?? []).some((depKey) => {
+      const dep = state.resources[depKey]
+      return !dep || dep.status === 'unmanaged'
+    }),
+  )
+  if (blocked.length > 0) {
+    const names = blocked.map(resourceKey).join(', ')
+    return { state, output: `Error: cannot apply ${names}: unmet dependencies. Resolve them first (e.g. import them).`, error: true }
+  }
+
   const resources = { ...state.resources }
   for (const r of toApply) {
     resources[resourceKey(r)] = { ...r, attributes: { ...r.desiredAttributes }, status: 'applied' }
   }
-  return { state: { resources }, output: `Applied ${toApply.length} resource(s).` }
+  return { state: { ...state, resources }, output: `Applied ${toApply.length} resource(s).` }
 }
 
 function handleDestroy(state: IacState, cmd: ParsedCommand): CommandResult {
@@ -42,8 +53,14 @@ function handleDestroy(state: IacState, cmd: ParsedCommand): CommandResult {
     return { state, output: `Error: ${cmd.name} is not managed. Use import first.`, error: true }
   }
 
+  const dependents = Object.values(state.resources).filter((r) => (r.dependsOn ?? []).includes(cmd.name as string))
+  if (dependents.length > 0) {
+    const names = dependents.map(resourceKey).join(', ')
+    return { state, output: `Error: cannot destroy ${cmd.name}: still depended on by ${names}. Destroy those first.`, error: true }
+  }
+
   const { [cmd.name]: _removed, ...rest } = state.resources
-  return { state: { resources: rest }, output: `Destroyed ${cmd.name}.` }
+  return { state: { ...state, resources: rest }, output: `Destroyed ${cmd.name}.` }
 }
 
 function handleState(state: IacState): CommandResult {

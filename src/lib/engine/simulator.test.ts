@@ -77,6 +77,26 @@ describe('applyCommand', () => {
       const result = applyCommand(state, parseCommand('iac apply')!)
       expect(result.error).toBe(true)
     })
+
+    it('blocks apply when a dependency is unmanaged', () => {
+      const state = stateWith(
+        resource({ type: 'network', name: 'vpc', status: 'unmanaged', attributes: { cidr: '10.0.0.0/16' }, desiredAttributes: { cidr: '10.0.0.0/16' } }),
+        resource({ type: 'instance', name: 'web', status: 'planned', dependsOn: ['network.vpc'] }),
+      )
+      const result = applyCommand(state, parseCommand('iac apply')!)
+      expect(result.error).toBe(true)
+      expect(result.output).toContain('instance.web')
+    })
+
+    it('applies a resource once its dependency is already applied', () => {
+      const state = stateWith(
+        resource({ type: 'network', name: 'vpc', status: 'applied' }),
+        resource({ type: 'instance', name: 'web', status: 'planned', dependsOn: ['network.vpc'] }),
+      )
+      const result = applyCommand(state, parseCommand('iac apply')!)
+      expect(result.error).toBeUndefined()
+      expect(result.state.resources['instance.web'].status).toBe('applied')
+    })
   })
 
   describe('destroy', () => {
@@ -97,6 +117,22 @@ describe('applyCommand', () => {
       const state = stateWith(resource({ status: 'unmanaged' }))
       const result = applyCommand(state, parseCommand('iac destroy instance.web')!)
       expect(result.error).toBe(true)
+    })
+
+    it('blocks destroying a resource that another still depends on', () => {
+      const state = stateWith(
+        resource({ type: 'network', name: 'vpc', status: 'applied' }),
+        resource({ type: 'instance', name: 'web', status: 'applied', dependsOn: ['network.vpc'] }),
+      )
+      const result = applyCommand(state, parseCommand('iac destroy network.vpc')!)
+      expect(result.error).toBe(true)
+      expect(result.output).toContain('instance.web')
+    })
+
+    it('allows destroying a resource once its dependent is gone', () => {
+      const state = stateWith(resource({ type: 'network', name: 'vpc', status: 'applied' }))
+      const result = applyCommand(state, parseCommand('iac destroy network.vpc')!)
+      expect(result.error).toBeUndefined()
     })
   })
 
