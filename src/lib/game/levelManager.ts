@@ -17,6 +17,12 @@ export function checkObjective(
     }
     case 'envVar':
       return state.env[check.name] === check.value
+    case 'fileContentEquals':
+      return state.filesystem[check.path]?.content === check.content
+    case 'symlinkTarget': {
+      const entry = state.filesystem[check.path]
+      return entry?.type === 'symlink' && entry.linkTarget === check.target
+    }
   }
 }
 

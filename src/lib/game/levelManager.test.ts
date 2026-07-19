@@ -45,6 +45,36 @@ describe('checkObjective', () => {
   it('envVar is false when the variable is not set', () => {
     expect(checkObjective({ type: 'envVar', name: 'API_TOKEN', value: 'prod-9f1a' }, baseState(), [])).toBe(false)
   })
+
+  it('fileContentEquals matches the content of a file at the given path', () => {
+    const state = baseState({
+      filesystem: {
+        '/': { type: 'dir', permissions: 'rwxr-xr-x' },
+        '/out.txt': { type: 'file', permissions: 'rw-r--r--', content: 'hola' },
+      },
+    })
+    expect(checkObjective({ type: 'fileContentEquals', path: '/out.txt', content: 'hola' }, state, [])).toBe(true)
+    expect(checkObjective({ type: 'fileContentEquals', path: '/out.txt', content: 'chau' }, state, [])).toBe(false)
+  })
+
+  it('fileContentEquals is false when the path does not exist', () => {
+    expect(checkObjective({ type: 'fileContentEquals', path: '/nope.txt', content: 'x' }, baseState(), [])).toBe(false)
+  })
+
+  it('symlinkTarget matches a symlink entry pointing at the expected target', () => {
+    const state = baseState({
+      filesystem: {
+        '/': { type: 'dir', permissions: 'rwxr-xr-x' },
+        '/atajo': { type: 'symlink', permissions: 'rwxrwxrwx', linkTarget: '/real' },
+      },
+    })
+    expect(checkObjective({ type: 'symlinkTarget', path: '/atajo', target: '/real' }, state, [])).toBe(true)
+    expect(checkObjective({ type: 'symlinkTarget', path: '/atajo', target: '/otro' }, state, [])).toBe(false)
+  })
+
+  it('symlinkTarget is false when the path is not a symlink', () => {
+    expect(checkObjective({ type: 'symlinkTarget', path: '/', target: '/real' }, baseState(), [])).toBe(false)
+  })
 })
 
 describe('checkAllObjectives', () => {

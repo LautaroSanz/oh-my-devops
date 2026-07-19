@@ -5,13 +5,15 @@ export type ObjectiveCheck =
   | { type: 'commandRan'; verb: LinuxVerb }
   | { type: 'processStatus'; pid: number; status: ProcessStatus }
   | { type: 'envVar'; name: string; value: string }
+  | { type: 'fileContentEquals'; path: string; content: string }
+  | { type: 'symlinkTarget'; path: string; target: string }
 
 export interface Objective {
   description: string
   check: ObjectiveCheck
 }
 
-export type LevelCategory = 'basics' | 'challenges'
+export type LevelCategory = 'basics' | 'challenges' | 'advanced'
 
 export interface Level {
   id: string
