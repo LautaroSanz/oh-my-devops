@@ -1,6 +1,6 @@
 import type { GitState, GitVerb, FileStatus } from '../engine/repo'
 
-export type LevelCategory = 'basics' | 'challenges'
+export type LevelCategory = 'basics' | 'challenges' | 'advanced'
 
 export type ObjectiveCheck =
   | { type: 'fileStatus'; path: string; status: FileStatus }

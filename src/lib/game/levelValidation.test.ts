@@ -25,6 +25,12 @@ describe('assertValidLevel', () => {
     expect(assertValidLevel(data)).toEqual(data)
   })
 
+  it('accepts a level with category "advanced"', () => {
+    const data = validLevelData()
+    data.category = 'advanced'
+    expect(() => assertValidLevel(data)).not.toThrow()
+  })
+
   it('accepts a level without the optional maxCommands field', () => {
     const data = validLevelData()
     delete data.maxCommands

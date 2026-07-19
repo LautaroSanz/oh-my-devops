@@ -1,7 +1,7 @@
 import type { Level, LevelCategory } from './objectives'
 import type { FileStatus, GitVerb } from '../engine/repo'
 
-const VALID_CATEGORIES: ReadonlySet<LevelCategory> = new Set(['basics', 'challenges'])
+const VALID_CATEGORIES: ReadonlySet<LevelCategory> = new Set(['basics', 'challenges', 'advanced'])
 const VALID_FILE_STATUSES: ReadonlySet<FileStatus> = new Set([
   'untracked',
   'staged',
