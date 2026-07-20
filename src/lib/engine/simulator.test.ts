@@ -335,6 +335,14 @@ describe('applyCommand', () => {
       expect(result.output).toContain('bitnami')
     })
 
+    it('shows a NAME/URL header row as the first line', () => {
+      let state = stateWith({})
+      state = applyCommand(state, parseCommand('helm repo add bitnami https://charts.bitnami.com/bitnami')!).state
+      const result = applyCommand(state, parseCommand('helm repo list')!)
+      const [header] = result.output.split('\n')
+      expect(header).toBe(`${'NAME'.padEnd(20)}URL`)
+    })
+
     it('removes a repository', () => {
       let state = stateWith({})
       state = applyCommand(state, parseCommand('helm repo add bitnami https://charts.bitnami.com/bitnami')!).state

@@ -1,5 +1,6 @@
 import type { HelmState, ReleaseState, Revision, ParsedCommand, CommandResult } from './releases'
 import { currentTime, tickIfMutating } from './time'
+import { formatRepoListHeader } from './format'
 
 export function createHelmState(): HelmState {
   return { releases: {}, availableCharts: {}, time: 0 }
@@ -74,7 +75,8 @@ function handleRepoList(state: HelmState): CommandResult {
   const repositories = state.repositories ?? {}
   const names = Object.keys(repositories)
   if (names.length === 0) return { state, output: 'No repositories to show.' }
-  return { state, output: names.map((name) => `${name.padEnd(20)}${repositories[name]}`).join('\n') }
+  const rows = names.map((name) => `${name.padEnd(20)}${repositories[name]}`)
+  return { state, output: [formatRepoListHeader(), ...rows].join('\n') }
 }
 
 function handleRepoRemove(state: HelmState, cmd: ParsedCommand): CommandResult {
