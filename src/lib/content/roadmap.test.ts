@@ -38,9 +38,26 @@ describe('roadmap content', () => {
     expect(getNodeById('nonexistent')).toBeUndefined()
   })
 
-  it('kubernetes has no available game yet (no web deploy exists)', () => {
-    const node = getNodeById('kubernetes')
-    expect(node?.gameStatus).toBe('coming-soon')
+  it('every node has an available game with a real gameUrl', () => {
+    for (const node of ROADMAP_NODES) {
+      expect(node.gameStatus).toBe('available')
+      expect(node.gameUrl).toMatch(/^https:\/\/oh-my-.+\.vercel\.app$/)
+    }
+  })
+
+  it('every node has at least 2 non-empty demonstrates bullets', () => {
+    for (const node of ROADMAP_NODES) {
+      expect(node.demonstrates.length).toBeGreaterThanOrEqual(2)
+      for (const bullet of node.demonstrates) {
+        expect(bullet.trim().length).toBeGreaterThan(0)
+      }
+    }
+  })
+
+  it('no node has a repoUrl yet (repos are private in this phase)', () => {
+    for (const node of ROADMAP_NODES) {
+      expect(node.repoUrl).toBeUndefined()
+    }
   })
 
   it('kubernetes has docs available with non-empty content', () => {

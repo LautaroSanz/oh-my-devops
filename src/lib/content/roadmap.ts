@@ -8,6 +8,8 @@ export interface RoadmapNode {
   docsContent?: string
   gameStatus: NodeStatus
   gameUrl?: string
+  repoUrl?: string
+  demonstrates: string[]
 }
 
 export const ROADMAP_NODES: RoadmapNode[] = [
@@ -31,7 +33,13 @@ Pipes y redirección: Un pipe conecta la salida de un comando con la entrada del
 Variables de entorno: Son valores (rutas, configuración, credenciales) disponibles para cualquier programa que corra en esa sesión, sin tener que pasarlos como argumento cada vez.
 
 Gestor de paquetes: Instala, actualiza y borra software junto con todas sus dependencias, resolviendo conflictos de versiones automáticamente. apt, yum y pacman son ejemplos según la distribución.`,
-    gameStatus: 'coming-soon',
+    gameStatus: 'available',
+    gameUrl: 'https://oh-my-linux.vercel.app',
+    demonstrates: [
+      'Shell simulada con verbos reales (ls, chmod, grep, find, ln) y sintaxis real de pipes y redirección',
+      'Symlinks con desreferencia real en cd/cat/grep/chmod, y un reloj simulado con timestamps honestos en ls',
+      '17 niveles con desbloqueo progresivo (básicos → desafíos → avanzado)',
+    ],
   },
   {
     id: 'git',
@@ -53,7 +61,13 @@ Staging area: Antes de hacer un commit, elegís qué cambios entran en él con g
 Remote: Un remoto es una copia del repositorio que vive en otro lugar, normalmente un servidor como GitHub. push sube tus commits locales al remoto; pull trae los commits que otros subieron.
 
 Pull Request: Una Pull Request es una propuesta formal de traer los cambios de una rama a otra, pensada para que el equipo la revise y discuta antes de aceptarla.`,
-    gameStatus: 'coming-soon',
+    gameStatus: 'available',
+    gameUrl: 'https://oh-my-git.vercel.app',
+    demonstrates: [
+      'Motor de comandos con los verbos reales de git: add, commit, branch, merge, rebase, reset, cherry-pick, tag',
+      'IDs de commit determinísticos y mensajes de salida calcados a los de git real (reset, push, rebase)',
+      '18 niveles, con un test end-to-end sobre el DOM real verificando la cadena de desbloqueo',
+    ],
   },
   {
     id: 'networking',
@@ -75,7 +89,13 @@ HTTP/HTTPS: HTTP es el protocolo con el que un navegador le pide contenido a un 
 Firewall: Es un filtro que decide qué tráfico de red puede entrar o salir de una máquina o red, según reglas definidas de antemano.
 
 Load Balancer: Reparte el tráfico entrante entre varios servidores que hacen lo mismo, para que ninguno se sature y la app siga funcionando si uno se cae.`,
-    gameStatus: 'coming-soon',
+    gameStatus: 'available',
+    gameUrl: 'https://oh-my-networking.vercel.app',
+    demonstrates: [
+      'CLI de red simulada (net dig, net ping, net fw) con resolución de cadenas CNAME y reglas de firewall default-deny',
+      '18 niveles con dependencias de alcance (reachability) verificadas por BFS',
+      'Motor 100% determinístico, sin timers ni Math.random',
+    ],
   },
   {
     id: 'docker',
@@ -99,7 +119,13 @@ Network: Docker crea redes virtuales para que los contenedores se hablen entre s
 Compose: Docker Compose describe en un solo archivo YAML un grupo de contenedores que trabajan juntos (la app, la base de datos, un cache) — con qué imagen corre cada uno, cómo se conectan, qué volúmenes usan. Con un solo comando levantás todo el grupo en vez de arrancar cada contenedor a mano.
 
 Registry: Un registry es donde se guardan y se comparten las imágenes ya construidas, para no tener que reconstruirlas en cada máquina. Docker Hub es el registry público por defecto, pero también hay registries privados para imágenes internas de una empresa.`,
-    gameStatus: 'coming-soon',
+    gameStatus: 'available',
+    gameUrl: 'https://oh-my-docker.vercel.app',
+    demonstrates: [
+      'Motor de comandos Docker real: run, exec, compose up/down con orden de dependencias topológico',
+      'STATUS de docker ps con tiempo de actividad real, calculado desde un reloj simulado',
+      '18 niveles cubriendo redes, volúmenes, variables de entorno y ciclo de vida de imágenes',
+    ],
   },
   {
     id: 'kubernetes',
@@ -123,7 +149,13 @@ ConfigMap: Un ConfigMap guarda configuración (valores, textos, archivos) por fu
 Secret: Un Secret es como un ConfigMap, pero pensado para datos sensibles: contraseñas, tokens, claves de acceso. Kubernetes los maneja con más cuidado (por ejemplo, nunca los muestra en texto plano al listarlos).
 
 Ingress: Un Ingress define cómo entra el tráfico de internet a tus Services — qué dominio y qué ruta (por ejemplo "miapp.com/api") va a cuál Service adentro del cluster. Es la puerta de entrada desde afuera hacia todo lo demás.`,
-    gameStatus: 'coming-soon',
+    gameStatus: 'available',
+    gameUrl: 'https://oh-my-kube.vercel.app',
+    demonstrates: [
+      'Verbos kubectl reales con salida fiel (get/describe/-o yaml)',
+      '40 niveles, incluyendo Jobs, CronJobs, DaemonSets, HPA, RBAC y NetworkPolicy',
+      'Historial de commits con disciplina spec → plan → TDD → code review en cada feature',
+    ],
   },
   {
     id: 'helm',
@@ -143,7 +175,13 @@ Template: Los archivos de un Chart no son YAML fijo, sino plantillas con espacio
 Repository: Un lugar donde se publican y comparten Charts, para instalarlos por nombre en vez de escribirlos desde cero. El equivalente de Docker Hub, pero para Charts.
 
 Rollback: Helm guarda el historial de cada Release, así que si una actualización sale mal podés volver a la versión anterior con un solo comando.`,
-    gameStatus: 'coming-soon',
+    gameStatus: 'available',
+    gameUrl: 'https://oh-my-helm.vercel.app',
+    demonstrates: [
+      'Ciclo de vida real de Helm: install, upgrade, rollback, uninstall, con historial de revisiones',
+      'Columnas reales de helm list y helm history, incluyendo descripción por revisión',
+      '18 niveles con dependencias entre charts y namespaces',
+    ],
   },
   {
     id: 'cicd',
@@ -163,7 +201,13 @@ Stage: Cada pipeline se divide en etapas — build, test, deploy — que corren 
 Runner/Agente: Es la máquina, contenedor o proceso que realmente ejecuta los pasos del pipeline.
 
 Artifact: Es el resultado empaquetado de un pipeline — un binario, una imagen, un build listo — que se guarda para no reconstruirlo en cada etapa siguiente.`,
-    gameStatus: 'coming-soon',
+    gameStatus: 'available',
+    gameUrl: 'https://oh-my-pipeline.vercel.app',
+    demonstrates: [
+      'Motor de pipeline con dependencias fan-out/fan-in entre stages, artefactos y gates de aprobación N-de-M',
+      'Validación de grafo de dependencias (ciclos, referencias colgantes) con un detector de punto fijo',
+      '17 niveles y un reloj simulado con timing real por stage',
+    ],
   },
   {
     id: 'iac',
@@ -183,7 +227,13 @@ Plan y Apply: Antes de modificar nada, la herramienta genera un plan que muestra
 Módulo: Empaqueta un grupo de recursos relacionados como una unidad reusable con sus propios parámetros.
 
 Drift: Ocurre cuando la infraestructura real se modificó por fuera de la herramienta de IaC. Detectarlo es clave para que el archivo de configuración siga siendo la fuente de verdad real.`,
-    gameStatus: 'coming-soon',
+    gameStatus: 'available',
+    gameUrl: 'https://oh-my-iac.vercel.app',
+    demonstrates: [
+      'CLI estilo Terraform: plan/apply/destroy, state, workspaces, variables con validación',
+      'Dependencias entre recursos con orden inverso obligatorio en destroy',
+      '17 niveles con módulos, interpolación de variables y bloqueo de estado',
+    ],
   },
   {
     id: 'monitoring',
@@ -203,7 +253,13 @@ Alerta: Dispara una notificación automática cuando una métrica cruza un umbra
 Dashboard: Una pantalla que agrupa varias métricas relacionadas en un solo lugar, normalmente como gráficos.
 
 SLA/SLO: Un SLO es un objetivo interno de qué tan bien tiene que funcionar un sistema. Un SLA es ese mismo compromiso, pero pactado formalmente con un cliente.`,
-    gameStatus: 'coming-soon',
+    gameStatus: 'available',
+    gameUrl: 'https://oh-my-monitoring.vercel.app',
+    demonstrates: [
+      'CLI de observabilidad propia: métricas, alertas con ciclo de vida (pending/firing/resolved/silenced) y SLOs con presupuesto de error',
+      'Reglas de alerta multi-condición y reglas de grabación (recording rules)',
+      '18 niveles, motor 100% determinístico y sincrónico',
+    ],
   },
   {
     id: 'cloud',
@@ -223,7 +279,13 @@ Servicio gestionado: Una pieza de infraestructura que el proveedor opera, actual
 IAM: Controla quién puede hacer qué sobre qué recursos de la cuenta de nube. La base de la seguridad en la nube.
 
 Autoescalado: Agrega o quita instancias automáticamente según la demanda real, en vez de dejar capacidad fija reservada todo el tiempo.`,
-    gameStatus: 'coming-soon',
+    gameStatus: 'available',
+    gameUrl: 'https://oh-my-cloud.vercel.app',
+    demonstrates: [
+      'CLI de cloud: instancias, storage por tiers, IAM, autoescalado',
+      '17 niveles, incluyendo un tier experto desbloqueado al completar los desafíos',
+      'Motor 100% determinístico y sincrónico',
+    ],
   },
 ]
 
