@@ -1,12 +1,13 @@
 <!-- src/lib/components/Hero.svelte -->
 <header class="hero">
   <p class="eyebrow">oh-my-devops</p>
-  <h1>De cero a DevOps, jugando</h1>
+  <h1>Diez simuladores, un ecosistema DevOps</h1>
   <p class="tagline">
-    Un ecosistema de simuladores interactivos para aprender el camino completo de DevOps:
-    Linux, Git, Docker, Kubernetes, CI/CD y más — sin instalar nada, sin arriesgar nada.
+    Construí este ecosistema para aprender DevOps a fondo: Linux, Git, Docker, Kubernetes,
+    Helm, IaC, CI/CD, Cloud, Networking y Monitoring — cada uno un simulador real, jugable
+    en vivo, no solo para leer. Elegí un tema abajo para ver qué demuestra y probarlo vos mismo.
   </p>
-  <a href="#roadmap" class="cta">Ver el roadmap ↓</a>
+  <a href="#roadmap" class="cta">Ver el ecosistema ↓</a>
 </header>
 
 <style>

@@ -8,7 +8,7 @@
   <Hero />
 
   <section id="roadmap" aria-labelledby="roadmap-heading" class="roadmap-section">
-    <h2 id="roadmap-heading">Tu camino DevOps</h2>
+    <h2 id="roadmap-heading">Los diez simuladores</h2>
     <RoadmapSketch />
   </section>
 </main>
