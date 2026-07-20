@@ -23,10 +23,24 @@
     {/if}
   </section>
 
+  <section aria-labelledby="demonstrates-heading">
+    <h2 id="demonstrates-heading">🛠️ Qué demuestra este juego</h2>
+    <ul class="demonstrates-list">
+      {#each node.demonstrates as bullet (bullet)}
+        <li>{bullet}</li>
+      {/each}
+    </ul>
+  </section>
+
   <section aria-labelledby="game-heading">
     <h2 id="game-heading">🎮 Juego</h2>
     {#if node.gameStatus === 'available' && node.gameUrl}
-      <a href={node.gameUrl} class="play-btn">Jugar ahora →</a>
+      <div class="actions">
+        <a href={node.gameUrl} class="play-btn">Jugar ahora →</a>
+        {#if node.repoUrl}
+          <a href={node.repoUrl} class="code-btn">Ver el código</a>
+        {/if}
+      </div>
     {:else}
       <p class="coming-soon">Todavía no armamos el juego de este tema. ¡Pronto!</p>
     {/if}
@@ -86,5 +100,35 @@
     color: var(--bg);
     text-decoration: none;
     font-weight: 700;
+  }
+
+  .demonstrates-list {
+    margin: 0;
+    padding-left: 20px;
+  }
+
+  .demonstrates-list li {
+    margin-bottom: 8px;
+    line-height: 1.5;
+  }
+
+  .actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .code-btn {
+    display: inline-block;
+    padding: 10px 24px;
+    border-radius: 8px;
+    border: 1px solid var(--text-muted);
+    color: var(--text);
+    text-decoration: none;
+    font-weight: 700;
+  }
+
+  .code-btn:hover {
+    border-color: var(--blue);
   }
 </style>
