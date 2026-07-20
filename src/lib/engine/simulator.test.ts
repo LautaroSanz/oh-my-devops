@@ -189,6 +189,38 @@ describe('applyCommand', () => {
       const result = applyCommand(state, parseCommand('helm list')!)
       expect(result.error).toBeUndefined()
     })
+
+    it('shows a real column header', () => {
+      const state = stateWith({ web: release() })
+      const result = applyCommand(state, parseCommand('helm list')!)
+      const [header] = result.output.split('\n')
+      expect(header).toContain('NAME')
+      expect(header).toContain('NAMESPACE')
+      expect(header).toContain('REVISION')
+      expect(header).toContain('UPDATED')
+      expect(header).toContain('STATUS')
+      expect(header).toContain('CHART')
+      expect(header).toContain('APP VERSION')
+    })
+
+    it('always includes the namespace column, even without -A', () => {
+      const state = applyCommand(stateWith({}), parseCommand('helm install web nginx -n staging')!).state
+      const result = applyCommand(state, parseCommand('helm list -n staging')!)
+      expect(result.output).toContain('staging')
+    })
+
+    it('renders UPDATED via formatElapsed, reflecting time elapsed since the revision was deployed', () => {
+      let state = applyCommand(stateWith({}), parseCommand('helm install web nginx')!).state
+      state = applyCommand(state, parseCommand('helm install cache nginx')!).state
+      const result = applyCommand(state, parseCommand('helm list')!)
+      expect(result.output).toContain('1m')
+    })
+
+    it('shows APP VERSION as the resolved chart version', () => {
+      const state = applyCommand(stateWith({}, { nginx: ['1.0.0', '1.2.0'] }), parseCommand('helm install web nginx')!).state
+      const result = applyCommand(state, parseCommand('helm list')!)
+      expect(result.output).toContain('1.2.0')
+    })
   })
 
   describe('history', () => {

@@ -1,6 +1,6 @@
 import type { HelmState, ReleaseState, Revision, ParsedCommand, CommandResult } from './releases'
-import { currentTime, tickIfMutating } from './time'
-import { formatRepoListHeader } from './format'
+import { currentTime, tickIfMutating, formatElapsed } from './time'
+import { formatRepoListHeader, formatListHeader, formatListRow } from './format'
 
 export function createHelmState(): HelmState {
   return { releases: {}, availableCharts: {}, time: 0 }
@@ -249,14 +249,19 @@ function handleList(state: HelmState, cmd: ParsedCommand): CommandResult {
   )
   if (deployed.length === 0) return { state, output: 'No releases deployed.' }
 
-  const lines = deployed.map((r) => {
+  const rows = deployed.map((r) => {
     const current = currentRevision(r)
-    if (cmd.allNamespaces) {
-      return `${r.name.padEnd(20)}${(r.namespace ?? 'default').padEnd(15)}${current.chart.padEnd(20)}revision ${current.number}`
-    }
-    return `${r.name.padEnd(20)}${current.chart.padEnd(20)}revision ${current.number}`
+    return formatListRow({
+      name: r.name,
+      namespace: r.namespace ?? 'default',
+      revision: current.number,
+      updated: formatElapsed(currentTime(state) - (current.deployedAt ?? 0)),
+      status: r.status,
+      chart: current.chart,
+      appVersion: current.values['version'] ?? '',
+    })
   })
-  return { state, output: lines.join('\n') }
+  return { state, output: [formatListHeader(), ...rows].join('\n') }
 }
 
 function handleHistory(state: HelmState, cmd: ParsedCommand): CommandResult {
