@@ -11,6 +11,11 @@ export interface Revision {
    * because hand-authored level JSON revisions predate this field; treated as `0` wherever
    * elapsed time is computed (see `./time`'s `currentTime`). */
   deployedAt?: number
+  /** Short human-readable description of how this revision came to be (e.g. `Install complete`,
+   * `Upgrade complete`, `Rollback to 1`), matching real Helm's `helm history` DESCRIPTION column.
+   * Optional because hand-authored level JSON revisions predate this field; for those, a
+   * `defaultDescription()` is inferred from the revision number (see `./format`). */
+  description?: string
 }
 
 export interface ReleaseState {

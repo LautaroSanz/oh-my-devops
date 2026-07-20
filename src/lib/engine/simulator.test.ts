@@ -27,7 +27,9 @@ describe('applyCommand', () => {
       const created = result.state.releases['web']
       expect(result.error).toBeUndefined()
       expect(created.status).toBe('deployed')
-      expect(created.revisions).toEqual([{ number: 1, chart: 'nginx-1.0.0', values: { version: '1.0.0' }, status: 'deployed', deployedAt: 60 }])
+      expect(created.revisions).toEqual([
+        { number: 1, chart: 'nginx-1.0.0', values: { version: '1.0.0' }, status: 'deployed', deployedAt: 60, description: 'Install complete' },
+      ])
     })
 
     it('stamps the new revision with deployedAt at the post-tick time', () => {
@@ -76,7 +78,14 @@ describe('applyCommand', () => {
       const updated = result.state.releases['web']
       expect(updated.revisions).toHaveLength(2)
       expect(updated.revisions[0].status).toBe('superseded')
-      expect(updated.revisions[1]).toEqual({ number: 2, chart: 'nginx-1.2.0', values: { version: '1.2.0' }, status: 'deployed', deployedAt: 60 })
+      expect(updated.revisions[1]).toEqual({
+        number: 2,
+        chart: 'nginx-1.2.0',
+        values: { version: '1.2.0' },
+        status: 'deployed',
+        deployedAt: 60,
+        description: 'Upgrade complete',
+      })
     })
 
     it('stamps the new revision with deployedAt at the post-tick time', () => {
@@ -118,7 +127,14 @@ describe('applyCommand', () => {
       const updated = result.state.releases['web']
       expect(updated.revisions).toHaveLength(3)
       expect(updated.revisions[1].status).toBe('superseded')
-      expect(updated.revisions[2]).toEqual({ number: 3, chart: 'nginx-1.0.0', values: { version: '1.0.0' }, status: 'deployed', deployedAt: 60 })
+      expect(updated.revisions[2]).toEqual({
+        number: 3,
+        chart: 'nginx-1.0.0',
+        values: { version: '1.0.0' },
+        status: 'deployed',
+        deployedAt: 60,
+        description: 'Rollback to 1',
+      })
     })
 
     it('stamps the new revision with deployedAt at the post-tick time', () => {
@@ -251,6 +267,54 @@ describe('applyCommand', () => {
       const result = applyCommand(state, parseCommand('helm history web')!)
       expect(result.error).toBeUndefined()
       expect(result.output).toContain('nginx-1.0.0')
+    })
+
+    it('shows a real column header', () => {
+      const state = stateWith({ web: release() })
+      const result = applyCommand(state, parseCommand('helm history web')!)
+      const [header] = result.output.split('\n')
+      expect(header).toContain('REVISION')
+      expect(header).toContain('UPDATED')
+      expect(header).toContain('STATUS')
+      expect(header).toContain('CHART')
+      expect(header).toContain('APP VERSION')
+      expect(header).toContain('DESCRIPTION')
+    })
+
+    it('an install-created revision reads "Install complete"', () => {
+      const state = applyCommand(stateWith({}), parseCommand('helm install web nginx')!).state
+      const result = applyCommand(state, parseCommand('helm history web')!)
+      expect(result.output).toContain('Install complete')
+    })
+
+    it('an upgrade-created revision reads "Upgrade complete"', () => {
+      let state = applyCommand(stateWith({}, { nginx: ['1.0.0', '1.2.0'] }), parseCommand('helm install web nginx')!).state
+      state = applyCommand(state, parseCommand('helm upgrade web nginx')!).state
+      const result = applyCommand(state, parseCommand('helm history web')!)
+      expect(result.output).toContain('Upgrade complete')
+    })
+
+    it('a rollback-created revision reads "Rollback to <target>"', () => {
+      let state = applyCommand(stateWith({}, { nginx: ['1.0.0', '1.2.0'] }), parseCommand('helm install web nginx')!).state
+      state = applyCommand(state, parseCommand('helm upgrade web nginx')!).state
+      state = applyCommand(state, parseCommand('helm rollback web 1')!).state
+      const result = applyCommand(state, parseCommand('helm history web')!)
+      expect(result.output).toContain('Rollback to 1')
+    })
+
+    it('falls back to a default description for static revisions with no stamped description', () => {
+      const state = stateWith({
+        web: release({
+          revisions: [
+            { number: 1, chart: 'nginx-1.0.0', values: { version: '1.0.0' }, status: 'superseded' },
+            { number: 2, chart: 'nginx-1.2.0', values: { version: '1.2.0' }, status: 'deployed' },
+          ],
+        }),
+      })
+      const result = applyCommand(state, parseCommand('helm history web')!)
+      const [, row1, row2] = result.output.split('\n')
+      expect(row1).toContain('Install complete')
+      expect(row2).toContain('Upgrade complete')
     })
   })
 

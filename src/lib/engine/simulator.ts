@@ -1,6 +1,13 @@
 import type { HelmState, ReleaseState, Revision, ParsedCommand, CommandResult } from './releases'
 import { currentTime, tickIfMutating, formatElapsed } from './time'
-import { formatRepoListHeader, formatListHeader, formatListRow } from './format'
+import {
+  formatRepoListHeader,
+  formatListHeader,
+  formatListRow,
+  formatHistoryHeader,
+  formatHistoryRow,
+  defaultDescription,
+} from './format'
 
 export function createHelmState(): HelmState {
   return { releases: {}, availableCharts: {}, time: 0 }
@@ -124,6 +131,7 @@ function handleInstall(state: HelmState, cmd: ParsedCommand): CommandResult {
         values: { version: resolved.version, ...(cmd.values ?? {}) },
         status: 'deployed',
         deployedAt: currentTime(state),
+        description: 'Install complete',
         ...(hook ? { hooksRun: ['pre-install'] } : {}),
       },
     ],
@@ -175,6 +183,7 @@ function handleUpgrade(state: HelmState, cmd: ParsedCommand): CommandResult {
       values: { version: resolved.version, ...(cmd.values ?? {}) },
       status: 'deployed',
       deployedAt: currentTime(state),
+      description: 'Upgrade complete',
       ...(hook ? { hooksRun: ['post-upgrade'] } : {}),
     },
   ]
@@ -211,7 +220,14 @@ function handleRollback(state: HelmState, cmd: ParsedCommand): CommandResult {
   const nextNumber = currentRevision(existing).number + 1
   const revisions: Revision[] = [
     ...supersedeCurrent(existing.revisions),
-    { number: nextNumber, chart: target.chart, values: target.values, status: 'deployed', deployedAt: currentTime(state) },
+    {
+      number: nextNumber,
+      chart: target.chart,
+      values: target.values,
+      status: 'deployed',
+      deployedAt: currentTime(state),
+      description: `Rollback to ${target.number}`,
+    },
   ]
 
   const release: ReleaseState = { ...existing, revisions }
@@ -276,8 +292,17 @@ function handleHistory(state: HelmState, cmd: ParsedCommand): CommandResult {
     return { state, output: `Error: release "${cmd.name}" not found.`, error: true }
   }
 
-  const lines = existing.revisions.map((r) => `${String(r.number).padEnd(6)}${r.chart.padEnd(20)}${r.status}`)
-  return { state, output: lines.join('\n') }
+  const rows = existing.revisions.map((r) =>
+    formatHistoryRow({
+      revision: r.number,
+      updated: formatElapsed(currentTime(state) - (r.deployedAt ?? 0)),
+      status: r.status,
+      chart: r.chart,
+      appVersion: r.values['version'] ?? '',
+      description: r.description ?? defaultDescription(r.number),
+    }),
+  )
+  return { state, output: [formatHistoryHeader(), ...rows].join('\n') }
 }
 
 export function applyCommand(state: HelmState, cmd: ParsedCommand): CommandResult {
