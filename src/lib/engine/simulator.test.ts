@@ -570,18 +570,111 @@ describe('Wave 2a: pipeline skip verb', () => {
   })
 })
 
-describe('Wave 2a: formatStatus approval-progress suffix', () => {
-  it('shows N/M only when requiredApprovals > 1', () => {
+describe('Wave 2b: pipeline status table redesign', () => {
+  it('renders a header row with all seven columns in order', () => {
+    const state: PipelineState = { stages: [stage({ name: 'build' })] }
+    const result = applyCommand(state, parseCommand('pipeline status')!)
+    const [header] = result.output.split('\n')
+    expect(header).toMatch(/^STAGE\s+STATUS\s+DEPENDS ON\s+ARTIFACT\s+CACHE\s+APPROVALS\s+DURATION\s*$/)
+  })
+
+  it('STAGE column appends (optional) when the stage is optional', () => {
+    const state: PipelineState = { stages: [stage({ name: 'lint', optional: true })] }
+    const result = applyCommand(state, parseCommand('pipeline status')!)
+    expect(result.output).toContain('lint (optional)')
+  })
+
+  it('DEPENDS ON column shows comma-joined effective dependency names, or "-" for none', () => {
+    const state: PipelineState = {
+      stages: [
+        stage({ name: 'build' }),
+        stage({ name: 'testA', dependsOn: ['build'] }),
+        stage({ name: 'deploy', dependsOn: ['testA', 'build'] }),
+      ],
+    }
+    const result = applyCommand(state, parseCommand('pipeline status')!)
+    const lines = result.output.split('\n')
+    expect(lines[1]).toMatch(/^build\s+pending\s+-\s/)
+    expect(lines[2]).toMatch(/^testA\s+pending\s+build\s/)
+    expect(lines[3]).toMatch(/^deploy\s+pending\s+testA,build\s/)
+  })
+
+  it('ARTIFACT column shows producesArtifact, or "-" when unset', () => {
+    const state: PipelineState = {
+      stages: [stage({ name: 'build', producesArtifact: 'bundle' }), stage({ name: 'test', dependsOn: ['build'] })],
+    }
+    const result = applyCommand(state, parseCommand('pipeline status')!)
+    const lines = result.output.split('\n')
+    expect(lines[1]).toMatch(/^build\s+pending\s+-\s+bundle\s/)
+    expect(lines[2]).toMatch(/^test\s+pending\s+build\s+-\s/)
+  })
+
+  it('CACHE column shows "hit" for a cached stage, "-" otherwise', () => {
+    const state: PipelineState = {
+      stages: [stage({ name: 'build', cached: true }), stage({ name: 'test', dependsOn: ['build'] })],
+    }
+    const result = applyCommand(state, parseCommand('pipeline status')!)
+    const lines = result.output.split('\n')
+    expect(lines[1]).toContain('hit')
+    expect(lines[2]).not.toContain('hit')
+  })
+
+  it('APPROVALS column shows N/M when requiredApprovals is set (replaces the old inline suffix)', () => {
     const state: PipelineState = {
       stages: [stage({ name: 'deploy', status: 'waiting-approval', requiredApprovals: 3, approvalsGranted: 1 })],
     }
     const result = applyCommand(state, parseCommand('pipeline status')!)
-    expect(result.output).toContain('1/3 approvals')
+    expect(result.output).toContain('1/3')
   })
 
-  it('is unchanged for a plain waiting-approval stage (no requiredApprovals)', () => {
+  it('APPROVALS column shows "-" for a plain waiting-approval stage with no requiredApprovals', () => {
     const state: PipelineState = { stages: [stage({ name: 'deploy', status: 'waiting-approval' })] }
     const result = applyCommand(state, parseCommand('pipeline status')!)
-    expect(result.output).toBe('deploy      waiting-approval')
+    const lines = result.output.split('\n')
+    expect(lines[1]).toMatch(/^deploy\s+waiting-approval\s+-\s+-\s+-\s+-\s+-\s*$/)
+  })
+
+  it('DURATION column shows "-" for a stage that never started', () => {
+    const state: PipelineState = { stages: [stage({ name: 'build' })] }
+    const result = applyCommand(state, parseCommand('pipeline status')!)
+    const lines = result.output.split('\n')
+    expect(lines[1]).toMatch(/-\s*$/)
+  })
+
+  it('DURATION column shows 0s for a stage resolved within a single trigger call', () => {
+    const state: PipelineState = { stages: [stage({ name: 'build' })] }
+    const triggered = applyCommand(state, parseCommand('pipeline trigger')!)
+    const result = applyCommand(triggered.state, parseCommand('pipeline status')!)
+    const lines = result.output.split('\n')
+    expect(lines[1]).toMatch(/0s\s*$/)
+  })
+
+  it('DURATION column shows the frozen duration for a stage that spanned multiple commands', () => {
+    const state: PipelineState = { stages: [stage({ name: 'deploy', requiresApproval: true })] }
+    const triggered = applyCommand(state, parseCommand('pipeline trigger')!)
+    expect(triggered.state.stages[0].status).toBe('waiting-approval')
+
+    const approved = applyCommand(triggered.state, parseCommand('pipeline approve')!)
+    expect(approved.state.stages[0].status).toBe('success')
+
+    const result = applyCommand(approved.state, parseCommand('pipeline status')!)
+    const lines = result.output.split('\n')
+    expect(lines[1]).toMatch(/30s\s*$/)
+  })
+
+  it('DURATION column shows a live, growing value for a stage still waiting-approval', () => {
+    const state: PipelineState = { stages: [stage({ name: 'deploy', requiresApproval: true })] }
+    const triggered = applyCommand(state, parseCommand('pipeline trigger')!)
+    expect(triggered.state.stages[0].status).toBe('waiting-approval')
+
+    const firstStatus = applyCommand(triggered.state, parseCommand('pipeline status')!)
+    expect(firstStatus.output.split('\n')[1]).toMatch(/0s\s*$/)
+
+    // a blocked trigger still ticks the clock even though it errors
+    const blockedTrigger = applyCommand(triggered.state, parseCommand('pipeline trigger')!)
+    expect(blockedTrigger.error).toBe(true)
+
+    const secondStatus = applyCommand(blockedTrigger.state, parseCommand('pipeline status')!)
+    expect(secondStatus.output.split('\n')[1]).toMatch(/30s\s*$/)
   })
 })

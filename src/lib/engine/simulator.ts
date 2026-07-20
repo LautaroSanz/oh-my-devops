@@ -17,15 +17,52 @@ function replaceStage(state: PipelineState, name: string, updater: (s: Stage) =>
   return { ...state, stages: state.stages.map((s) => (s.name === name ? updater(s) : s)) }
 }
 
+const STATUS_TABLE_HEADERS = ['STAGE', 'STATUS', 'DEPENDS ON', 'ARTIFACT', 'CACHE', 'APPROVALS', 'DURATION']
+const COLUMN_GAP = 2
+
+// Ticks are always a multiple of 30s, so the seconds-remainder is always 0 or
+// 30 -- no sub-minute precision handling is needed.
+function formatDuration(totalSeconds: number): string {
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+  if (minutes === 0) return `${seconds}s`
+  if (seconds === 0) return `${minutes}m`
+  return `${minutes}m ${seconds}s`
+}
+
+// '-' if the stage never started (including skip); a live, growing value
+// while still waiting-approval (still in flight); the frozen duration for
+// any terminal status.
+function formatStageDuration(stage: Stage, time: number): string {
+  if (stage.startedAt === undefined) return '-'
+  if (stage.status === 'waiting-approval') return formatDuration(time - stage.startedAt)
+  return formatDuration(stage.duration ?? 0)
+}
+
 function formatStatus(state: PipelineState): string {
   if (state.stages.length === 0) return 'No stages defined.'
-  return state.stages
-    .map((s) => {
-      const showApprovalProgress =
-        s.status === 'waiting-approval' && s.requiredApprovals !== undefined && s.requiredApprovals > 1
-      const suffix = showApprovalProgress ? ` (${s.approvalsGranted ?? 0}/${s.requiredApprovals} approvals)` : ''
-      return `${s.name.padEnd(12)}${s.status}${suffix}`
-    })
+  const time = state.time ?? 0
+
+  const rows = state.stages.map((s, i) => {
+    const deps = effectiveDependencies(s, i, state.stages)
+    return [
+      s.optional ? `${s.name} (optional)` : s.name,
+      s.status,
+      deps.length > 0 ? deps.join(',') : '-',
+      s.producesArtifact ?? '-',
+      s.cached ? 'hit' : '-',
+      s.requiredApprovals !== undefined ? `${s.approvalsGranted ?? 0}/${s.requiredApprovals}` : '-',
+      formatStageDuration(s, time),
+    ]
+  })
+
+  const table = [STATUS_TABLE_HEADERS, ...rows]
+  const columnWidths = STATUS_TABLE_HEADERS.map((_, col) => Math.max(...table.map((row) => row[col].length)))
+
+  return table
+    .map((row) =>
+      row.map((cell, col) => (col === row.length - 1 ? cell : cell.padEnd(columnWidths[col] + COLUMN_GAP))).join(''),
+    )
     .join('\n')
 }
 
