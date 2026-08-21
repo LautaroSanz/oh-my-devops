@@ -87,21 +87,43 @@ El hub (`oh-my-devops`) es la landing que conecta todo: muestra el roadmap visua
 
 ## Roadmap de contenidos (los 10 nodos)
 
-| # | Tema | Docs | Juego |
-|---|------|------|-------|
-| 1 | Linux & Terminal | ✅ Listo | 🔲 Futuro |
-| 2 | Git & control de versiones | ✅ Listo | 🔲 Futuro |
-| 3 | Networking básico | ✅ Listo | 🔲 Futuro |
-| 4 | Docker | ✅ Listo | 🔲 Futuro (`oh-my-docker`) |
-| 5 | Kubernetes | ✅ Listo | ✅ `oh-my-kube` |
-| 6 | Helm / empaquetado | ✅ Listo | 🔲 Futuro |
-| 7 | CI/CD | ✅ Listo | 🔲 Futuro (`oh-my-pipeline`) |
-| 8 | Infra as Code | ✅ Listo | 🔲 Futuro (`oh-my-iac`) |
-| 9 | Monitoring/Observability | ✅ Listo | 🔲 Futuro |
-| 10 | Cloud básico | ✅ Listo | 🔲 Futuro |
+| # | Tema | Docs | Juego | Niveles | Deploy |
+|---|------|------|-------|:-------:|--------|
+| 1 | Linux & Terminal | ✅ | ✅ `oh-my-linux` | 17 | [live](https://oh-my-linux.vercel.app) |
+| 2 | Git & control de versiones | ✅ | ✅ `oh-my-git` | 18 | [live](https://oh-my-git.vercel.app) |
+| 3 | Networking básico | ✅ | ✅ `oh-my-networking` | 18 | [live](https://oh-my-networking.vercel.app) |
+| 4 | Docker | ✅ | ✅ `oh-my-docker` | 18 | [live](https://oh-my-docker.vercel.app) |
+| 5 | Kubernetes | ✅ | ✅ `oh-my-kube` ⭐ | 40 | [live](https://oh-my-kube.vercel.app) |
+| 6 | Helm / empaquetado | ✅ | ✅ `oh-my-helm` | 18 | [live](https://oh-my-helm.vercel.app) |
+| 7 | CI/CD | ✅ | ✅ `oh-my-pipeline` | 17 | [live](https://oh-my-pipeline.vercel.app) |
+| 8 | Infra as Code | ✅ | ✅ `oh-my-iac` | 17 | [live](https://oh-my-iac.vercel.app) |
+| 9 | Monitoring/Observability | ✅ | ✅ `oh-my-monitoring` | 18 | [live](https://oh-my-monitoring.vercel.app) |
+| 10 | Cloud básico | ✅ | ✅ `oh-my-cloud` | 17 | [live](https://oh-my-cloud.vercel.app) |
+
+**198 niveles en total.** ⭐ = implementación de referencia que los demás siguen.
+
+> [!note] Tabla corregida el 2026-08-21
+> Esta tabla decía "🔲 Futuro" en 9 de los 10 juegos mucho después de que estuvieran
+> construidos y deployados. Las fases de abajo sí estaban al día — el resumen no.
+
+### Fase 7 — Portfolio y especialización 🟡 en curso (2026-08-21)
+
+Cambio de foco: el ecosistema pasa de "construir los 10 juegos" a "profundizarlos y encuadrarlos en un plan de carrera". Arranca con `oh-my-kube` como flagship, para usarlo de plantilla probada antes de replicar a los otros 9.
+
+- **Rol objetivo definido:** DevOps Engineer generalista, con Terraform Associate (2026-10-24) y CKA (2027-02-27) como anclas con fecha. Ver [[Especializacion]]
+- **SP-0 ✅ Mapa de competencias** — `docs/Especializacion.md`. Escala L0-L4 con criterios observables, los 10 temas mapeados, y el cruce contra los dominios oficiales de CKA y Terraform Associate. Hallazgo central: **el simulador tiene techo en L2**; agregar niveles da rendimientos decrecientes y lo que sube a L3 es operar los propios repos como infraestructura real
+- **SP-1 ✅ Topología del cluster** (`oh-my-kube`) — nueva vista por defecto: grafo SVG derivado del estado. Corrige un **bug pedagógico**: `ClusterViewSketch` enlazaba Deployment→Pod por prefijo de nombre, que dibuja la flecha incluso con el selector mal. Ahora toda arista sale del mecanismo real (label selectors) y un selector desalineado se ve como una arista punteada roja. Módulo puro `lib/view/topology.ts` con 22 tests; suma los 8 tipos de recurso que la vista anterior no dibujaba
+- **SP-2 ✅ Profundidad pedagógica** (`oh-my-kube`) — glosario de 8 → 24 conceptos. Los 25 niveles de `debugging`/`challenges`/`advanced` no tenían ningún respaldo conceptual; ahora cada tier introduce conceptos, con un test que guarda la cobertura
+- **SP-3 🟡 Meta-DevOps** (`oh-my-kube`) — CI con GitHub Actions (typecheck, tests, build, build de imagen + smoke test HTTP), Dockerfile multi-stage (~50MB, nginx sin root, rootfs read-only) y manifiestos de k8s del propio juego. **Sin verificar localmente**: el daemon de Docker no estaba disponible en la máquina; el job `container` del CI lo valida en el primer push
+- **SP-4 ✅ Documentación** (`oh-my-kube`) — el README era el template default de Tauri, 7 líneas de boilerplate. Reemplazado por uno real + `docs/arquitectura.md` con el diseño del motor, cómo agregar un recurso, y las limitaciones conocidas declaradas
+- **SP-5 🔲 Replicar a los 9 restantes** — pendiente, con kube ya como plantilla probada
+
+> [!warning] Decisión pendiente del usuario
+> El mapa de competencias **no se publicó** como página del hub. El hub es público y el documento incluye una autoevaluación de gaps propios — publicarlo es una decisión que corresponde al usuario, no un default.
 
 ## Decisiones registradas
 
+- [[Especializacion]] — rol objetivo (DevOps Engineer generalista), escala de competencia L0-L4, anclas de certificación con fecha, y el criterio de corte del contenido: ningún nivel nuevo sin un gap nombrado
 - [[2026-07-10-naming-y-estructura]] — naming "oh-my-devops", estructura polyrepo + hub, vault dedicada, cada nodo con docs y juego independientes
 
 ## Cómo seguimos
