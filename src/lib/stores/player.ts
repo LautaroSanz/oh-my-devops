@@ -2,7 +2,7 @@ import { writable, get } from 'svelte/store'
 import type { LevelProgress } from '../game/objectives'
 import type { PlayerStats } from '../gamification/achievements'
 
-export type ClusterViewMode = 'formal' | 'sketch'
+export type ClusterViewMode = 'formal' | 'sketch' | 'topology'
 
 export interface PlayerSettings {
   theme: 'dark' | 'light'
@@ -34,7 +34,7 @@ const defaultSave: PlayerSave = {
     totalApplyUsed: 0,
     totalSandboxResources: 0,
   },
-  settings: { theme: 'dark', fontSize: 14, locale: 'en', learningMode: true, clusterView: 'sketch' as const },
+  settings: { theme: 'dark', fontSize: 14, locale: 'en', learningMode: true, clusterView: 'topology' as const },
   hasSeenOnboarding: false,
   seenConcepts: [],
   seenTutorials: [],
@@ -227,7 +227,9 @@ function sanitizeSettings(value: unknown, fallback: PlayerSettings): PlayerSetti
     learningMode:
       typeof source.learningMode === 'boolean' ? source.learningMode : fallback.learningMode,
     clusterView:
-      source.clusterView === 'formal' || source.clusterView === 'sketch'
+      source.clusterView === 'formal' ||
+      source.clusterView === 'sketch' ||
+      source.clusterView === 'topology'
         ? source.clusterView
         : fallback.clusterView,
   }

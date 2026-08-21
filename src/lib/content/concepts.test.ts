@@ -27,4 +27,22 @@ describe('concept glossary', () => {
       expect(entry.explanation.length).toBeGreaterThan(0)
     }
   })
+
+  it('introduce al menos un concepto en cada tier del curriculum', () => {
+    // Guarda contra la regresión que este glosario vino a arreglar: durante
+    // dos waves el juego tuvo 40 niveles y 8 conceptos, así que los tiers
+    // debugging/challenges/advanced no tenían ningún respaldo conceptual.
+    const tiers = ['basics', 'workloads', 'config', 'debugging', 'advanced']
+    const cubiertos = new Set(
+      Object.values(FIRST_LEVEL_FOR_CONCEPT).map((id) => id.split('-')[0]),
+    )
+
+    for (const tier of tiers) {
+      expect(cubiertos, `el tier '${tier}' no introduce ningún concepto`).toContain(tier)
+    }
+  })
+
+  it('no deja conceptos huérfanos: todo concepto está en el mapa y viceversa', () => {
+    expect(Object.keys(CONCEPTS).sort()).toEqual(Object.keys(FIRST_LEVEL_FOR_CONCEPT).sort())
+  })
 })

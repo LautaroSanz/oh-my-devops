@@ -27,6 +27,7 @@
   <label class="row">
     <span>Vista del Cluster</span>
     <select value={$playerSave.settings.clusterView} onchange={onChangeClusterView}>
+      <option value="topology">🕸️ Topología (grafo de relaciones)</option>
       <option value="sketch">✏️ Sketch (visual, animada)</option>
       <option value="formal">📋 Formal (lista técnica)</option>
     </select>
