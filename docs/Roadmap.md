@@ -114,9 +114,23 @@ Cambio de foco: el ecosistema pasa de "construir los 10 juegos" a "profundizarlo
 - **SP-0 ✅ Mapa de competencias** — `docs/Especializacion.md`. Escala L0-L4 con criterios observables, los 10 temas mapeados, y el cruce contra los dominios oficiales de CKA y Terraform Associate. Hallazgo central: **el simulador tiene techo en L2**; agregar niveles da rendimientos decrecientes y lo que sube a L3 es operar los propios repos como infraestructura real
 - **SP-1 ✅ Topología del cluster** (`oh-my-kube`) — nueva vista por defecto: grafo SVG derivado del estado. Corrige un **bug pedagógico**: `ClusterViewSketch` enlazaba Deployment→Pod por prefijo de nombre, que dibuja la flecha incluso con el selector mal. Ahora toda arista sale del mecanismo real (label selectors) y un selector desalineado se ve como una arista punteada roja. Módulo puro `lib/view/topology.ts` con 22 tests; suma los 8 tipos de recurso que la vista anterior no dibujaba
 - **SP-2 ✅ Profundidad pedagógica** (`oh-my-kube`) — glosario de 8 → 24 conceptos. Los 25 niveles de `debugging`/`challenges`/`advanced` no tenían ningún respaldo conceptual; ahora cada tier introduce conceptos, con un test que guarda la cobertura
-- **SP-3 🟡 Meta-DevOps** (`oh-my-kube`) — CI con GitHub Actions (typecheck, tests, build, build de imagen + smoke test HTTP), Dockerfile multi-stage (~50MB, nginx sin root, rootfs read-only) y manifiestos de k8s del propio juego. **Sin verificar localmente**: el daemon de Docker no estaba disponible en la máquina; el job `container` del CI lo valida en el primer push
+- **SP-3 ✅ Meta-DevOps** (`oh-my-kube`) — CI con GitHub Actions (typecheck, tests, build, verificación de build no vacío, build de imagen + smoke test HTTP), Dockerfile multi-stage y manifiestos de k8s del propio juego. **Verificado con Docker corriendo (2026-08-21):** imagen de **20,7 MB**, corre como usuario `nginx` sin root con rootfs read-only, `/healthz` responde, el fallback SPA devuelve 200 en ruta desconocida, y un asset faltante bajo `_app/immutable` devuelve 404 en vez de caer al index — sin ese bloque de nginx, un JS faltante devolvería HTML con 200 y la app rompería de forma incomprensible
 - **SP-4 ✅ Documentación** (`oh-my-kube`) — el README era el template default de Tauri, 7 líneas de boilerplate. Reemplazado por uno real + `docs/arquitectura.md` con el diseño del motor, cómo agregar un recurso, y las limitaciones conocidas declaradas
-- **SP-5 🔲 Replicar a los 9 restantes** — pendiente, con kube ya como plantilla probada
+- **SP-5 🟡 Replicar a los 9 restantes** — en curso (2026-08-21), un agente autónomo por repo en paralelo. Hallazgo previo: **ninguno de los 9 heredó el bug de enlace-por-nombre**, porque ninguno tiene vista de grafo — 8 de 9 son solo terminal (la excepción es `oh-my-pipeline` con `StagePanel`). Así que para ellos no es corregir un bug sino construir la primera visualización de dominio.
+
+  Cada repo recibe la estructura de grafo propia de su dominio, no el layout en capas de kube — forzar los diez al mismo molde sería el pensamiento-plantilla que hay que evitar:
+
+  | Repo | Estructura | Mecanismo que genera las aristas |
+  |---|---|---|
+  | `git` | DAG de commits | `parent`; las refs (ramas, tags, HEAD) son punteros, no nodos |
+  | `iac` | DAG de dependencias | `dependsOn`, agrupado por módulo, coloreado por drift |
+  | `pipeline` | DAG de stages | `dependsOn` + aristas de artefacto (`producesArtifact`→`requiresArtifacts`) |
+  | `networking` | Diagrama de red | subredes como contenedores, rutas direccionales, cadenas de CNAME |
+  | `docker` | Grafo de objetos | `image`, `networks[]`, `mounts[].volume`, puertos publicados |
+  | `linux` | Árbol de filesystem | jerarquía derivada del path + symlinks como arista que la atraviesa |
+  | `monitoring` | Cadena de observabilidad | `alert.metric` / `slo.metric` (una alerta que apunta a una métrica inexistente nunca dispara) |
+  | `helm` | Procedencia + timeline | repo→chart→release, más la escalera de revisiones (un rollback crea revisión, no borra) |
+  | `cloud` | Inventario con costo | agrupado por zona, costo derivado del motor, IAM con precedencia de deny |
 
 > [!warning] Decisión pendiente del usuario
 > El mapa de competencias **no se publicó** como página del hub. El hub es público y el documento incluye una autoevaluación de gaps propios — publicarlo es una decisión que corresponde al usuario, no un default.
