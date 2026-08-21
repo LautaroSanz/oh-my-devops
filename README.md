@@ -122,7 +122,7 @@ kubectl apply -f deploy/k8s/oh-my-kube.yaml
 kubectl -n oh-my-devops port-forward svc/oh-my-kube 8080:80
 ```
 
-La imagen es multi-stage: Node sólo para buildear, nginx para servir. ~50MB, sin
+La imagen es multi-stage: Node sólo para buildear, nginx para servir. ~21MB, sin
 root, con root filesystem read-only. Los manifiestos en `deploy/k8s/` practican
 lo mismo que enseñan los niveles `advanced-05` y `advanced-06`: resource limits y
 probes.
