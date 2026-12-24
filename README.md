@@ -1,6 +1,6 @@
 # oh-my-docker
 
-Segundo juego del ecosistema [oh-my-devops](https://github.com/) — aprendé Docker jugando, en una terminal simulada.
+Parte de [oh-my-devops](https://github.com/LautaroSanz/oh-my-devops): diez juegos para aprender DevOps. **[Jugar online](https://oh-my-docker.vercel.app)** · aprendé Docker jugando, en una terminal simulada.
 
 ## Estado actual (Wave 1: progresión y enganche)
 
