@@ -33,7 +33,10 @@ function formatDuration(totalSeconds: number): string {
 // '-' if the stage never started (including skip); a live, growing value
 // while still waiting-approval (still in flight); the frozen duration for
 // any terminal status.
-function formatStageDuration(stage: Stage, time: number): string {
+// Exported so `lib/view/dag.ts` renders the exact same per-stage timing the
+// `pipeline status` table shows — one formatter, no chance of the graph and
+// the terminal disagreeing.
+export function formatStageDuration(stage: Stage, time: number): string {
   if (stage.startedAt === undefined) return '-'
   if (stage.status === 'waiting-approval') return formatDuration(time - stage.startedAt)
   return formatDuration(stage.duration ?? 0)
@@ -70,7 +73,13 @@ function formatStatus(state: PipelineState): string {
 // otherwise the previous stage in the array (or none, for the first stage) —
 // this reproduces the old strictly-sequential behavior for every level that
 // doesn't opt into explicit dependencies.
-function effectiveDependencies(stage: Stage, index: number, stages: Stage[]): string[] {
+//
+// Exported because this — not `stage.dependsOn` — is the rule that actually
+// orders execution, so it is also the only honest source for the edges of the
+// DAG view (`lib/view/dag.ts`). Reading `dependsOn` directly would draw a
+// three-node pipeline with no `dependsOn` as three independent stages, when the
+// engine in fact runs them strictly one after the other.
+export function effectiveDependencies(stage: Stage, index: number, stages: Stage[]): string[] {
   if (stage.dependsOn) return stage.dependsOn
   return index === 0 ? [] : [stages[index - 1].name]
 }
