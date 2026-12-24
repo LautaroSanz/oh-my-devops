@@ -1,6 +1,6 @@
 # oh-my-iac
 
-Cuarto juego del ecosistema [oh-my-devops](https://github.com/) — aprendé Infra as Code jugando, con un CLI simulado tipo Terraform.
+Parte de [oh-my-devops](https://github.com/LautaroSanz/oh-my-devops): diez juegos para aprender DevOps. **[Jugar online](https://oh-my-iac.vercel.app)** · aprendé Infra as Code jugando, con un CLI simulado tipo Terraform.
 
 ## Estado actual
 
