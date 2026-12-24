@@ -1,0 +1,22 @@
+{
+  "id": "advanced-06",
+  "title": "Borrón y cuenta nueva",
+  "description": "El último commit tiene un bug y no querés ni el commit ni los cambios sueltos. Usá reset --hard para descartar todo y volver a un estado limpio.",
+  "category": "advanced",
+  "initialState": {
+    "files": { "a.txt": "committed", "b.txt": "staged", "c.txt": "modified" },
+    "commits": {
+      "c1": { "id": "c1", "message": "Primer commit", "parent": null },
+      "c2": { "id": "c2", "message": "Commit con bug", "parent": "c1" }
+    },
+    "branches": { "main": "c2" },
+    "currentBranch": "main"
+  },
+  "objectives": [
+    { "description": "Volvé main a c1 con git reset --hard", "check": { "type": "branchHead", "name": "main", "commitId": "c1" } },
+    { "description": "b.txt debe quedar limpio (committed, sin cambios sueltos)", "check": { "type": "fileStatus", "path": "b.txt", "status": "committed" } },
+    { "description": "c.txt debe quedar limpio (committed, sin cambios sueltos)", "check": { "type": "fileStatus", "path": "c.txt", "status": "committed" } }
+  ],
+  "hints": ["git reset --hard c1"],
+  "maxCommands": 1
+}

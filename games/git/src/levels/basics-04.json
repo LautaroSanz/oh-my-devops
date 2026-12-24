@@ -1,0 +1,17 @@
+{
+  "id": "basics-04",
+  "title": "Revisar el historial",
+  "description": "Sumá un segundo commit y revisá el historial completo con git log.",
+  "category": "basics",
+  "initialState": {
+    "files": { "README.md": "committed", "CHANGELOG.md": "untracked" },
+    "commits": { "c1": { "id": "c1", "message": "Primer commit", "parent": null } },
+    "branches": { "main": "c1" },
+    "currentBranch": "main"
+  },
+  "objectives": [
+    { "description": "Agregá y commiteá CHANGELOG.md", "check": { "type": "branchHead", "name": "main", "commitId": "c2" } },
+    { "description": "Revisá el historial con git log", "check": { "type": "commandRan", "verb": "log" } }
+  ],
+  "hints": ["Probá git add CHANGELOG.md", "git commit -m \"Agrego changelog\"", "git log"]
+}

@@ -1,0 +1,21 @@
+{
+  "id": "advanced-05",
+  "title": "Sacar del staging",
+  "description": "Mismo commit apresurado, pero esta vez usá el reset por default (mixed): la rama vuelve atrás y además se saca del staging lo que tenías agregado, sin perder el cambio.",
+  "category": "advanced",
+  "initialState": {
+    "files": { "a.txt": "committed", "b.txt": "staged" },
+    "commits": {
+      "c1": { "id": "c1", "message": "Primer commit", "parent": null },
+      "c2": { "id": "c2", "message": "Commit apresurado", "parent": "c1" }
+    },
+    "branches": { "main": "c2" },
+    "currentBranch": "main"
+  },
+  "objectives": [
+    { "description": "Volvé main a c1 con git reset (modo mixed por default)", "check": { "type": "branchHead", "name": "main", "commitId": "c1" } },
+    { "description": "b.txt debe quedar sin stagear pero con el cambio (modified)", "check": { "type": "fileStatus", "path": "b.txt", "status": "modified" } }
+  ],
+  "hints": ["git reset c1"],
+  "maxCommands": 1
+}

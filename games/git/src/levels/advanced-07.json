@@ -1,0 +1,27 @@
+{
+  "id": "advanced-07",
+  "title": "Reescribir la base",
+  "description": "Vos y un compañero trabajaron en paralelo: vos en feature, él directamente en main. Antes de mergear, poné tu trabajo de feature arriba de la punta actualizada de main con rebase, para dejar una historia lineal.",
+  "category": "advanced",
+  "initialState": {
+    "files": { "feature.txt": "untracked", "main-update.txt": "untracked" },
+    "commits": { "c1": { "id": "c1", "message": "Primer commit", "parent": null } },
+    "branches": { "main": "c1", "feature": "c1" },
+    "currentBranch": "feature"
+  },
+  "objectives": [
+    { "description": "Commiteá la actualización en main", "check": { "type": "branchHead", "name": "main", "commitId": "c3" } },
+    { "description": "Volvé a feature y hacé rebase sobre main", "check": { "type": "branchHead", "name": "feature", "commitId": "c4" } },
+    { "description": "Confirmá que usaste git rebase", "check": { "type": "commandRan", "verb": "rebase" } }
+  ],
+  "hints": [
+    "git add feature.txt",
+    "git commit -m \"Trabajo en feature\"",
+    "git checkout main",
+    "git add main-update.txt",
+    "git commit -m \"Actualizacion en main\"",
+    "git checkout feature",
+    "git rebase main"
+  ],
+  "maxCommands": 7
+}

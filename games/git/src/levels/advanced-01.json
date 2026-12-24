@@ -1,0 +1,18 @@
+{
+  "id": "advanced-01",
+  "title": "Marcá un lanzamiento",
+  "description": "Ya tenés un commit listo para publicar. Marcalo con un tag liviano llamado v1.0.",
+  "category": "advanced",
+  "initialState": {
+    "files": { "README.md": "committed" },
+    "commits": { "c1": { "id": "c1", "message": "Primer commit", "parent": null } },
+    "branches": { "main": "c1" },
+    "currentBranch": "main"
+  },
+  "objectives": [
+    { "description": "Creá un tag liviano \"v1.0\" sobre el commit actual", "check": { "type": "tagPoints", "name": "v1.0", "commitId": "c1" } },
+    { "description": "Confirmá que usaste git tag", "check": { "type": "commandRan", "verb": "tag" } }
+  ],
+  "hints": ["git tag v1.0"],
+  "maxCommands": 1
+}
