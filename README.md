@@ -1,6 +1,6 @@
 # oh-my-git
 
-Sexto juego del ecosistema oh-my-devops — aprendé Git / control de versiones jugando, con un CLI simulado que usa los verbos reales de `git`.
+Parte de [oh-my-devops](https://github.com/LautaroSanz/oh-my-devops): diez juegos para aprender DevOps. **[Jugar online](https://oh-my-git.vercel.app)** · aprendé Git / control de versiones jugando, con un CLI simulado que usa los verbos reales de `git`.
 
 ## MVP actual
 
