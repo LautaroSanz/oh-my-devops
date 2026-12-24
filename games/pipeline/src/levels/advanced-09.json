@@ -1,0 +1,27 @@
+{
+  "id": "advanced-09",
+  "title": "El pipeline definitivo",
+  "description": "Todo lo que aprendiste en un solo pipeline: un chequeo opcional, un build cacheado, dos ramas de test, un artefacto compartido y una doble aprobación final.",
+  "category": "advanced",
+  "initialState": {
+    "stages": [
+      { "name": "lint", "status": "pending", "logs": ["Corriendo linter...", "FAILED: 2 warnings de estilo"], "requiresApproval": false, "willFailOnce": true, "dependsOn": [], "optional": true },
+      { "name": "build", "status": "pending", "logs": ["Cache hit — sin cambios desde la última corrida"], "requiresApproval": false, "willFailOnce": false, "dependsOn": [], "cached": true, "producesArtifact": "bundle" },
+      { "name": "testUnit", "status": "pending", "logs": ["Running unit tests...", "12 tests passed"], "requiresApproval": false, "willFailOnce": false, "dependsOn": ["build"] },
+      { "name": "testIntegration", "status": "pending", "logs": ["Running integration tests...", "FAILED: timeout conectando a la base de datos de test"], "requiresApproval": false, "willFailOnce": true, "dependsOn": ["build"] },
+      { "name": "package", "status": "pending", "logs": ["Empaquetando release...", "Package succeeded"], "requiresApproval": false, "willFailOnce": false, "dependsOn": ["testUnit", "testIntegration"], "requiresArtifacts": ["bundle"], "producesArtifact": "release" },
+      { "name": "deploy", "status": "pending", "logs": ["Esperando aprobación de 2 revisores...", "Deploy succeeded"], "requiresApproval": true, "willFailOnce": false, "dependsOn": ["package"], "requiredApprovals": 2 }
+    ]
+  },
+  "objectives": [
+    { "description": "Hacé que el pipeline termine exitosamente", "check": { "type": "pipelineSucceeded" } }
+  ],
+  "hints": [
+    "Probá pipeline trigger",
+    "build está cacheado, pero testIntegration y lint van a fallar la primera vez",
+    "lint es opcional — con pipeline skip lint alcanza",
+    "testIntegration sí bloquea a package — reintentalo antes de seguir",
+    "deploy necesita 2 aprobaciones"
+  ],
+  "maxCommands": 8
+}

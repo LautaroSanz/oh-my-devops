@@ -1,0 +1,21 @@
+{
+  "id": "advanced-03",
+  "title": "De la build al deploy",
+  "description": "El deploy necesita el artefacto que genera el build. Usá pipeline artifacts para confirmar que se haya generado.",
+  "category": "advanced",
+  "initialState": {
+    "stages": [
+      { "name": "build", "status": "pending", "logs": ["Installing dependencies...", "Empaquetando bundle...", "Build succeeded"], "requiresApproval": false, "willFailOnce": false, "producesArtifact": "bundle" },
+      { "name": "deploy", "status": "pending", "logs": ["Deploying bundle to production...", "Deploy succeeded"], "requiresApproval": false, "willFailOnce": false, "dependsOn": ["build"], "requiresArtifacts": ["bundle"] }
+    ]
+  },
+  "objectives": [
+    { "description": "Hacé que el pipeline termine exitosamente", "check": { "type": "pipelineSucceeded" } },
+    { "description": "Verificá que se haya generado el artefacto 'bundle'", "check": { "type": "artifactExists", "artifact": "bundle" } }
+  ],
+  "hints": [
+    "Probá pipeline trigger",
+    "pipeline artifacts te muestra qué se generó hasta ahora"
+  ],
+  "maxCommands": 3
+}

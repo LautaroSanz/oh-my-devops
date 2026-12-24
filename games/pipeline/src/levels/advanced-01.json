@@ -1,0 +1,23 @@
+{
+  "id": "advanced-01",
+  "title": "Ramas en paralelo",
+  "description": "Este pipeline tiene dos ramas de test que corren de forma independiente después del build, y un deploy que espera a que ambas terminen.",
+  "category": "advanced",
+  "initialState": {
+    "stages": [
+      { "name": "build", "status": "pending", "logs": ["Installing dependencies...", "Build succeeded"], "requiresApproval": false, "willFailOnce": false },
+      { "name": "testUnit", "status": "pending", "logs": ["Running unit tests...", "12 tests passed"], "requiresApproval": false, "willFailOnce": false, "dependsOn": ["build"] },
+      { "name": "testIntegration", "status": "pending", "logs": ["Running integration tests...", "6 tests passed"], "requiresApproval": false, "willFailOnce": false, "dependsOn": ["build"] },
+      { "name": "deploy", "status": "pending", "logs": ["Deploying to production...", "Deploy succeeded"], "requiresApproval": false, "willFailOnce": false, "dependsOn": ["testUnit", "testIntegration"] }
+    ]
+  },
+  "objectives": [
+    { "description": "Hacé que el pipeline termine exitosamente", "check": { "type": "pipelineSucceeded" } }
+  ],
+  "hints": [
+    "Probá pipeline trigger",
+    "testUnit y testIntegration corren en paralelo apenas termina build — no hace falta dispararlos por separado",
+    "deploy espera a que las dos ramas terminen antes de arrancar"
+  ],
+  "maxCommands": 2
+}

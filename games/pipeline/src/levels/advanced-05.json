@@ -1,0 +1,22 @@
+{
+  "id": "advanced-05",
+  "title": "Paso opcional",
+  "description": "El lint es un paso opcional y viene fallando. No bloquea a test ni a deploy, pero igual tenés que resolverlo de alguna forma.",
+  "category": "advanced",
+  "initialState": {
+    "stages": [
+      { "name": "build", "status": "pending", "logs": ["Installing dependencies...", "Build succeeded"], "requiresApproval": false, "willFailOnce": false },
+      { "name": "lint", "status": "pending", "logs": ["Corriendo linter...", "FAILED: 3 warnings de estilo"], "requiresApproval": false, "willFailOnce": true, "dependsOn": ["build"], "optional": true },
+      { "name": "test", "status": "pending", "logs": ["Running test suite...", "42 tests passed"], "requiresApproval": false, "willFailOnce": false, "dependsOn": ["build"] },
+      { "name": "deploy", "status": "pending", "logs": ["Deploying to production...", "Deploy succeeded"], "requiresApproval": false, "willFailOnce": false, "dependsOn": ["test"] }
+    ]
+  },
+  "objectives": [
+    { "description": "Hacé que el pipeline termine exitosamente", "check": { "type": "pipelineSucceeded" } }
+  ],
+  "hints": [
+    "Probá pipeline trigger",
+    "lint es opcional — si no querés arreglarlo, probá pipeline skip lint en vez de retry"
+  ],
+  "maxCommands": 3
+}

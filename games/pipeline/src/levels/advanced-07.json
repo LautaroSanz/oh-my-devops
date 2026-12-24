@@ -1,0 +1,20 @@
+{
+  "id": "advanced-07",
+  "title": "Cache caliente",
+  "description": "El build no cambió desde la última corrida — el sistema lo detecta y lo saltea automáticamente.",
+  "category": "advanced",
+  "initialState": {
+    "stages": [
+      { "name": "build", "status": "pending", "logs": ["Cache hit — sin cambios desde la última corrida"], "requiresApproval": false, "willFailOnce": false, "cached": true },
+      { "name": "test", "status": "pending", "logs": ["Running test suite...", "42 tests passed"], "requiresApproval": false, "willFailOnce": false, "dependsOn": ["build"] },
+      { "name": "deploy", "status": "pending", "logs": ["Deploying to production...", "Deploy succeeded"], "requiresApproval": false, "willFailOnce": false, "dependsOn": ["test"] }
+    ]
+  },
+  "objectives": [
+    { "description": "Hacé que el pipeline termine exitosamente", "check": { "type": "pipelineSucceeded" } }
+  ],
+  "hints": [
+    "build está cacheado — un solo pipeline trigger alcanza para todo el pipeline"
+  ],
+  "maxCommands": 1
+}

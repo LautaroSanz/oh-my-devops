@@ -1,0 +1,21 @@
+{
+  "id": "challenges-02",
+  "title": "Doble aprobación",
+  "description": "Este pipeline tiene dos gates de aprobación manual antes de llegar a producción.",
+  "category": "challenges",
+  "initialState": {
+    "stages": [
+      { "name": "build", "status": "pending", "logs": ["Installing dependencies...", "Build succeeded"], "requiresApproval": false, "willFailOnce": false },
+      { "name": "security-scan", "status": "pending", "logs": ["Escaneando dependencias...", "Esperando aprobación de seguridad"], "requiresApproval": true, "willFailOnce": false },
+      { "name": "deploy", "status": "pending", "logs": ["Esperando aprobación de release...", "Deploy succeeded"], "requiresApproval": true, "willFailOnce": false }
+    ]
+  },
+  "objectives": [
+    { "description": "Hacé que el pipeline termine exitosamente", "check": { "type": "pipelineSucceeded" } }
+  ],
+  "hints": [
+    "Probá pipeline trigger",
+    "Vas a necesitar pipeline approve más de una vez — cada gate se aprueba por separado"
+  ],
+  "maxCommands": 4
+}

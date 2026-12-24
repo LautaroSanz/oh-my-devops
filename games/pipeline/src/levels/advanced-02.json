@@ -1,0 +1,22 @@
+{
+  "id": "advanced-02",
+  "title": "Una rama a la vez",
+  "description": "testUnit y testIntegration corren en paralelo. Uno de los dos falla la primera vez — el otro no tiene por qué esperarlo.",
+  "category": "advanced",
+  "initialState": {
+    "stages": [
+      { "name": "testUnit", "status": "pending", "logs": ["Running unit tests...", "FAILED: un mock quedó mal configurado"], "requiresApproval": false, "willFailOnce": true, "dependsOn": [] },
+      { "name": "testIntegration", "status": "pending", "logs": ["Running integration tests...", "6 tests passed"], "requiresApproval": false, "willFailOnce": false, "dependsOn": [] },
+      { "name": "deploy", "status": "pending", "logs": ["Deploying to production...", "Deploy succeeded"], "requiresApproval": false, "willFailOnce": false, "dependsOn": ["testUnit", "testIntegration"] }
+    ]
+  },
+  "objectives": [
+    { "description": "Hacé que el pipeline termine exitosamente", "check": { "type": "pipelineSucceeded" } }
+  ],
+  "hints": [
+    "Probá pipeline trigger",
+    "testIntegration no necesita esperar a que arreglés testUnit — son ramas independientes",
+    "Mirá pipeline logs testUnit y después pipeline retry testUnit"
+  ],
+  "maxCommands": 5
+}

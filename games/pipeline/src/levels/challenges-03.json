@@ -1,0 +1,22 @@
+{
+  "id": "challenges-03",
+  "title": "Frenar a tiempo",
+  "description": "El deploy quedó esperando tu aprobación. Antes de aprobar, revisá los logs — algo no está bien.",
+  "category": "challenges",
+  "initialState": {
+    "stages": [
+      { "name": "build", "status": "pending", "logs": ["Installing dependencies...", "Build succeeded"], "requiresApproval": false, "willFailOnce": false },
+      { "name": "test", "status": "pending", "logs": ["Running test suite...", "42 tests passed"], "requiresApproval": false, "willFailOnce": false },
+      { "name": "deploy", "status": "pending", "logs": ["Esperando aprobación...", "ADVERTENCIA: este release todavía depende de una feature flag que no está activada en producción"], "requiresApproval": true, "willFailOnce": false }
+    ]
+  },
+  "objectives": [
+    { "description": "Cancelá el deploy antes de que rompa producción", "check": { "type": "stageStatus", "stage": "deploy", "status": "cancelled" } }
+  ],
+  "hints": [
+    "Probá pipeline trigger",
+    "Antes de aprobar, mirá pipeline logs deploy",
+    "Esta vez, la jugada correcta es pipeline cancel"
+  ],
+  "maxCommands": 4
+}
