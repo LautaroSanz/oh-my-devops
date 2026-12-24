@@ -5,6 +5,7 @@ import {
   updateLevelProgress,
   recordCommandRun,
   setHasSeenOnboarding,
+  setHelmView,
   saveToFile,
   loadFromFile,
 } from './player'
@@ -17,6 +18,7 @@ const defaultSave = {
   totalScore: 0,
   stats: { installsRun: 0, upgradesRun: 0, rollbacksRun: 0, uninstallsRun: 0 },
   hasSeenOnboarding: false,
+  settings: { helmView: 'history' },
 }
 
 beforeEach(() => {
@@ -103,6 +105,19 @@ describe('recordCommandRun', () => {
   })
 })
 
+describe('setHelmView', () => {
+  it('switches the panel view mode', () => {
+    setHelmView('lineage')
+    expect(get(playerSave).settings.helmView).toBe('lineage')
+  })
+
+  it('switches back', () => {
+    setHelmView('lineage')
+    setHelmView('history')
+    expect(get(playerSave).settings.helmView).toBe('history')
+  })
+})
+
 describe('setHasSeenOnboarding', () => {
   it('sets the flag to true', () => {
     setHasSeenOnboarding(true)
@@ -140,6 +155,32 @@ describe('saveToFile / loadFromFile', () => {
     expect(get(playerSave)).toEqual(defaultSave)
   })
 
+  it('round-trips the panel view mode', () => {
+    setHelmView('lineage')
+    saveToFile()
+
+    playerSave.set(JSON.parse(JSON.stringify(defaultSave)))
+    loadFromFile()
+
+    expect(get(playerSave).settings.helmView).toBe('lineage')
+  })
+
+  it('falls back to the default view mode when the saved one is not a real mode', () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ settings: { helmView: 'zapallo' } }))
+
+    loadFromFile()
+
+    expect(get(playerSave).settings.helmView).toBe('history')
+  })
+
+  it('falls back to the default view mode when settings is not an object', () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ settings: 'nope' }))
+
+    loadFromFile()
+
+    expect(get(playerSave).settings).toEqual({ helmView: 'history' })
+  })
+
   it('fills in fields missing from a save written before they existed', () => {
     const legacy = { levels: { 'basics-01': { completed: true, stars: 2, hintsUsed: 0 } } }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(legacy))
@@ -151,5 +192,6 @@ describe('saveToFile / loadFromFile', () => {
     expect(p.stats).toEqual(defaultSave.stats)
     expect(p.hasSeenOnboarding).toBe(false)
     expect(p.achievements).toEqual([])
+    expect(p.settings).toEqual(defaultSave.settings)
   })
 })

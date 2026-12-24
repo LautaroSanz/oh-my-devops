@@ -1,5 +1,6 @@
 import type { HelmState, ReleaseState, Revision, ParsedCommand, CommandResult } from './releases'
 import { currentTime, tickIfMutating, formatElapsed } from './time'
+import { chartRef, repoOf, pinnedRevision, deployedChartNames } from './charts'
 import {
   formatRepoListHeader,
   formatListHeader,
@@ -14,7 +15,7 @@ export function createHelmState(): HelmState {
 }
 
 function currentRevision(release: ReleaseState): Revision {
-  return release.revisions[release.revisions.length - 1]
+  return pinnedRevision(release)!
 }
 
 export function releaseKey(name: string, namespace: string): string {
@@ -29,25 +30,18 @@ function resolveChartRef(
   const versions = availableCharts[chartName]
   if (!versions || versions.length === 0) return undefined
   const version = versions[versions.length - 1]
-  return { ref: `${chartName}-${version}`, version }
+  return { ref: chartRef(chartName, version), version }
 }
 
 function supersedeCurrent(revisions: Revision[]): Revision[] {
   return revisions.map((r) => (r.status === 'deployed' ? { ...r, status: 'superseded' as const } : r))
 }
 
-function requireRepoIfQualified(chartRef: string, repositories: Record<string, string>): string | undefined {
-  if (!chartRef.includes('/')) return undefined
-  const [repoName] = chartRef.split('/')
+function requireRepoIfQualified(chartName: string, repositories: Record<string, string>): string | undefined {
+  const repoName = repoOf(chartName)
+  if (repoName === undefined) return undefined
   if (!repositories[repoName]) {
     return `Error: repository "${repoName}" not found. Run "helm repo add ${repoName} <url>" first.`
-  }
-  return undefined
-}
-
-function chartNameOf(chartRef: string, availableCharts: Record<string, string[]>): string | undefined {
-  for (const [name, versions] of Object.entries(availableCharts)) {
-    if (versions.some((v) => `${name}-${v}` === chartRef)) return name
   }
   return undefined
 }
@@ -55,12 +49,7 @@ function chartNameOf(chartRef: string, availableCharts: Record<string, string[]>
 function missingDependencies(chartName: string, state: HelmState): string[] {
   const deps = (state.chartDependencies ?? {})[chartName] ?? []
   if (deps.length === 0) return []
-  const deployed = new Set(
-    Object.values(state.releases)
-      .filter((r) => r.status === 'deployed')
-      .map((r) => chartNameOf(currentRevision(r).chart, state.availableCharts))
-      .filter((n): n is string => n !== undefined),
-  )
+  const deployed = deployedChartNames(state)
   return deps.filter((d) => !deployed.has(d))
 }
 
