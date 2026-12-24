@@ -9,6 +9,8 @@ import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
 const config = {
   preprocess: vitePreprocess(),
   kit: {
+    // monorepo: el build unificado sirve cada juego en /<juego> (BASE_PATH); suelto queda en la raíz
+    paths: { base: process.env.BASE_PATH ?? '' },
     adapter: adapter({
       fallback: "index.html",
     }),

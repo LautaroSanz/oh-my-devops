@@ -34,8 +34,8 @@ Variables de entorno: Son valores (rutas, configuración, credenciales) disponib
 
 Gestor de paquetes: Instala, actualiza y borra software junto con todas sus dependencias, resolviendo conflictos de versiones automáticamente. apt, yum y pacman son ejemplos según la distribución.`,
     gameStatus: 'available',
-    gameUrl: 'https://oh-my-linux.vercel.app',
-    repoUrl: 'https://github.com/LautaroSanz/oh-my-linux',
+    gameUrl: '/linux',
+    repoUrl: 'https://github.com/LautaroSanz/oh-my-devops/tree/master/games/linux',
     demonstrates: [
       'Shell simulada con verbos reales (ls, chmod, grep, find, ln) y sintaxis real de pipes y redirección',
       'Symlinks con desreferencia real en cd/cat/grep/chmod, y un reloj simulado con timestamps honestos en ls',
@@ -63,8 +63,8 @@ Remote: Un remoto es una copia del repositorio que vive en otro lugar, normalmen
 
 Pull Request: Una Pull Request es una propuesta formal de traer los cambios de una rama a otra, pensada para que el equipo la revise y discuta antes de aceptarla.`,
     gameStatus: 'available',
-    gameUrl: 'https://oh-my-git.vercel.app',
-    repoUrl: 'https://github.com/LautaroSanz/oh-my-git',
+    gameUrl: '/git',
+    repoUrl: 'https://github.com/LautaroSanz/oh-my-devops/tree/master/games/git',
     demonstrates: [
       'Motor de comandos con los verbos reales de git: add, commit, branch, merge, rebase, reset, cherry-pick, tag',
       'IDs de commit determinísticos y mensajes de salida calcados a los de git real (reset, push, rebase)',
@@ -92,8 +92,8 @@ Firewall: Es un filtro que decide qué tráfico de red puede entrar o salir de u
 
 Load Balancer: Reparte el tráfico entrante entre varios servidores que hacen lo mismo, para que ninguno se sature y la app siga funcionando si uno se cae.`,
     gameStatus: 'available',
-    gameUrl: 'https://oh-my-networking.vercel.app',
-    repoUrl: 'https://github.com/LautaroSanz/oh-my-networking',
+    gameUrl: '/networking',
+    repoUrl: 'https://github.com/LautaroSanz/oh-my-devops/tree/master/games/networking',
     demonstrates: [
       'CLI de red simulada (net dig, net ping, net fw) con resolución de cadenas CNAME y reglas de firewall default-deny',
       '18 niveles con dependencias de alcance (reachability) verificadas por BFS',
@@ -123,8 +123,8 @@ Compose: Docker Compose describe en un solo archivo YAML un grupo de contenedore
 
 Registry: Un registry es donde se guardan y se comparten las imágenes ya construidas, para no tener que reconstruirlas en cada máquina. Docker Hub es el registry público por defecto, pero también hay registries privados para imágenes internas de una empresa.`,
     gameStatus: 'available',
-    gameUrl: 'https://oh-my-docker.vercel.app',
-    repoUrl: 'https://github.com/LautaroSanz/oh-my-docker',
+    gameUrl: '/docker',
+    repoUrl: 'https://github.com/LautaroSanz/oh-my-devops/tree/master/games/docker',
     demonstrates: [
       'Motor de comandos Docker real: run, exec, compose up/down con orden de dependencias topológico',
       'STATUS de docker ps con tiempo de actividad real, calculado desde un reloj simulado',
@@ -154,8 +154,8 @@ Secret: Un Secret es como un ConfigMap, pero pensado para datos sensibles: contr
 
 Ingress: Un Ingress define cómo entra el tráfico de internet a tus Services — qué dominio y qué ruta (por ejemplo "miapp.com/api") va a cuál Service adentro del cluster. Es la puerta de entrada desde afuera hacia todo lo demás.`,
     gameStatus: 'available',
-    gameUrl: 'https://oh-my-kube.vercel.app',
-    repoUrl: 'https://github.com/LautaroSanz/oh-my-kube',
+    gameUrl: '/kube',
+    repoUrl: 'https://github.com/LautaroSanz/oh-my-devops/tree/master/games/kube',
     demonstrates: [
       'Verbos kubectl reales con salida fiel (get/describe/-o yaml)',
       '40 niveles, incluyendo Jobs, CronJobs, DaemonSets, HPA, RBAC y NetworkPolicy',
@@ -181,8 +181,8 @@ Repository: Un lugar donde se publican y comparten Charts, para instalarlos por 
 
 Rollback: Helm guarda el historial de cada Release, así que si una actualización sale mal podés volver a la versión anterior con un solo comando.`,
     gameStatus: 'available',
-    gameUrl: 'https://oh-my-helm.vercel.app',
-    repoUrl: 'https://github.com/LautaroSanz/oh-my-helm',
+    gameUrl: '/helm',
+    repoUrl: 'https://github.com/LautaroSanz/oh-my-devops/tree/master/games/helm',
     demonstrates: [
       'Ciclo de vida real de Helm: install, upgrade, rollback, uninstall, con historial de revisiones',
       'Columnas reales de helm list y helm history, incluyendo descripción por revisión',
@@ -208,8 +208,8 @@ Runner/Agente: Es la máquina, contenedor o proceso que realmente ejecuta los pa
 
 Artifact: Es el resultado empaquetado de un pipeline — un binario, una imagen, un build listo — que se guarda para no reconstruirlo en cada etapa siguiente.`,
     gameStatus: 'available',
-    gameUrl: 'https://oh-my-pipeline.vercel.app',
-    repoUrl: 'https://github.com/LautaroSanz/oh-my-pipeline',
+    gameUrl: '/pipeline',
+    repoUrl: 'https://github.com/LautaroSanz/oh-my-devops/tree/master/games/pipeline',
     demonstrates: [
       'Motor de pipeline con dependencias fan-out/fan-in entre stages, artefactos y gates de aprobación N-de-M',
       'Validación de grafo de dependencias (ciclos, referencias colgantes) con un detector de punto fijo',
@@ -235,8 +235,8 @@ Módulo: Empaqueta un grupo de recursos relacionados como una unidad reusable co
 
 Drift: Ocurre cuando la infraestructura real se modificó por fuera de la herramienta de IaC. Detectarlo es clave para que el archivo de configuración siga siendo la fuente de verdad real.`,
     gameStatus: 'available',
-    gameUrl: 'https://oh-my-iac.vercel.app',
-    repoUrl: 'https://github.com/LautaroSanz/oh-my-iac',
+    gameUrl: '/iac',
+    repoUrl: 'https://github.com/LautaroSanz/oh-my-devops/tree/master/games/iac',
     demonstrates: [
       'CLI estilo Terraform: plan/apply/destroy, state, workspaces, variables con validación',
       'Dependencias entre recursos con orden inverso obligatorio en destroy',
@@ -262,8 +262,8 @@ Dashboard: Una pantalla que agrupa varias métricas relacionadas en un solo luga
 
 SLA/SLO: Un SLO es un objetivo interno de qué tan bien tiene que funcionar un sistema. Un SLA es ese mismo compromiso, pero pactado formalmente con un cliente.`,
     gameStatus: 'available',
-    gameUrl: 'https://oh-my-monitoring.vercel.app',
-    repoUrl: 'https://github.com/LautaroSanz/oh-my-monitoring',
+    gameUrl: '/monitoring',
+    repoUrl: 'https://github.com/LautaroSanz/oh-my-devops/tree/master/games/monitoring',
     demonstrates: [
       'CLI de observabilidad propia: métricas, alertas con ciclo de vida (pending/firing/resolved/silenced) y SLOs con presupuesto de error',
       'Reglas de alerta multi-condición y reglas de grabación (recording rules)',
@@ -289,8 +289,8 @@ IAM: Controla quién puede hacer qué sobre qué recursos de la cuenta de nube. 
 
 Autoescalado: Agrega o quita instancias automáticamente según la demanda real, en vez de dejar capacidad fija reservada todo el tiempo.`,
     gameStatus: 'available',
-    gameUrl: 'https://oh-my-cloud.vercel.app',
-    repoUrl: 'https://github.com/LautaroSanz/oh-my-cloud',
+    gameUrl: '/cloud',
+    repoUrl: 'https://github.com/LautaroSanz/oh-my-devops/tree/master/games/cloud',
     demonstrates: [
       'CLI de cloud: instancias, storage por tiers, IAM, autoescalado',
       '17 niveles, incluyendo un tier experto desbloqueado al completar los desafíos',

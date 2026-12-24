@@ -51,7 +51,7 @@ const TICK_SECONDS = 30
 // Namespace factory
 // ---------------------------------------------------------------------------
 
-function createEmptyNamespace(): NamespaceState {
+export function createEmptyNamespace(): NamespaceState {
   return {
     pods: {},
     deployments: {},

@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { describe, it, expect } from 'vitest'
 import { ROADMAP_NODES, getNodeById, getSortedNodes } from './roadmap'
 
@@ -41,7 +42,7 @@ describe('roadmap content', () => {
   it('every node has an available game with a real gameUrl', () => {
     for (const node of ROADMAP_NODES) {
       expect(node.gameStatus).toBe('available')
-      expect(node.gameUrl).toMatch(/^https:\/\/oh-my-.+\.vercel\.app$/)
+      expect(node.gameUrl).toMatch(/^\/[a-z]+$/)
     }
   })
 
@@ -54,10 +55,11 @@ describe('roadmap content', () => {
     }
   })
 
-  it('every game links to its own public repo (merge only once the repos are public)', () => {
+  it('every game is served from the monorepo and links to its folder', () => {
     for (const node of ROADMAP_NODES) {
-      const game = node.gameUrl?.match(/https:\/\/(oh-my-[a-z]+)\.vercel\.app/)?.[1]
-      expect(node.repoUrl).toBe(game ? `https://github.com/LautaroSanz/${game}` : undefined)
+      const game = node.gameUrl!.slice(1)
+      expect(existsSync(`games/${game}/package.json`)).toBe(true)
+      expect(node.repoUrl).toBe(`https://github.com/LautaroSanz/oh-my-devops/tree/master/games/${game}`)
     }
   })
 

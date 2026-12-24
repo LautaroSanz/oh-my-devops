@@ -12,7 +12,9 @@
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "build:all": "bash scripts/build-all.sh",
+    "test:all": "vitest run && pnpm -r --workspace-concurrency=1 test"
   },
   "license": "MIT",
   "devDependencies": {

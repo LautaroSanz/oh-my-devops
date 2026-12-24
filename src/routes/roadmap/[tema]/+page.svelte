@@ -36,7 +36,7 @@
     <h2 id="game-heading">🎮 Juego</h2>
     {#if node.gameStatus === 'available' && node.gameUrl}
       <div class="actions">
-        <a href={node.gameUrl} class="play-btn">Jugar ahora →</a>
+        <a href={node.gameUrl} rel="external" class="play-btn">Jugar ahora →</a>
         {#if node.repoUrl}
           <a href={node.repoUrl} class="code-btn">Ver el código</a>
         {/if}

@@ -1,6 +1,6 @@
 import { writable, derived } from 'svelte/store'
 import type { ClusterState } from '../engine/resources'
-import { createClusterState } from '../engine/simulator'
+import { createClusterState, createEmptyNamespace } from '../engine/simulator'
 
 export const clusterState = writable<ClusterState>(createClusterState())
 
@@ -31,6 +31,14 @@ export const currentSecrets = derived(clusterState, ($s) => {
   return ns ? Object.values(ns.secrets) : []
 })
 
+// Older level JSON predates some resource kinds; complete each namespace so views never see undefined.
+function withAllKinds(state: ClusterState): ClusterState {
+  const namespaces = Object.fromEntries(
+    Object.entries(state.namespaces).map(([name, ns]) => [name, { ...createEmptyNamespace(), ...ns }]),
+  )
+  return { ...state, namespaces }
+}
+
 export function resetCluster(initial?: ClusterState): void {
-  clusterState.set(initial ?? createClusterState())
+  clusterState.set(initial ? withAllKinds(initial) : createClusterState())
 }
