@@ -6,7 +6,7 @@ primer namespace" hasta "diagnosticá por qué este Service no tiene endpoints".
 
 **Jugar:** [oh-my-kube.vercel.app](https://oh-my-kube.vercel.app)
 
-Quinto nodo del ecosistema [oh-my-devops](https://github.com/LautaroSanz/oh-my-devops)
+Parte del ecosistema [oh-my-devops](https://github.com/LautaroSanz/oh-my-devops)
 y el más avanzado de los diez — es la implementación de referencia que los otros
 juegos siguen.
 
