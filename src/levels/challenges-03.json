@@ -7,8 +7,8 @@
   "initialState": {
     "images": { "nginx:latest": { "name": "nginx", "tag": "latest", "id": "a1b2c3d4e5f6" } },
     "containers": {
-      "web": { "name": "web", "image": "nginx:latest", "status": "running", "logs": [] },
-      "cache": { "name": "cache", "image": "redis:latest", "status": "running", "logs": [] }
+      "web": { "name": "web", "image": "nginx:latest", "status": "running", "logs": [], "networks": [], "env": {}, "ports": [], "mounts": [] },
+      "cache": { "name": "cache", "image": "redis:latest", "status": "running", "logs": [], "networks": [], "env": {}, "ports": [], "mounts": [] }
     },
     "volumes": {},
     "networks": {}

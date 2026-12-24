@@ -11,7 +11,11 @@
         "name": "web",
         "image": "nginx:latest",
         "status": "running",
-        "logs": ["Starting nginx...", "nginx started on port 80", "Ready to accept connections"]
+        "logs": ["Starting nginx...", "nginx started on port 80", "Ready to accept connections"],
+        "networks": [],
+        "env": {},
+        "ports": [],
+        "mounts": []
       }
     },
     "volumes": {},
