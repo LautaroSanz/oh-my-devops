@@ -1,0 +1,27 @@
+{
+  "id": "advanced-04",
+  "title": "Una alerta con dos condiciones",
+  "description": "'db_saturation' vigila memory_usage_pct como condición principal, pero además exige que connections_pct supere su propio umbral antes de disparar. memory_usage_pct ya está alto — fijate qué le falta a connections_pct.",
+  "category": "advanced",
+  "initialState": {
+    "metrics": { "memory_usage_pct": 92, "connections_pct": 40 },
+    "alerts": {
+      "db_saturation": {
+        "name": "db_saturation",
+        "metric": "memory_usage_pct",
+        "threshold": 85,
+        "status": "ok",
+        "additionalConditions": [{ "metric": "connections_pct", "threshold": 70 }]
+      }
+    },
+    "logs": []
+  },
+  "objectives": [
+    { "description": "Corregí connections_pct para que 'db_saturation' termine de disparar", "check": { "type": "alertStatus", "name": "db_saturation", "status": "firing" } }
+  ],
+  "hints": [
+    "memory_usage_pct ya supera su umbral — el problema es la condición adicional sobre connections_pct, no memory_usage_pct",
+    "Probá mon metrics set connections_pct 80",
+    "Las condiciones no se re-evalúan solas — corré mon tick"
+  ]
+}

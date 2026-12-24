@@ -1,0 +1,15 @@
+{
+  "id": "basics-02",
+  "title": "Una alerta que dispara",
+  "description": "cpu_usage sigue arriba de lo normal. Creá una alerta con un umbral razonable y mirá qué pasa.",
+  "category": "basics",
+  "initialState": {
+    "metrics": { "cpu_usage": 92 },
+    "alerts": {},
+    "logs": []
+  },
+  "objectives": [
+    { "description": "Creá la alerta 'high_cpu' sobre cpu_usage con umbral 80", "check": { "type": "alertStatus", "name": "high_cpu", "status": "firing" } }
+  ],
+  "hints": ["Probá mon alert create high_cpu cpu_usage 80"]
+}

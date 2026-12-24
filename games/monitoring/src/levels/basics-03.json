@@ -1,0 +1,17 @@
+{
+  "id": "basics-03",
+  "title": "Reconocer la alerta",
+  "description": "La alerta 'high_cpu' sigue en 'firing' desde hace rato. El equipo ya la vio — reconocela.",
+  "category": "basics",
+  "initialState": {
+    "metrics": { "cpu_usage": 92 },
+    "alerts": {
+      "high_cpu": { "name": "high_cpu", "metric": "cpu_usage", "threshold": 80, "status": "firing" }
+    },
+    "logs": []
+  },
+  "objectives": [
+    { "description": "Reconocé la alerta 'high_cpu'", "check": { "type": "alertStatus", "name": "high_cpu", "status": "acked" } }
+  ],
+  "hints": ["Probá mon ack high_cpu"]
+}

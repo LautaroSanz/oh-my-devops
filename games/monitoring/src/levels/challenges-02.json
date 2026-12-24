@@ -1,0 +1,29 @@
+{
+  "id": "challenges-02",
+  "title": "El servicio lento",
+  "description": "'high_payments_latency' está disparada. Revisá los logs de 'payments' para confirmar la causa, reconocela, y creá una alerta nueva para 'queue_depth' — nadie la estaba vigilando y ya está alta.",
+  "category": "challenges",
+  "initialState": {
+    "metrics": { "payments_latency_ms": 1800, "auth_latency_ms": 120, "queue_depth": 340 },
+    "alerts": {
+      "high_payments_latency": { "name": "high_payments_latency", "metric": "payments_latency_ms", "threshold": 1000, "status": "firing" },
+      "auth_latency_ok": { "name": "auth_latency_ok", "metric": "auth_latency_ms", "threshold": 1000, "status": "acked" }
+    },
+    "logs": [
+      { "service": "payments", "message": "ERROR timeout calling payments-db after 1750ms" },
+      { "service": "payments", "message": "WARN connection pool exhausted" },
+      { "service": "auth", "message": "INFO token refreshed" }
+    ]
+  },
+  "objectives": [
+    { "description": "Revisá los logs de 'payments' para confirmar la causa", "check": { "type": "commandRan", "verb": "logs", "name": "payments" } },
+    { "description": "Reconocé la alerta 'high_payments_latency'", "check": { "type": "alertStatus", "name": "high_payments_latency", "status": "acked" } },
+    { "description": "Creá la alerta 'high_queue_depth' sobre queue_depth con umbral 200", "check": { "type": "alertStatus", "name": "high_queue_depth", "status": "firing" } }
+  ],
+  "hints": [
+    "Probá mon logs payments",
+    "Probá mon ack high_payments_latency",
+    "Probá mon alert create high_queue_depth queue_depth 200"
+  ],
+  "maxCommands": 5
+}

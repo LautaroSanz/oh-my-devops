@@ -1,0 +1,21 @@
+{
+  "id": "basics-04",
+  "title": "Encontrar el servicio",
+  "description": "La alerta 'high_latency' está en 'firing'. El equipo sospecha que el servicio de checkout es el responsable — revisá sus logs.",
+  "category": "basics",
+  "initialState": {
+    "metrics": { "checkout_latency_ms": 1450 },
+    "alerts": {
+      "high_latency": { "name": "high_latency", "metric": "checkout_latency_ms", "threshold": 800, "status": "firing" }
+    },
+    "logs": [
+      { "service": "checkout", "message": "WARN timeout connecting to payments-db after 1400ms" },
+      { "service": "checkout", "message": "ERROR retry exhausted, falling back to cache" },
+      { "service": "auth", "message": "INFO token refreshed for user 4821" }
+    ]
+  },
+  "objectives": [
+    { "description": "Revisá los logs del servicio 'checkout'", "check": { "type": "commandRan", "verb": "logs", "name": "checkout" } }
+  ],
+  "hints": ["Probá mon logs checkout"]
+}

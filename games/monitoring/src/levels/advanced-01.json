@@ -1,0 +1,22 @@
+{
+  "id": "advanced-01",
+  "title": "Métricas con etiquetas",
+  "description": "http_error_rate ahora tiene una serie separada por región. Consultá la serie de 'us-east' para ver su valor puntual.",
+  "category": "advanced",
+  "initialState": {
+    "metrics": {},
+    "labeledMetrics": [
+      { "name": "http_error_rate", "type": "gauge", "labels": { "region": "us-east" }, "value": 2.3 },
+      { "name": "http_error_rate", "type": "gauge", "labels": { "region": "eu-west" }, "value": 0.4 }
+    ],
+    "alerts": {},
+    "logs": []
+  },
+  "objectives": [
+    { "description": "Consultá la serie de http_error_rate para la región 'us-east'", "check": { "type": "commandRan", "verb": "metrics", "name": "http_error_rate" } }
+  ],
+  "hints": [
+    "Las métricas con etiquetas se consultan con mon metrics nombre{clave=valor}",
+    "Probá mon metrics http_error_rate{region=us-east}"
+  ]
+}

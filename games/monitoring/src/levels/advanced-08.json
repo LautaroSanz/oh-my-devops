@@ -1,0 +1,22 @@
+{
+  "id": "advanced-08",
+  "title": "Un silencio que vence",
+  "description": "'high_cpu' sigue disparada por cpu_usage. Necesitás silenciarla un rato corto mientras coordinás con el equipo — pero nadie tocó cpu_usage, así que en cuanto venza el silencio va a volver a sonar.",
+  "category": "advanced",
+  "initialState": {
+    "metrics": { "cpu_usage": 95 },
+    "alerts": {
+      "high_cpu": { "name": "high_cpu", "metric": "cpu_usage", "threshold": 80, "status": "firing" }
+    },
+    "logs": []
+  },
+  "objectives": [
+    { "description": "Silenciá 'high_cpu' por 2 ciclos", "check": { "type": "commandRan", "verb": "silence", "name": "high_cpu" } },
+    { "description": "Avanzá el reloj hasta que el silencio venza y la alerta vuelva a sonar", "check": { "type": "alertStatus", "name": "high_cpu", "status": "firing" } }
+  ],
+  "hints": [
+    "Probá mon silence high_cpu 2",
+    "El silencio dura los ciclos indicados — avanzalos con mon tick",
+    "Como cpu_usage nunca bajó, en cuanto venza el silencio la alerta se re-evalúa y vuelve a dispararse"
+  ]
+}
