@@ -1,6 +1,6 @@
 # oh-my-cloud
 
-Sexto juego del ecosistema oh-my-devops — aprendé Cloud básico jugando, con un CLI simulado propio (`cloud`).
+Parte de [oh-my-devops](https://github.com/LautaroSanz/oh-my-devops): diez juegos para aprender DevOps. **[Jugar online](https://oh-my-cloud.vercel.app)** · aprendé Cloud básico jugando, con un CLI simulado propio (`cloud`).
 
 ## MVP actual
 
