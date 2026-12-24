@@ -1,10 +1,21 @@
 <script lang="ts">
   import Terminal from '../components/Terminal.svelte'
+  import ObservabilityPanel from '../components/ObservabilityPanel.svelte'
+  import ResizeHandle from '../components/ResizeHandle.svelte'
   import { gameState, isLevelComplete, setScreen, revealHint, completeLevel } from '../lib/stores/game'
 
   let revealedHints: string[] = $state([])
   let result: { score: number; stars: number } | null = $state(null)
   let lastLevelId: string | null = null
+
+  let terminalHeight = $state(250)
+  const MIN_TERMINAL = 100
+  const MAX_TERMINAL_RATIO = 0.7
+
+  function onTerminalResize(delta: number): void {
+    const maxHeight = window.innerHeight * MAX_TERMINAL_RATIO
+    terminalHeight = Math.max(MIN_TERMINAL, Math.min(maxHeight, terminalHeight + delta))
+  }
 
   $effect(() => {
     const level = $gameState.currentLevel
@@ -37,33 +48,40 @@
   </header>
 
   <div class="main-area">
-    <p class="description">{$gameState.currentLevel?.description ?? ''}</p>
-    <ul class="objectives">
-      {#each $gameState.currentLevel?.objectives ?? [] as objective, i}
-        <li class:done={$gameState.objectiveResults[i]}>
-          <span class="check">{$gameState.objectiveResults[i] ? '✓' : '○'}</span>
-          {objective.description}
-        </li>
-      {/each}
-    </ul>
+    <div class="panel observability-panel">
+      <ObservabilityPanel />
+    </div>
 
-    {#if result}
-      <p class="complete">¡Nivel completo! {'⭐'.repeat(result.stars)} — {result.score} puntos</p>
-    {/if}
+    <div class="panel level-panel">
+      <p class="description">{$gameState.currentLevel?.description ?? ''}</p>
+      <ul class="objectives">
+        {#each $gameState.currentLevel?.objectives ?? [] as objective, i}
+          <li class:done={$gameState.objectiveResults[i]}>
+            <span class="check">{$gameState.objectiveResults[i] ? '✓' : '○'}</span>
+            {objective.description}
+          </li>
+        {/each}
+      </ul>
 
-    <div class="hints">
-      {#each revealedHints as hint}
-        <div class="hint">💡 {hint}</div>
-      {/each}
-      {#if !allHintsRevealed && ($gameState.currentLevel?.hints.length ?? 0) > 0}
-        <button class="hint-btn" onclick={onRevealHint}>
-          💡 Pista ({$gameState.hintsRevealed + 1}/{$gameState.currentLevel?.hints.length ?? 0})
-        </button>
+      {#if result}
+        <p class="complete">¡Nivel completo! {'⭐'.repeat(result.stars)} — {result.score} puntos</p>
       {/if}
+
+      <div class="hints">
+        {#each revealedHints as hint}
+          <div class="hint">💡 {hint}</div>
+        {/each}
+        {#if !allHintsRevealed && ($gameState.currentLevel?.hints.length ?? 0) > 0}
+          <button class="hint-btn" onclick={onRevealHint}>
+            💡 Pista ({$gameState.hintsRevealed + 1}/{$gameState.currentLevel?.hints.length ?? 0})
+          </button>
+        {/if}
+      </div>
     </div>
   </div>
 
-  <div class="terminal-area">
+  <ResizeHandle onResize={onTerminalResize} />
+  <div class="terminal-area" style="height: {terminalHeight}px">
     <Terminal />
   </div>
 </div>
@@ -100,17 +118,35 @@
   .title { font-weight: bold; font-size: 16px; }
 
   .main-area {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
     flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .panel {
+    border: 1px solid var(--border);
+    min-width: 0;
+    min-height: 0;
+  }
+
+  /* El grafo maneja su propio scroll interno; el panel del nivel scrollea entero. */
+  .observability-panel {
+    border-right: none;
+    overflow: hidden;
+  }
+
+  .level-panel {
     overflow-y: auto;
     padding: 16px;
-    min-height: 0;
   }
 
   .description { color: var(--text-muted); margin-bottom: 16px; }
 
   .objectives { list-style: none; display: flex; flex-direction: column; gap: 8px; }
 
-  .objectives li { display: flex; align-items: center; gap: 8px; }
+  .objectives li { display: flex; align-items: flex-start; gap: 8px; }
 
   .objectives li.done { color: var(--green); }
 
@@ -144,7 +180,20 @@
   .hint-btn:hover { border-color: var(--yellow); }
 
   .terminal-area {
-    height: 250px;
     flex-shrink: 0;
+  }
+
+  /* En pantallas angostas el grafo necesita el ancho completo: apilar. */
+  @media (max-width: 900px) {
+    .main-area {
+      grid-template-columns: 1fr;
+      grid-template-rows: 1fr auto;
+      overflow-y: auto;
+    }
+
+    .observability-panel {
+      border-right: 1px solid var(--border);
+      min-height: 320px;
+    }
   }
 </style>
