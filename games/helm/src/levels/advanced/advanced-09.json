@@ -1,0 +1,28 @@
+{
+  "id": "advanced-09",
+  "title": "Hook de post-actualización",
+  "description": "El chart 'nginx' dispara un hook cada vez que se actualiza. Actualizá el release 'web' y confirmá que el hook corrió.",
+  "category": "advanced",
+  "initialState": {
+    "releases": {
+      "web": {
+        "name": "web",
+        "status": "deployed",
+        "revisions": [
+          { "number": 1, "chart": "nginx-1.0.0", "values": { "version": "1.0.0" }, "status": "deployed" }
+        ]
+      }
+    },
+    "availableCharts": { "nginx": ["1.0.0", "1.2.0"] },
+    "chartHooks": { "nginx": { "postUpgrade": "Ejecutando hook: recargando configuración..." } }
+  },
+  "objectives": [
+    { "description": "El hook de post-actualización se ejecutó", "check": { "type": "hookRan", "name": "web", "hook": "post-upgrade" } },
+    { "description": "'web' queda en la revisión 2", "check": { "type": "releaseRevision", "name": "web", "revision": 2 } }
+  ],
+  "hints": [
+    "Actualizá normalmente — el hook se dispara solo.",
+    "helm upgrade web nginx"
+  ],
+  "maxCommands": 2
+}

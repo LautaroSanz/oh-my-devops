@@ -1,0 +1,19 @@
+{
+  "id": "advanced-03",
+  "title": "Values personalizados",
+  "description": "Instalá nginx como release 'web' pero con un valor personalizado: 3 réplicas en vez del default.",
+  "category": "advanced",
+  "initialState": {
+    "releases": {},
+    "availableCharts": { "nginx": ["1.0.0"] }
+  },
+  "objectives": [
+    { "description": "'web' queda instalado con replicas=3", "check": { "type": "releaseValue", "name": "web", "key": "replicas", "value": "3" } },
+    { "description": "'web' queda deployed", "check": { "type": "releaseStatus", "name": "web", "status": "deployed" } }
+  ],
+  "hints": [
+    "Usá --set clave=valor para sobreescribir un valor del chart.",
+    "Ejemplo: helm install web nginx --set replicas=3"
+  ],
+  "maxCommands": 2
+}

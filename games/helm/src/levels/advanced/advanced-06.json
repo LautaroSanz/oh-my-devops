@@ -1,0 +1,20 @@
+{
+  "id": "advanced-06",
+  "title": "Dos namespaces",
+  "description": "Instalá el mismo release 'web' en dos namespaces distintos — staging y production — cada uno de forma independiente.",
+  "category": "advanced",
+  "initialState": {
+    "releases": {},
+    "availableCharts": { "nginx": ["1.0.0"] }
+  },
+  "objectives": [
+    { "description": "'web' queda deployed en el namespace staging", "check": { "type": "releaseStatus", "name": "web", "status": "deployed", "namespace": "staging" } },
+    { "description": "'web' queda deployed en el namespace production", "check": { "type": "releaseStatus", "name": "web", "status": "deployed", "namespace": "production" } }
+  ],
+  "hints": [
+    "Usá -n <namespace> para instalar en un namespace específico.",
+    "helm install web nginx -n staging",
+    "helm install web nginx -n production"
+  ],
+  "maxCommands": 3
+}

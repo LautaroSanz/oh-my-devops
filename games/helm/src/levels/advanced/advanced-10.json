@@ -1,0 +1,26 @@
+{
+  "id": "advanced-10",
+  "title": "WordPress en producción",
+  "description": "Capstone: instalá un stack de WordPress completo. El chart vive en el repo 'bitnami', wordpress depende de mysql, todo va al namespace 'prod', y wordpress necesita un value personalizado. Un hook de pre-instalación se dispara solo.",
+  "category": "advanced",
+  "initialState": {
+    "releases": {},
+    "availableCharts": { "bitnami/mysql": ["1.0.0"], "bitnami/wordpress": ["1.0.0"] },
+    "chartDependencies": { "bitnami/wordpress": ["bitnami/mysql"] },
+    "chartHooks": { "bitnami/wordpress": { "preInstall": "Ejecutando hook: preparando instalación de WordPress..." } }
+  },
+  "objectives": [
+    { "description": "Agregaste el repositorio 'bitnami'", "check": { "type": "commandRan", "verb": "repoAdd", "name": "bitnami" } },
+    { "description": "'db' (bitnami/mysql) queda deployed en el namespace prod", "check": { "type": "releaseStatus", "name": "db", "status": "deployed", "namespace": "prod" } },
+    { "description": "'site' (bitnami/wordpress) queda deployed en el namespace prod", "check": { "type": "releaseStatus", "name": "site", "status": "deployed", "namespace": "prod" } },
+    { "description": "'site' queda con replicas=2", "check": { "type": "releaseValue", "name": "site", "key": "replicas", "value": "2", "namespace": "prod" } },
+    { "description": "El hook de pre-instalación de wordpress se ejecutó", "check": { "type": "hookRan", "name": "site", "hook": "pre-install", "namespace": "prod" } }
+  ],
+  "hints": [
+    "Primero agregá el repo: helm repo add bitnami https://charts.bitnami.com/bitnami",
+    "mysql no tiene dependencias — instalalo primero: helm install db bitnami/mysql -n prod",
+    "wordpress depende de mysql y necesita un value: helm install site bitnami/wordpress -n prod --set replicas=2",
+    "Todo el stack vive en el namespace prod — no olvides -n prod en cada instalación"
+  ],
+  "maxCommands": 4
+}

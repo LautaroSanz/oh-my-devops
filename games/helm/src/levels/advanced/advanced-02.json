@@ -1,0 +1,20 @@
+{
+  "id": "advanced-02",
+  "title": "Instalar desde un repositorio",
+  "description": "El chart 'bitnami/nginx' vive en el repositorio bitnami, que todavía no agregaste. Agregalo e instalá el chart calificado como release 'web'.",
+  "category": "advanced",
+  "initialState": {
+    "releases": {},
+    "availableCharts": { "bitnami/nginx": ["1.0.0"] }
+  },
+  "objectives": [
+    { "description": "'web' queda instalado desde bitnami/nginx", "check": { "type": "releaseStatus", "name": "web", "status": "deployed" } },
+    { "description": "Debe quedar en la revisión 1", "check": { "type": "releaseRevision", "name": "web", "revision": 1 } }
+  ],
+  "hints": [
+    "Este chart pertenece a un repositorio: bitnami/nginx.",
+    "Primero agregá el repo: helm repo add bitnami https://charts.bitnami.com/bitnami",
+    "Después instalá con el nombre completo: helm install web bitnami/nginx"
+  ],
+  "maxCommands": 3
+}
