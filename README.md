@@ -1,6 +1,6 @@
 # oh-my-networking
 
-Sexto juego del ecosistema oh-my-devops — aprendé Networking / redes jugando, con un CLI simulado tipo `net`.
+Parte de [oh-my-devops](https://github.com/LautaroSanz/oh-my-devops): diez juegos para aprender DevOps. **[Jugar online](https://oh-my-networking.vercel.app)** · aprendé Networking / redes jugando, con un CLI simulado tipo `net`.
 
 ## MVP actual
 
