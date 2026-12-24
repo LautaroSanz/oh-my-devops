@@ -1,0 +1,27 @@
+{
+  "id": "advanced-07",
+  "title": "Scale With Demand",
+  "description": "A HorizontalPodAutoscaler adjusts replica count automatically based on load. Autoscale the existing 'api' deployment between 2 and 6 replicas, targeting 75% CPU.",
+  "category": "advanced",
+  "difficulty": 2,
+  "initialState": {
+    "namespaces": {
+      "default": {
+        "pods": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {}, "jobs": {}, "cronjobs": {}, "daemonsets": {}, "statefulsets": {}, "hpas": {}, "roles": {}, "rolebindings": {}, "networkpolicies": {},
+        "deployments": { "api": { "name": "api", "namespace": "default", "image": "api:1.0", "replicas": 2, "selector": { "app": "api" }, "labels": { "app": "api" }, "strategy": "RollingUpdate" } }
+      },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {}, "jobs": {}, "cronjobs": {}, "daemonsets": {}, "statefulsets": {}, "hpas": {}, "roles": {}, "rolebindings": {}, "networkpolicies": {} }
+    },
+    "currentNamespace": "default",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "HPA 'api' targets deployment 'api' with min 2 / max 6 replicas", "check": { "type": "hpaConfigured", "namespace": "default", "name": "api", "targetName": "api", "minReplicas": 2, "maxReplicas": 6 } }
+  ],
+  "hints": [
+    "kubectl autoscale deployment api --min=2 --max=6 --cpu-percent=75"
+  ],
+  "maxCommands": 2,
+  "unlocks": ["advanced-08"],
+  "concepts": ["horizontal pod autoscaler", "kubectl autoscale"]
+}

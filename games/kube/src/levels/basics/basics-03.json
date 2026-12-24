@@ -1,0 +1,25 @@
+{
+  "id": "basics-03",
+  "title": "First Pod",
+  "description": "Run your first pod! Create a pod named 'web' using the image 'nginx:latest'.",
+  "category": "basics",
+  "difficulty": 1,
+  "initialState": {
+    "namespaces": {
+      "default": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} }
+    },
+    "currentNamespace": "default",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "Pod 'web' is running with nginx:latest", "check": { "type": "podStatus", "namespace": "default", "name": "web", "status": "Running", "image": "nginx:latest" } }
+  ],
+  "hints": [
+    "Use kubectl run to create a pod",
+    "kubectl run web --image=nginx:latest"
+  ],
+  "maxCommands": 3,
+  "unlocks": ["basics-04"],
+  "concepts": ["pods", "kubectl run", "images"]
+}

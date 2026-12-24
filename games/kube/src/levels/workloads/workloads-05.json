@@ -1,0 +1,35 @@
+{
+  "id": "workloads-05",
+  "title": "NodePort",
+  "description": "ClusterIP only works inside the cluster. To reach your 'api' deployment from outside the cluster, expose it as a NodePort service on port 8080.",
+  "category": "workloads",
+  "difficulty": 2,
+  "initialState": {
+    "namespaces": {
+      "default": {
+        "pods": {},
+        "deployments": {
+          "api": { "name": "api", "namespace": "default", "image": "node:18", "replicas": 1, "selector": { "app": "api" }, "labels": { "app": "api" }, "strategy": "RollingUpdate" }
+        },
+        "replicasets": {},
+        "services": {},
+        "configmaps": {},
+        "secrets": {},
+        "ingresses": {}
+      },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} }
+    },
+    "currentNamespace": "default",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "Service 'api' exists as NodePort", "check": { "type": "serviceExists", "namespace": "default", "name": "api", "serviceType": "NodePort" } }
+  ],
+  "hints": [
+    "Use --type=NodePort when exposing the deployment",
+    "kubectl expose deployment api --port=8080 --type=NodePort"
+  ],
+  "maxCommands": 4,
+  "unlocks": ["workloads-06"],
+  "concepts": ["services", "NodePort", "external access"]
+}

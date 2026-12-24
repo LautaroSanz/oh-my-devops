@@ -1,0 +1,27 @@
+{
+  "id": "advanced-05",
+  "title": "Mind Your Limits",
+  "description": "Unbounded pods can starve their neighbors. Set CPU/memory requests and limits on the existing 'web' deployment: requests cpu=100m,memory=128Mi and limits cpu=200m,memory=256Mi.",
+  "category": "advanced",
+  "difficulty": 2,
+  "initialState": {
+    "namespaces": {
+      "default": {
+        "pods": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {}, "jobs": {}, "cronjobs": {}, "daemonsets": {}, "statefulsets": {}, "hpas": {}, "roles": {}, "rolebindings": {}, "networkpolicies": {},
+        "deployments": { "web": { "name": "web", "namespace": "default", "image": "nginx:latest", "replicas": 1, "selector": { "app": "web" }, "labels": { "app": "web" }, "strategy": "RollingUpdate" } }
+      },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {}, "jobs": {}, "cronjobs": {}, "daemonsets": {}, "statefulsets": {}, "hpas": {}, "roles": {}, "rolebindings": {}, "networkpolicies": {} }
+    },
+    "currentNamespace": "default",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "Deployment 'web' has resource requests and limits configured", "check": { "type": "deploymentResourcesConfigured", "namespace": "default", "name": "web", "requests": { "cpu": "100m", "memory": "128Mi" }, "limits": { "cpu": "200m", "memory": "256Mi" } } }
+  ],
+  "hints": [
+    "kubectl set resources deployment web --requests=cpu=100m,memory=128Mi --limits=cpu=200m,memory=256Mi"
+  ],
+  "maxCommands": 2,
+  "unlocks": ["advanced-06"],
+  "concepts": ["resource requests", "resource limits", "kubectl set resources"]
+}

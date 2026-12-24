@@ -1,0 +1,46 @@
+{
+  "id": "challenges-04",
+  "title": "Config Drift",
+  "description": "In the 'payments' namespace: ConfigMap 'payments-config' has a stale ENV value, Secret 'legacy-creds' is an unused leftover, and deployment 'payments' needs to scale from 1 to 4 replicas. Fix all three.",
+  "category": "challenges",
+  "difficulty": 3,
+  "initialState": {
+    "namespaces": {
+      "default": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} },
+      "payments": {
+        "pods": {},
+        "deployments": {
+          "payments": { "name": "payments", "namespace": "payments", "image": "payments:4.0", "replicas": 1, "selector": { "app": "payments" }, "labels": { "app": "payments" }, "strategy": "RollingUpdate" }
+        },
+        "replicasets": {}, "services": {},
+        "configmaps": {
+          "payments-config": { "name": "payments-config", "namespace": "payments", "data": { "ENV": "staging" } }
+        },
+        "secrets": {
+          "legacy-creds": { "name": "legacy-creds", "namespace": "payments", "type": "Opaque", "data": { "token": "x" } }
+        },
+        "ingresses": {}
+      }
+    },
+    "currentNamespace": "payments",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "ConfigMap 'payments-config' has ENV=production", "check": { "type": "configMapData", "namespace": "payments", "name": "payments-config", "key": "ENV", "value": "production" } },
+    { "description": "Secret 'legacy-creds' is deleted", "check": { "type": "resourceNotExists", "namespace": "payments", "resource": "secrets", "name": "legacy-creds" } },
+    { "description": "Deployment 'payments' has 4 replicas", "check": { "type": "deploymentReplicas", "namespace": "payments", "name": "payments", "replicas": 4 } }
+  ],
+  "hints": [
+    "kubectl apply -f configmap.yaml",
+    "kubectl delete secret legacy-creds",
+    "kubectl scale deployment payments --replicas=4"
+  ],
+  "maxCommands": 4,
+  "timeLimit": 90,
+  "unlocks": ["challenges-05"],
+  "concepts": ["kubectl apply -f", "cleanup", "scale", "multi-step"],
+  "manifests": {
+    "configmap.yaml": "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: payments-config\ndata:\n  ENV: production\n"
+  }
+}

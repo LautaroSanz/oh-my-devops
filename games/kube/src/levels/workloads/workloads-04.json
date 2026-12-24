@@ -1,0 +1,35 @@
+{
+  "id": "workloads-04",
+  "title": "Expose It",
+  "description": "Your 'web' deployment is running but nothing can reach it. Expose it inside the cluster by creating a ClusterIP service named 'web' on port 80.",
+  "category": "workloads",
+  "difficulty": 2,
+  "initialState": {
+    "namespaces": {
+      "default": {
+        "pods": {},
+        "deployments": {
+          "web": { "name": "web", "namespace": "default", "image": "nginx:latest", "replicas": 1, "selector": { "app": "web" }, "labels": { "app": "web" }, "strategy": "RollingUpdate" }
+        },
+        "replicasets": {},
+        "services": {},
+        "configmaps": {},
+        "secrets": {},
+        "ingresses": {}
+      },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} }
+    },
+    "currentNamespace": "default",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "Service 'web' exists in default namespace", "check": { "type": "serviceExists", "namespace": "default", "name": "web", "serviceType": "ClusterIP" } }
+  ],
+  "hints": [
+    "Use kubectl expose to create a service from a deployment",
+    "kubectl expose deployment web --port=80"
+  ],
+  "maxCommands": 4,
+  "unlocks": ["workloads-05"],
+  "concepts": ["services", "ClusterIP", "kubectl expose"]
+}

@@ -1,0 +1,25 @@
+{
+  "id": "basics-01",
+  "title": "Hello Namespace",
+  "description": "Every Kubernetes cluster has namespaces. Create a new namespace called 'dev'.",
+  "category": "basics",
+  "difficulty": 1,
+  "initialState": {
+    "namespaces": {
+      "default": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} }
+    },
+    "currentNamespace": "default",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "Create a namespace called 'dev'", "check": { "type": "namespaceExists", "name": "dev" } }
+  ],
+  "hints": [
+    "Use kubectl create namespace <name>",
+    "kubectl create namespace dev"
+  ],
+  "maxCommands": 3,
+  "unlocks": ["basics-02"],
+  "concepts": ["namespaces", "kubectl create"]
+}

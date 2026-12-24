@@ -1,0 +1,33 @@
+{
+  "id": "config-05",
+  "title": "Full Stack",
+  "description": "Three manifests are ready: deployment.yaml, service.yaml, ingress.yaml. Apply all three to stand up a complete app called 'shop'.",
+  "category": "config",
+  "difficulty": 2,
+  "initialState": {
+    "namespaces": {
+      "default": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} }
+    },
+    "currentNamespace": "default",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "Deployment 'shop' exists", "check": { "type": "resourceExists", "namespace": "default", "resource": "deployments", "name": "shop" } },
+    { "description": "Service 'shop' exists", "check": { "type": "serviceExists", "namespace": "default", "name": "shop" } },
+    { "description": "Ingress 'shop-ingress' exists", "check": { "type": "resourceExists", "namespace": "default", "resource": "ingresses", "name": "shop-ingress" } }
+  ],
+  "hints": [
+    "kubectl apply -f deployment.yaml",
+    "kubectl apply -f service.yaml",
+    "kubectl apply -f ingress.yaml"
+  ],
+  "maxCommands": 4,
+  "unlocks": ["config-06"],
+  "concepts": ["kubectl apply -f", "multi-resource", "full stack"],
+  "manifests": {
+    "deployment.yaml": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: shop\n  labels:\n    app: shop\nspec:\n  replicas: 2\n  template:\n    metadata:\n      labels:\n        app: shop\n    spec:\n      containers:\n      - name: shop\n        image: node:18\n",
+    "service.yaml": "apiVersion: v1\nkind: Service\nmetadata:\n  name: shop\nspec:\n  selector:\n    app: shop\n  ports:\n  - port: 80\n    targetPort: 8080\n",
+    "ingress.yaml": "apiVersion: networking.k8s.io/v1\nkind: Ingress\nmetadata:\n  name: shop-ingress\nspec:\n  rules:\n  - host: shop.local\n    http:\n      paths:\n      - path: /\n        backend:\n          service:\n            name: shop\n            port:\n              number: 80\n"
+  }
+}

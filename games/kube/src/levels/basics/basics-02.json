@@ -1,0 +1,26 @@
+{
+  "id": "basics-02",
+  "title": "Switch Context",
+  "description": "Switch your current namespace to 'dev'. First create the 'dev' namespace if needed.",
+  "category": "basics",
+  "difficulty": 1,
+  "initialState": {
+    "namespaces": {
+      "default": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} },
+      "dev": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} }
+    },
+    "currentNamespace": "default",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "Switch to the 'dev' namespace", "check": { "type": "currentNamespace", "name": "dev" } }
+  ],
+  "hints": [
+    "Use kubectl config set-context to change namespace",
+    "kubectl config set-context --namespace=dev"
+  ],
+  "maxCommands": 3,
+  "unlocks": ["basics-03"],
+  "concepts": ["namespaces", "context", "kubectl config"]
+}

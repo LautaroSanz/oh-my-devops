@@ -1,0 +1,32 @@
+{
+  "id": "debugging-01",
+  "title": "Crash Course",
+  "description": "Pod 'worker' is stuck in CrashLoopBackOff. Investigate with describe and logs, then delete it and run it again with the correct image 'busybox:latest'.",
+  "category": "debugging",
+  "difficulty": 1,
+  "initialState": {
+    "namespaces": {
+      "default": {
+        "pods": {
+          "worker": { "name": "worker", "namespace": "default", "image": "bad-worker:v1", "status": "CrashLoopBackOff", "labels": { "run": "worker" }, "restarts": 5, "ready": false, "createdAt": 0, "logs": ["Error: exec format error", "container terminated"] }
+        },
+        "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {}
+      },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} }
+    },
+    "currentNamespace": "default",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "Pod 'worker' is running with busybox:latest", "check": { "type": "podStatus", "namespace": "default", "name": "worker", "status": "Running", "image": "busybox:latest" } }
+  ],
+  "hints": [
+    "kubectl describe pod worker",
+    "kubectl logs worker",
+    "kubectl delete pod worker",
+    "kubectl run worker --image=busybox:latest"
+  ],
+  "maxCommands": 4,
+  "unlocks": ["debugging-02"],
+  "concepts": ["describe", "logs", "CrashLoopBackOff", "troubleshooting"]
+}

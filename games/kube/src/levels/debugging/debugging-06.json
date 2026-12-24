@@ -1,0 +1,37 @@
+{
+  "id": "debugging-06",
+  "title": "Full Triage",
+  "description": "The 'ops' namespace has two problems: pod 'queue' is in CrashLoopBackOff, and deployment 'sync' only has 1 of 2 replicas configured. Fix both.",
+  "category": "debugging",
+  "difficulty": 3,
+  "initialState": {
+    "namespaces": {
+      "default": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} },
+      "ops": {
+        "pods": {
+          "queue": { "name": "queue", "namespace": "ops", "image": "queue:bad", "status": "CrashLoopBackOff", "labels": { "run": "queue" }, "restarts": 4, "ready": false, "createdAt": 0, "logs": ["panic: invalid config"] }
+        },
+        "deployments": {
+          "sync": { "name": "sync", "namespace": "ops", "image": "sync:1.0", "replicas": 1, "selector": { "app": "sync" }, "labels": { "app": "sync" }, "strategy": "RollingUpdate" }
+        },
+        "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {}
+      }
+    },
+    "currentNamespace": "ops",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "Pod 'queue' is running with queue:1.0", "check": { "type": "podStatus", "namespace": "ops", "name": "queue", "status": "Running", "image": "queue:1.0" } },
+    { "description": "Deployment 'sync' has 2 replicas", "check": { "type": "deploymentReplicas", "namespace": "ops", "name": "sync", "replicas": 2 } }
+  ],
+  "hints": [
+    "kubectl describe pod queue",
+    "kubectl delete pod queue",
+    "kubectl run queue --image=queue:1.0",
+    "kubectl scale deployment sync --replicas=2"
+  ],
+  "maxCommands": 5,
+  "unlocks": ["challenges-01"],
+  "concepts": ["triage", "describe", "logs", "scale"]
+}

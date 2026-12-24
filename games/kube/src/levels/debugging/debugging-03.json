@@ -1,0 +1,31 @@
+{
+  "id": "debugging-03",
+  "title": "Out of Memory",
+  "description": "Pod 'cache' was OOMKilled. Check its logs to confirm, then delete and restart it.",
+  "category": "debugging",
+  "difficulty": 1,
+  "initialState": {
+    "namespaces": {
+      "default": {
+        "pods": {
+          "cache": { "name": "cache", "namespace": "default", "image": "redis:7", "status": "OOMKilled", "labels": { "run": "cache" }, "restarts": 2, "ready": false, "createdAt": 0, "logs": ["Starting redis-server", "Out of memory: Kill process", "redis-server: MemoryError"] }
+        },
+        "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {}
+      },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} }
+    },
+    "currentNamespace": "default",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "Pod 'cache' is running with redis:7", "check": { "type": "podStatus", "namespace": "default", "name": "cache", "status": "Running", "image": "redis:7" } }
+  ],
+  "hints": [
+    "kubectl logs cache",
+    "kubectl delete pod cache",
+    "kubectl run cache --image=redis:7"
+  ],
+  "maxCommands": 3,
+  "unlocks": ["debugging-04"],
+  "concepts": ["OOMKilled", "logs"]
+}

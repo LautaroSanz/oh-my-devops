@@ -1,0 +1,25 @@
+{
+  "id": "workloads-01",
+  "title": "First Deployment",
+  "description": "Pods alone are fragile. A Deployment manages pods for you, restarting them if they crash. Create a deployment named 'web' using the image 'nginx:latest'.",
+  "category": "workloads",
+  "difficulty": 1,
+  "initialState": {
+    "namespaces": {
+      "default": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} }
+    },
+    "currentNamespace": "default",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "Deployment 'web' exists in default namespace", "check": { "type": "resourceExists", "namespace": "default", "resource": "deployments", "name": "web" } }
+  ],
+  "hints": [
+    "Use kubectl create deployment <name> --image=<image>",
+    "kubectl create deployment web --image=nginx:latest"
+  ],
+  "maxCommands": 3,
+  "unlocks": ["workloads-02"],
+  "concepts": ["deployments", "kubectl create deployment", "self-healing"]
+}

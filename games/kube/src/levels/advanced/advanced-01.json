@@ -1,0 +1,24 @@
+{
+  "id": "advanced-01",
+  "title": "Run It Once",
+  "description": "Deployments run forever; sometimes you just need a task to run once and finish. Create a Job named 'cleanup-job' using the image 'busybox'.",
+  "category": "advanced",
+  "difficulty": 1,
+  "initialState": {
+    "namespaces": {
+      "default": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {}, "jobs": {}, "cronjobs": {}, "daemonsets": {}, "statefulsets": {}, "hpas": {}, "roles": {}, "rolebindings": {}, "networkpolicies": {} },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {}, "jobs": {}, "cronjobs": {}, "daemonsets": {}, "statefulsets": {}, "hpas": {}, "roles": {}, "rolebindings": {}, "networkpolicies": {} }
+    },
+    "currentNamespace": "default",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "Job 'cleanup-job' has completed", "check": { "type": "jobStatus", "namespace": "default", "name": "cleanup-job", "status": "Complete" } }
+  ],
+  "hints": [
+    "kubectl create job cleanup-job --image=busybox"
+  ],
+  "maxCommands": 2,
+  "unlocks": ["advanced-02"],
+  "concepts": ["jobs", "run-to-completion workloads", "kubectl create job"]
+}

@@ -1,0 +1,123 @@
+# Manifiestos del propio juego. Un juego que enseña Kubernetes debería poder
+# correr en Kubernetes — y de paso practica lo mismo que enseñan los niveles
+# `advanced-05` (resource limits) y `advanced-06` (probes).
+#
+# Uso local con kind:
+#   docker build -t oh-my-kube:local .
+#   kind create cluster --name oh-my-devops
+#   kind load docker-image oh-my-kube:local --name oh-my-devops
+#   kubectl apply -f deploy/k8s/oh-my-kube.yaml
+#   kubectl -n oh-my-devops port-forward svc/oh-my-kube 8080:80
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: oh-my-devops
+  labels:
+    app.kubernetes.io/part-of: oh-my-devops
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: oh-my-kube
+  namespace: oh-my-devops
+  labels:
+    app.kubernetes.io/name: oh-my-kube
+    app.kubernetes.io/part-of: oh-my-devops
+spec:
+  replicas: 2
+  selector:
+    # Este selector es el mecanismo que la vista de topología hace visible:
+    # si no coincide con las labels del template, el Deployment no adopta
+    # ningún pod y el Service se queda sin endpoints.
+    matchLabels:
+      app.kubernetes.io/name: oh-my-kube
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: oh-my-kube
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: web
+          image: oh-my-kube:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              # Sin límite de CPU a propósito: nginx sirviendo estáticos es
+              # bursty y un límite bajo sólo agrega throttling sin proteger nada.
+              # La memoria sí se limita, que es el recurso que puede tirar el nodo.
+              memory: 96Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            # readOnlyRootFilesystem obliga a montar como escribibles los
+            # directorios donde nginx necesita escribir.
+            - name: cache
+              mountPath: /var/cache/nginx
+            - name: run
+              mountPath: /var/run
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+      volumes:
+        - name: cache
+          emptyDir: {}
+        - name: run
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: oh-my-kube
+  namespace: oh-my-devops
+  labels:
+    app.kubernetes.io/name: oh-my-kube
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: oh-my-kube
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: oh-my-kube
+  namespace: oh-my-devops
+spec:
+  rules:
+    - host: kube.oh-my-devops.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: oh-my-kube
+                port:
+                  name: http

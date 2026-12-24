@@ -1,0 +1,31 @@
+{
+  "id": "workloads-07",
+  "title": "Multi-App",
+  "description": "Deploy a full stack! Create a 'frontend' deployment (nginx:latest) and a 'backend' deployment (node:18), then expose both as ClusterIP services on port 80.",
+  "category": "workloads",
+  "difficulty": 3,
+  "initialState": {
+    "namespaces": {
+      "default": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} }
+    },
+    "currentNamespace": "default",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "Deployment 'frontend' exists", "check": { "type": "resourceExists", "namespace": "default", "resource": "deployments", "name": "frontend" } },
+    { "description": "Deployment 'backend' exists", "check": { "type": "resourceExists", "namespace": "default", "resource": "deployments", "name": "backend" } },
+    { "description": "Service 'frontend' exists", "check": { "type": "serviceExists", "namespace": "default", "name": "frontend" } },
+    { "description": "Service 'backend' exists", "check": { "type": "serviceExists", "namespace": "default", "name": "backend" } }
+  ],
+  "hints": [
+    "Create both deployments first, then expose each one",
+    "kubectl create deployment frontend --image=nginx:latest",
+    "kubectl create deployment backend --image=node:18",
+    "kubectl expose deployment frontend --port=80",
+    "kubectl expose deployment backend --port=80"
+  ],
+  "maxCommands": 8,
+  "unlocks": ["config-01"],
+  "concepts": ["deployments", "services", "multi-app", "full stack"]
+}

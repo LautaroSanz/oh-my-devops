@@ -1,0 +1,30 @@
+{
+  "id": "advanced-08",
+  "title": "Who Can Do What",
+  "description": "RBAC controls who can do what in a cluster. Apply the provided Role and RoleBinding to grant 'jane' permission to get and list pods, then verify it with kubectl auth can-i.",
+  "category": "advanced",
+  "difficulty": 2,
+  "initialState": {
+    "namespaces": {
+      "default": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {}, "jobs": {}, "cronjobs": {}, "daemonsets": {}, "statefulsets": {}, "hpas": {}, "roles": {}, "rolebindings": {}, "networkpolicies": {} },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {}, "jobs": {}, "cronjobs": {}, "daemonsets": {}, "statefulsets": {}, "hpas": {}, "roles": {}, "rolebindings": {}, "networkpolicies": {} }
+    },
+    "currentNamespace": "default",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "jane can get pods in default namespace", "check": { "type": "rbacCanI", "namespace": "default", "verb": "get", "resource": "pods", "subject": "jane", "expected": true } }
+  ],
+  "hints": [
+    "kubectl apply -f role.yaml",
+    "kubectl apply -f rolebinding.yaml",
+    "kubectl auth can-i get pods --as=jane"
+  ],
+  "maxCommands": 4,
+  "unlocks": ["advanced-09"],
+  "concepts": ["rbac", "roles", "rolebindings", "kubectl auth can-i"],
+  "manifests": {
+    "role.yaml": "apiVersion: rbac.authorization.k8s.io/v1\nkind: Role\nmetadata:\n  name: pod-reader\nrules:\n- resources: [\"pods\"]\n  verbs: [\"get\", \"list\"]\n",
+    "rolebinding.yaml": "apiVersion: rbac.authorization.k8s.io/v1\nkind: RoleBinding\nmetadata:\n  name: read-pods-binding\nsubjects:\n- kind: User\n  name: jane\nroleRef:\n  kind: Role\n  name: pod-reader\n"
+  }
+}

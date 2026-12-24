@@ -1,0 +1,32 @@
+{
+  "id": "basics-04",
+  "title": "Inspect & List",
+  "description": "There are several pods running. Use kubectl get to list them, then delete the pod called 'broken'.",
+  "category": "basics",
+  "difficulty": 1,
+  "initialState": {
+    "namespaces": {
+      "default": {
+        "pods": {
+          "web": { "name": "web", "namespace": "default", "image": "nginx:latest", "status": "Running", "labels": { "run": "web" }, "restarts": 0, "ready": true, "createdAt": 0 },
+          "api": { "name": "api", "namespace": "default", "image": "node:18", "status": "Running", "labels": { "run": "api" }, "restarts": 0, "ready": true, "createdAt": 0 },
+          "broken": { "name": "broken", "namespace": "default", "image": "bad:image", "status": "ImagePullBackOff", "labels": { "run": "broken" }, "restarts": 5, "ready": false, "createdAt": 0 }
+        },
+        "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {}
+      },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {} }
+    },
+    "currentNamespace": "default",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "Delete the 'broken' pod", "check": { "type": "resourceNotExists", "namespace": "default", "resource": "pods", "name": "broken" } }
+  ],
+  "hints": [
+    "First list pods: kubectl get pods",
+    "Then delete the bad one: kubectl delete pod broken"
+  ],
+  "maxCommands": 5,
+  "unlocks": ["basics-05"],
+  "concepts": ["kubectl get", "kubectl delete", "pod status"]
+}

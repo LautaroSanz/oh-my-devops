@@ -1,0 +1,40 @@
+{
+  "id": "advanced-10",
+  "title": "Cluster Architect",
+  "description": "Bring it all together in the 'ops' namespace: run a one-off cleanup Job, autoscale the existing 'worker' deployment, grant 'ops-bot' read access to pods via RBAC, and lock down ingress with a default-deny NetworkPolicy.",
+  "category": "advanced",
+  "difficulty": 3,
+  "initialState": {
+    "namespaces": {
+      "default": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {}, "jobs": {}, "cronjobs": {}, "daemonsets": {}, "statefulsets": {}, "hpas": {}, "roles": {}, "rolebindings": {}, "networkpolicies": {} },
+      "kube-system": { "pods": {}, "deployments": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {}, "jobs": {}, "cronjobs": {}, "daemonsets": {}, "statefulsets": {}, "hpas": {}, "roles": {}, "rolebindings": {}, "networkpolicies": {} },
+      "ops": {
+        "pods": {}, "replicasets": {}, "services": {}, "configmaps": {}, "secrets": {}, "ingresses": {}, "jobs": {}, "cronjobs": {}, "daemonsets": {}, "statefulsets": {}, "hpas": {}, "roles": {}, "rolebindings": {}, "networkpolicies": {},
+        "deployments": { "worker": { "name": "worker", "namespace": "ops", "image": "worker:1.0", "replicas": 1, "selector": { "app": "worker" }, "labels": { "app": "worker" }, "strategy": "RollingUpdate" } }
+      }
+    },
+    "currentNamespace": "ops",
+    "time": 0
+  },
+  "objectives": [
+    { "description": "Job 'cleanup' has completed", "check": { "type": "jobStatus", "namespace": "ops", "name": "cleanup", "status": "Complete" } },
+    { "description": "HPA 'worker' targets deployment 'worker' with min 1 / max 4 replicas", "check": { "type": "hpaConfigured", "namespace": "ops", "name": "worker", "targetName": "worker", "minReplicas": 1, "maxReplicas": 4 } },
+    { "description": "ops-bot can get pods in the ops namespace", "check": { "type": "rbacCanI", "namespace": "ops", "verb": "get", "resource": "pods", "subject": "ops-bot", "expected": true } },
+    { "description": "NetworkPolicy 'deny-all' blocks all ingress by default", "check": { "type": "networkPolicyDefaultDeny", "namespace": "ops", "name": "deny-all" } }
+  ],
+  "hints": [
+    "kubectl create job cleanup --image=busybox",
+    "kubectl autoscale deployment worker --min=1 --max=4 --cpu-percent=80",
+    "kubectl apply -f role.yaml",
+    "kubectl apply -f rolebinding.yaml",
+    "kubectl apply -f deny-all.yaml"
+  ],
+  "maxCommands": 6,
+  "unlocks": [],
+  "concepts": ["jobs", "hpa", "rbac", "networkpolicy", "capstone"],
+  "manifests": {
+    "role.yaml": "apiVersion: rbac.authorization.k8s.io/v1\nkind: Role\nmetadata:\n  name: viewer\nrules:\n- resources: [\"pods\"]\n  verbs: [\"get\", \"list\"]\n",
+    "rolebinding.yaml": "apiVersion: rbac.authorization.k8s.io/v1\nkind: RoleBinding\nmetadata:\n  name: ops-bot-binding\nsubjects:\n- kind: User\n  name: ops-bot\nroleRef:\n  kind: Role\n  name: viewer\n",
+    "deny-all.yaml": "apiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: deny-all\nspec:\n  podSelector: {}\n  policyTypes:\n  - Ingress\n"
+  }
+}
