@@ -1,0 +1,26 @@
+{
+  "id": "advanced-02",
+  "title": "Segunda entrada del log",
+  "description": "El incidente de hoy es continuación de uno anterior. Agregá una nueva línea al log existente sin borrar la anterior — usá >> en vez de >.",
+  "category": "advanced",
+  "maxCommands": 1,
+  "initialState": {
+    "filesystem": {
+      "/": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/home": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/home/user": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/home/user/incidentes.log": { "type": "file", "permissions": "rw-r--r--", "content": "incidente abierto: disco lleno en payments-db" }
+    },
+    "cwd": "/home/user",
+    "processes": {},
+    "env": {}
+  },
+  "objectives": [
+    { "description": "Usá echo con >> para agregar una línea sin pisar el log", "check": { "type": "commandRan", "verb": "echo" } },
+    { "description": "El log debe tener las dos líneas, la vieja y la nueva", "check": { "type": "fileContentEquals", "path": "/home/user/incidentes.log", "content": "incidente abierto: disco lleno en payments-db\nincidente cerrado: se amplio el disco" } }
+  ],
+  "hints": [
+    "> pisa el archivo entero; >> agrega una línea nueva al final",
+    "echo incidente cerrado: se amplio el disco >> incidentes.log"
+  ]
+}

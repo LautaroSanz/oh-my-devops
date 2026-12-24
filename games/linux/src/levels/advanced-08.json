@@ -1,0 +1,27 @@
+{
+  "id": "advanced-08",
+  "title": "Variable de acceso rápido",
+  "description": "Vas a tener que entrar a esta misma carpeta de configuración varias veces esta semana. Guardá su ruta en una variable de entorno y usala para navegar en vez de escribirla siempre entera.",
+  "category": "advanced",
+  "maxCommands": 2,
+  "initialState": {
+    "filesystem": {
+      "/": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/srv": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/srv/apps": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/srv/apps/billing": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/srv/apps/billing/config.txt": { "type": "file", "permissions": "rw-r--r--", "content": "modo=produccion" }
+    },
+    "cwd": "/srv",
+    "processes": {},
+    "env": {}
+  },
+  "objectives": [
+    { "description": "Guardá la ruta en APP_HOME", "check": { "type": "envVar", "name": "APP_HOME", "value": "/srv/apps/billing" } },
+    { "description": "Navegá usando $APP_HOME en vez de escribir la ruta entera", "check": { "type": "cwdEquals", "path": "/srv/apps/billing" } }
+  ],
+  "hints": [
+    "export APP_HOME=/srv/apps/billing",
+    "cd $APP_HOME"
+  ]
+}

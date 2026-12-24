@@ -1,0 +1,36 @@
+{
+  "id": "challenges-01",
+  "title": "Guardia nocturna",
+  "description": "Son las 3 AM y saltó una alerta: el servicio de pagos está caído. Navegá hasta el runbook del incidente, arreglá sus permisos para poder leerlo, terminá el proceso que lo tiene bloqueado y configurá la variable de entorno que pide para reconectarse a la base de datos.",
+  "category": "challenges",
+  "maxCommands": 6,
+  "initialState": {
+    "filesystem": {
+      "/": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/var": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/var/incidents": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/var/incidents/payments": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/var/incidents/payments/runbook.txt": { "type": "file", "permissions": "---r--r--", "content": "1. Matá el proceso payments-lock. 2. Configurá DB_HOST=payments-db.internal." }
+    },
+    "cwd": "/var/incidents",
+    "processes": {
+      "7001": { "name": "payments-worker", "status": "running" },
+      "7002": { "name": "payments-lock", "status": "running" }
+    },
+    "env": {}
+  },
+  "objectives": [
+    { "description": "Llegá a la carpeta del incidente de pagos", "check": { "type": "cwdEquals", "path": "/var/incidents/payments" } },
+    { "description": "Leé el runbook (vas a necesitar arreglar sus permisos primero)", "check": { "type": "commandRan", "verb": "cat" } },
+    { "description": "Terminá el proceso payments-lock", "check": { "type": "processStatus", "pid": 7002, "status": "killed" } },
+    { "description": "Configurá DB_HOST con el valor correcto", "check": { "type": "envVar", "name": "DB_HOST", "value": "payments-db.internal" } }
+  ],
+  "hints": [
+    "cd payments",
+    "chmod 644 runbook.txt",
+    "cat runbook.txt",
+    "ps",
+    "kill 7002",
+    "export DB_HOST=payments-db.internal"
+  ]
+}

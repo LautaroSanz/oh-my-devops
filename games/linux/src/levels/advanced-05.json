@@ -1,0 +1,33 @@
+{
+  "id": "advanced-05",
+  "title": "El script enterrado",
+  "description": "Necesitás encontrar rollback.sh en algún lado del árbol de /srv, pero no sabés en qué carpeta está. Usá find en vez de navegar carpeta por carpeta.",
+  "category": "advanced",
+  "maxCommands": 2,
+  "initialState": {
+    "filesystem": {
+      "/": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/srv": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/srv/apps": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/srv/apps/billing": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/srv/apps/billing/scripts": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/srv/apps/billing/scripts/deploy.sh": { "type": "file", "permissions": "rw-r--r--", "content": "deploy" },
+      "/srv/apps/checkout": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/srv/apps/checkout/scripts": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/srv/apps/checkout/scripts/rollback.sh": { "type": "file", "permissions": "rw-r--r--", "content": "rollback en progreso" },
+      "/srv/tools": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/srv/tools/rollback.sh.bak": { "type": "file", "permissions": "rw-r--r--", "content": "version vieja" }
+    },
+    "cwd": "/srv",
+    "processes": {},
+    "env": {}
+  },
+  "objectives": [
+    { "description": "Usá find /srv -name rollback.sh para ubicarlo", "check": { "type": "commandRan", "verb": "find" } },
+    { "description": "Navegá hasta la carpeta que lo contiene", "check": { "type": "cwdEquals", "path": "/srv/apps/checkout/scripts" } }
+  ],
+  "hints": [
+    "find /srv -name rollback.sh",
+    "cd /srv/apps/checkout/scripts"
+  ]
+}

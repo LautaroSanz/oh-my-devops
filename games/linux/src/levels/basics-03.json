@@ -1,0 +1,22 @@
+{
+  "id": "basics-03",
+  "title": "Proceso fuera de control",
+  "description": "Un proceso está consumiendo todos los recursos del sistema. Encontralo con ps y matalo con kill.",
+  "category": "basics",
+  "maxCommands": 2,
+  "initialState": {
+    "filesystem": {
+      "/": { "type": "dir", "permissions": "rwxr-xr-x" }
+    },
+    "cwd": "/",
+    "processes": {
+      "512": { "name": "sshd", "status": "running" },
+      "4821": { "name": "runaway-worker", "status": "running" }
+    },
+    "env": {}
+  },
+  "objectives": [
+    { "description": "Terminá el proceso runaway-worker", "check": { "type": "processStatus", "pid": 4821, "status": "killed" } }
+  ],
+  "hints": ["Probá ps para ver los procesos activos", "kill 4821"]
+}

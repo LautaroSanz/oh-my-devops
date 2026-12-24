@@ -1,0 +1,40 @@
+{
+  "id": "advanced-09",
+  "title": "Guardia nocturna, parte dos",
+  "description": "Otra madrugada, otro incidente de checkout — pero esta vez vas a necesitar todo lo que aprendiste: seguir un symlink hasta los logs reales, combinar cat con grep para encontrar el proceso colgado sin leer todo el archivo, terminarlo, guardar el estado del incidente en una variable, y cerrar el reporte agregando una línea que use esa variable.",
+  "category": "advanced",
+  "maxCommands": 5,
+  "initialState": {
+    "filesystem": {
+      "/": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/home": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/home/user": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/home/user/checkout-logs": { "type": "symlink", "permissions": "rwxrwxrwx", "linkTarget": "/var/log/checkout-real" },
+      "/home/user/reporte.txt": { "type": "file", "permissions": "rw-r--r--", "content": "incidentes previos: ninguno" },
+      "/var": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/var/log": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/var/log/checkout-real": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/var/log/checkout-real/incident.log": { "type": "file", "permissions": "rw-r--r--", "content": "INFO: deploy iniciado\nERROR: worker-9 (pid 9301) quedo colgado, terminarlo\nINFO: healthcheck ok" }
+    },
+    "cwd": "/home/user",
+    "processes": {
+      "9301": { "name": "checkout-worker-9", "status": "running" },
+      "9302": { "name": "checkout-worker-10", "status": "running" }
+    },
+    "env": {}
+  },
+  "objectives": [
+    { "description": "Seguí el symlink hasta la carpeta real de logs", "check": { "type": "cwdEquals", "path": "/var/log/checkout-real" } },
+    { "description": "Combiná cat con grep (con un pipe) para encontrar el pid sin leer todo el log", "check": { "type": "commandRan", "verb": "grep" } },
+    { "description": "Terminá el proceso colgado (no el otro worker)", "check": { "type": "processStatus", "pid": 9301, "status": "killed" } },
+    { "description": "Guardá el estado del incidente en INCIDENT_STATUS", "check": { "type": "envVar", "name": "INCIDENT_STATUS", "value": "resuelto" } },
+    { "description": "Cerrá el reporte agregando una línea que use la variable", "check": { "type": "fileContentEquals", "path": "/home/user/reporte.txt", "content": "incidentes previos: ninguno\ncierre: resuelto" } }
+  ],
+  "hints": [
+    "cd checkout-logs",
+    "cat incident.log | grep pid",
+    "kill 9301",
+    "export INCIDENT_STATUS=resuelto",
+    "echo cierre: $INCIDENT_STATUS >> /home/user/reporte.txt"
+  ]
+}

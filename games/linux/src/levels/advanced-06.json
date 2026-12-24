@@ -1,0 +1,30 @@
+{
+  "id": "advanced-06",
+  "title": "El atajo del compañero",
+  "description": "Un compañero dejó un symlink en tu home apuntando a los logs reales de checkout. Seguilo para llegar al post-mortem.",
+  "category": "advanced",
+  "maxCommands": 2,
+  "initialState": {
+    "filesystem": {
+      "/": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/home": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/home/user": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/home/user/logs-actuales": { "type": "symlink", "permissions": "rwxrwxrwx", "linkTarget": "/var/log/checkout" },
+      "/var": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/var/log": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/var/log/checkout": { "type": "dir", "permissions": "rwxr-xr-x" },
+      "/var/log/checkout/postmortem.txt": { "type": "file", "permissions": "rw-r--r--", "content": "causa raiz: memoria insuficiente" }
+    },
+    "cwd": "/home/user",
+    "processes": {},
+    "env": {}
+  },
+  "objectives": [
+    { "description": "Seguí el symlink hasta la carpeta real", "check": { "type": "cwdEquals", "path": "/var/log/checkout" } },
+    { "description": "Leé el post-mortem", "check": { "type": "commandRan", "verb": "cat" } }
+  ],
+  "hints": [
+    "cd logs-actuales — es un symlink, te lleva a la carpeta real",
+    "cat postmortem.txt"
+  ]
+}
