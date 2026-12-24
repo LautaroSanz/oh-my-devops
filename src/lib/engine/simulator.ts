@@ -42,7 +42,7 @@ function resolvePath(cwd: string, target: string): string {
 
 // Allows up to MAX_SYMLINK_DEPTH - 1 chained symlink hops before the final real entry
 // (the loop's last iteration is spent resolving that real entry, not following a link).
-const MAX_SYMLINK_DEPTH = 10
+export const MAX_SYMLINK_DEPTH = 10
 
 const TICK_SECONDS = 60
 const MUTATING_VERBS: ReadonlySet<LinuxVerb> = new Set(['chmod', 'kill', 'export', 'ln'])
