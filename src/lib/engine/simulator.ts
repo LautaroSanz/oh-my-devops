@@ -11,7 +11,9 @@ export function hasRoute(state: NetState, from: string, to: string): boolean {
   return state.routes.some((r) => r.from === from && r.to === to)
 }
 
-function specificity(rule: ScopedFirewallRule): number {
+/** Cuanto más acotada es una regla, más autoridad tiene: la subred de origen
+ *  pesa más que el protocolo. */
+export function ruleSpecificity(rule: ScopedFirewallRule): number {
   return (rule.fromSubnet !== undefined ? 2 : 0) + (rule.protocol !== undefined ? 1 : 0)
 }
 
@@ -20,16 +22,36 @@ export function protocolsMatch(a: string | undefined, b: string | undefined): bo
   return a.toLowerCase() === b.toLowerCase()
 }
 
-export function matchScopedFirewall(state: NetState, port: number, protocol: string): FirewallAction | undefined {
-  const candidates = state.scopedFirewall.filter(
-    (r) =>
-      r.port === port &&
-      (r.fromSubnet === undefined || r.fromSubnet === OPERATOR_SUBNET) &&
-      (r.protocol === undefined || protocolsMatch(r.protocol, protocol)),
+/** Una regla de alcance aplica al tráfico que sale del operador cuando el puerto
+ *  coincide y ni la subred de origen ni el protocolo la excluyen. */
+export function scopedRuleApplies(rule: ScopedFirewallRule, port: number, protocol: string): boolean {
+  return (
+    rule.port === port &&
+    (rule.fromSubnet === undefined || rule.fromSubnet === OPERATOR_SUBNET) &&
+    (rule.protocol === undefined || protocolsMatch(rule.protocol, protocol))
   )
+}
+
+/**
+ * La regla de alcance que decide: la más específica de las que aplican. Ante un
+ * empate gana la primera declarada.
+ *
+ * Devuelve la regla y no sólo la acción para que la vista pueda mostrar *cuál*
+ * regla ganó sin reimplementar la precedencia y arriesgarse a discrepar con el
+ * motor.
+ */
+export function winningScopedRule(
+  state: NetState,
+  port: number,
+  protocol: string,
+): ScopedFirewallRule | undefined {
+  const candidates = state.scopedFirewall.filter((r) => scopedRuleApplies(r, port, protocol))
   if (candidates.length === 0) return undefined
-  const best = candidates.reduce((a, b) => (specificity(b) > specificity(a) ? b : a))
-  return best.action
+  return candidates.reduce((a, b) => (ruleSpecificity(b) > ruleSpecificity(a) ? b : a))
+}
+
+export function matchScopedFirewall(state: NetState, port: number, protocol: string): FirewallAction | undefined {
+  return winningScopedRule(state, port, protocol)?.action
 }
 
 function resolveHost(state: NetState, name: string | undefined): HostState | undefined {
@@ -164,7 +186,9 @@ function handleRouteAdd(state: NetState, cmd: ParsedCommand): CommandResult {
   }
 }
 
-function shortestSubnetPath(state: NetState, from: string, to: string): string[] | undefined {
+/** El mismo BFS que usa `traceroute`. Exportado para que la vista dibuje el
+ *  camino real y no una versión propia que pueda divergir. */
+export function shortestSubnetPath(state: NetState, from: string, to: string): string[] | undefined {
   if (from === to) return [from]
   const queue: string[][] = [[from]]
   const visited = new Set([from])
