@@ -1,0 +1,17 @@
+{
+  "id": "basics-04",
+  "title": "Principio de mínimo privilegio",
+  "description": "Hay dos servidores: 'web' (debe quedar accesible) y 'db' (nunca debería estar expuesta directamente). El firewall actual tiene la configuración invertida: arreglalo para que 'net fw list' refleje exactamente lo que corresponde.",
+  "initialState": {
+    "hosts": {
+      "web": { "name": "web", "ip": "10.0.0.5", "port": 80, "protocol": "HTTP" },
+      "db": { "name": "db", "ip": "10.0.0.10", "port": 5432, "protocol": "TCP" }
+    },
+    "firewall": { "5432": "allow" }
+  },
+  "objectives": [
+    { "description": "'net fw list' debe mostrar exactamente: 80 allow, 5432 deny", "check": { "type": "firewallExact", "rules": { "80": "allow", "5432": "deny" } } }
+  ],
+  "hints": ["Revisá net fw list", "Abrí el puerto de 'web': net fw allow 80", "Cerrá el puerto de 'db': net fw deny 5432"],
+  "maxCommands": 2
+}

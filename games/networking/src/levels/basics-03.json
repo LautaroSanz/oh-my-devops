@@ -1,0 +1,16 @@
+{
+  "id": "basics-03",
+  "title": "Cerrar una puerta vieja",
+  "description": "Quedó abierta una regla del viejo panel de administración (puerto 8080) que ya nadie usa. Es un riesgo de seguridad: cerrala.",
+  "initialState": {
+    "hosts": {
+      "web": { "name": "web", "ip": "10.0.0.5", "port": 80, "protocol": "HTTP" }
+    },
+    "firewall": { "80": "allow", "8080": "allow" }
+  },
+  "objectives": [
+    { "description": "Denegá el puerto 8080", "check": { "type": "firewallRule", "port": 8080, "action": "deny" } }
+  ],
+  "hints": ["Mirá las reglas actuales con net fw list", "Cerrá el puerto viejo con net fw deny 8080"],
+  "maxCommands": 1
+}

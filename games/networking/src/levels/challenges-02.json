@@ -1,0 +1,22 @@
+{
+  "id": "challenges-02",
+  "title": "Bomba de tiempo",
+  "description": "Una auditoría de seguridad encontró el firewall de 'web' totalmente mal configurado: el puerto real del servicio está bloqueado, y quedaron abiertos un panel de administración viejo (8080), FTP (21) y Telnet (23). Corregilo.",
+  "initialState": {
+    "hosts": {
+      "web": { "name": "web", "ip": "10.0.2.5", "port": 80, "protocol": "HTTP" }
+    },
+    "firewall": { "80": "deny", "8080": "allow", "21": "allow", "23": "allow" }
+  },
+  "objectives": [
+    { "description": "'net fw list' debe mostrar exactamente: 80 allow, 8080 deny, 21 deny, 23 deny", "check": { "type": "firewallExact", "rules": { "80": "allow", "8080": "deny", "21": "deny", "23": "deny" } } }
+  ],
+  "hints": [
+    "Mirá el desastre actual con net fw list",
+    "El servicio real está bloqueado: net fw allow 80",
+    "Cerrá el panel viejo: net fw deny 8080",
+    "Cerrá FTP: net fw deny 21",
+    "Cerrá Telnet: net fw deny 23"
+  ],
+  "maxCommands": 4
+}

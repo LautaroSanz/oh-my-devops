@@ -1,0 +1,26 @@
+{
+  "id": "challenges-01",
+  "title": "Salida a producción",
+  "description": "Estás llevando a producción un stack de 3 servicios: 'web' (HTTP), 'api' (HTTPS) y 'db' (la base de datos, que nunca debe quedar expuesta). Configurá el firewall para el estado final correcto y confirmá que los servicios públicos responden.",
+  "initialState": {
+    "hosts": {
+      "web": { "name": "web", "ip": "10.0.1.5", "port": 80, "protocol": "HTTP" },
+      "api": { "name": "api", "ip": "10.0.1.6", "port": 443, "protocol": "HTTPS" },
+      "db": { "name": "db", "ip": "10.0.1.20", "port": 5432, "protocol": "TCP" }
+    },
+    "firewall": {}
+  },
+  "objectives": [
+    { "description": "'net fw list' debe mostrar exactamente: 80 allow, 443 allow, 5432 deny", "check": { "type": "firewallExact", "rules": { "80": "allow", "443": "allow", "5432": "deny" } } },
+    { "description": "Confirmá que 'web' responde", "check": { "type": "commandRan", "verb": "ping", "host": "web" } },
+    { "description": "Confirmá que 'api' responde", "check": { "type": "commandRan", "verb": "ping", "host": "api" } }
+  ],
+  "hints": [
+    "Son 3 hosts y 3 reglas — mirá net fw list para ubicarte",
+    "Abrí 'web': net fw allow 80",
+    "Abrí 'api': net fw allow 443",
+    "Cerrá 'db' explícitamente, aunque el default ya sea deny: net fw deny 5432",
+    "Confirmá con net ping web y net ping api"
+  ],
+  "maxCommands": 5
+}

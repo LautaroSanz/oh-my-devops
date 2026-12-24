@@ -1,0 +1,16 @@
+{
+  "id": "basics-01",
+  "title": "Primera resolución DNS",
+  "description": "Necesitás llegar al servidor 'web', pero todavía no sabés su dirección IP. Resolvelo por nombre.",
+  "initialState": {
+    "hosts": {
+      "web": { "name": "web", "ip": "10.0.0.5", "port": 80, "protocol": "HTTP" }
+    },
+    "firewall": {}
+  },
+  "objectives": [
+    { "description": "Resolvé el host 'web' con dig", "check": { "type": "commandRan", "verb": "dig", "host": "web" } }
+  ],
+  "hints": ["Probá net dig web"],
+  "maxCommands": 1
+}

@@ -1,0 +1,29 @@
+{
+  "id": "advanced-07",
+  "title": "Un camino con varios saltos",
+  "description": "El host 'core-db' está bien adentro de la red, detrás de varias subredes encadenadas. Las rutas ya están todas configuradas: usá traceroute para ver el camino completo, salto por salto.",
+  "initialState": {
+    "hosts": {
+      "core-db": { "name": "core-db", "ip": "10.0.11.40", "port": 5432, "protocol": "TCP", "subnet": "datacenter" }
+    },
+    "firewall": {},
+    "subnets": {
+      "dmz": { "name": "dmz" },
+      "core": { "name": "core" },
+      "datacenter": { "name": "datacenter" }
+    },
+    "routes": [
+      { "from": "operator", "to": "dmz" },
+      { "from": "dmz", "to": "core" },
+      { "from": "core", "to": "datacenter" }
+    ]
+  },
+  "objectives": [
+    { "description": "Trazá el camino completo hasta 'core-db'", "check": { "type": "commandRan", "verb": "traceroute", "host": "core-db" } }
+  ],
+  "hints": [
+    "Probá net traceroute core-db para ver el camino completo",
+    "Vas a ver varios saltos: operator -> dmz -> core -> datacenter"
+  ],
+  "maxCommands": 1
+}

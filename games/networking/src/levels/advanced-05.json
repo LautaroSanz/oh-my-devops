@@ -1,0 +1,20 @@
+{
+  "id": "advanced-05",
+  "title": "Un alias con historia",
+  "description": "Internamente todos llaman 'portal' al servicio principal, pero ese nombre en realidad es un alias (CNAME) que apunta a otro host. Resolvelo.",
+  "initialState": {
+    "hosts": {
+      "portal": { "name": "portal", "ip": "10.0.9.5", "port": 443, "protocol": "HTTPS", "cname": "portal-srv" },
+      "portal-srv": { "name": "portal-srv", "ip": "10.0.9.50", "port": 443, "protocol": "HTTPS" }
+    },
+    "firewall": {}
+  },
+  "objectives": [
+    { "description": "Resolvé el host 'portal' con dig", "check": { "type": "commandRan", "verb": "dig", "host": "portal" } }
+  ],
+  "hints": [
+    "Probá net dig portal",
+    "Vas a ver que 'portal' es un alias (CNAME) que apunta a otro host, y ese es el que finalmente resuelve a una IP"
+  ],
+  "maxCommands": 1
+}

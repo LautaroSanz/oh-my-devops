@@ -1,0 +1,24 @@
+{
+  "id": "advanced-01",
+  "title": "Una regla con más autoridad",
+  "description": "El servicio 'reportes' (HTTPS, 8443) tiene que quedar habilitado según la política estándar: abrí el puerto en el firewall plano como siempre. Pero Seguridad ya configuró además una regla de alcance (scoped) para tu subred que tiene más prioridad que cualquier regla plana, y va a seguir denegando este tráfico pase lo que pase.",
+  "initialState": {
+    "hosts": {
+      "reportes": { "name": "reportes", "ip": "10.0.5.5", "port": 8443, "protocol": "HTTPS" }
+    },
+    "firewall": {},
+    "scopedFirewall": [
+      { "port": 8443, "fromSubnet": "operator", "action": "deny" }
+    ]
+  },
+  "objectives": [
+    { "description": "Abrí el puerto 8443 en el firewall plano (regla estándar)", "check": { "type": "firewallRule", "port": 8443, "action": "allow" } },
+    { "description": "Confirmá que la regla de alcance para tu subred sigue denegando el 8443 (tiene más prioridad)", "check": { "type": "scopedFirewallRule", "port": 8443, "fromSubnet": "operator", "action": "deny" } }
+  ],
+  "hints": [
+    "Mirá net fw list y abrí el puerto del servicio: net fw allow 8443",
+    "Eso es lo que harías siempre — pero acá no alcanza",
+    "Aunque abras el puerto, net ping reportes va a seguir fallando: hay una regla de alcance (scoped) para tu subred con más autoridad que el firewall plano, y no se puede quitar desde acá"
+  ],
+  "maxCommands": 2
+}

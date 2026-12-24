@@ -1,0 +1,23 @@
+{
+  "id": "advanced-06",
+  "title": "Cadena de alias (y un typo peligroso)",
+  "description": "'app' es un CNAME que apunta a 'app-lb', que a su vez es un CNAME que apunta al host final 'app-origin'. Es una cadena de dos saltos. Ojo con el nombre: es común escribir 'aap' por error, y ese host no existe.",
+  "initialState": {
+    "hosts": {
+      "app": { "name": "app", "ip": "10.0.10.5", "port": 443, "protocol": "HTTPS", "cname": "app-lb" },
+      "app-lb": { "name": "app-lb", "ip": "10.0.10.6", "port": 443, "protocol": "HTTPS", "cname": "app-origin" },
+      "app-origin": { "name": "app-origin", "ip": "10.0.10.60", "port": 443, "protocol": "HTTPS" }
+    },
+    "firewall": {}
+  },
+  "objectives": [
+    { "description": "Resolvé la cadena completa de 'app' con dig", "check": { "type": "commandRan", "verb": "dig", "host": "app" } },
+    { "description": "Confirmá que hiciste al menos una resolución con dig", "check": { "type": "commandRan", "verb": "dig" } }
+  ],
+  "hints": [
+    "Resolvé el alias principal: net dig app (es una cadena de 2 CNAME)",
+    "Ojo con escribirlo mal: net dig aap te va a dar NXDOMAIN, porque ese host no existe",
+    "El dig exitoso sobre 'app' ya te resuelve toda la cadena hasta la IP final"
+  ],
+  "maxCommands": 2
+}

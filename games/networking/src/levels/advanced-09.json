@@ -1,0 +1,24 @@
+{
+  "id": "advanced-09",
+  "title": "Bloqueado a propósito",
+  "description": "La subred 'cuarentena' aísla al host 'infectado' a propósito, mientras dura la investigación del incidente. Aunque el firewall del puerto ya esté abierto, no debe agregarse ninguna ruta hacia esa subred. Confirmá que sigue inalcanzable.",
+  "initialState": {
+    "hosts": {
+      "infectado": { "name": "infectado", "ip": "10.0.13.66", "port": 445, "protocol": "TCP", "subnet": "cuarentena" }
+    },
+    "firewall": { "445": "allow" },
+    "subnets": {
+      "cuarentena": { "name": "cuarentena" }
+    },
+    "routes": []
+  },
+  "objectives": [
+    { "description": "'infectado' debe seguir inalcanzable", "check": { "type": "hostReachable", "host": "infectado", "reachable": false } }
+  ],
+  "hints": [
+    "Este host tiene que quedar aislado a propósito: no hace falta (ni conviene) agregar una ruta",
+    "Confirmá el estado con net ping infectado (te va a fallar, y así tiene que ser)",
+    "El objetivo se cumple con que el host siga inalcanzable — no necesitás agregar ninguna ruta para 'ganar'"
+  ],
+  "maxCommands": 1
+}

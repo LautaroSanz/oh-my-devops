@@ -1,0 +1,16 @@
+{
+  "id": "basics-02",
+  "title": "Bloqueado por el firewall",
+  "description": "El servidor 'web' existe y tiene IP, pero el firewall deniega todo por default. Abrí su puerto de servicio y confirmá que responde.",
+  "initialState": {
+    "hosts": {
+      "web": { "name": "web", "ip": "10.0.0.5", "port": 80, "protocol": "HTTP" }
+    },
+    "firewall": {}
+  },
+  "objectives": [
+    { "description": "Lográ un ping exitoso a 'web'", "check": { "type": "commandRan", "verb": "ping", "host": "web" } }
+  ],
+  "hints": ["Probá net ping web (te va a bloquear el firewall)", "Abrí el puerto con net fw allow 80", "Reintentá net ping web"],
+  "maxCommands": 3
+}

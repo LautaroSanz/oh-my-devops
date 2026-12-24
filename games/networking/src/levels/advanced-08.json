@@ -1,0 +1,25 @@
+{
+  "id": "advanced-08",
+  "title": "Confirmá la falla, después arreglala",
+  "description": "El sensor remoto 'sensor' vive en la subred 'campo', y todavía no hay ruta hacia ahí. Confirmá primero que el traceroute falla limpio por falta de ruta, agregá la ruta que falta, y volvé a confirmar el camino.",
+  "initialState": {
+    "hosts": {
+      "sensor": { "name": "sensor", "ip": "10.0.12.9", "port": 161, "protocol": "UDP", "subnet": "campo" }
+    },
+    "firewall": {},
+    "subnets": {
+      "campo": { "name": "campo" }
+    },
+    "routes": []
+  },
+  "objectives": [
+    { "description": "Agregá la ruta hacia 'campo'", "check": { "type": "commandRan", "verb": "routeAdd", "from": "operator", "to": "campo" } },
+    { "description": "Confirmá el camino completo hasta 'sensor'", "check": { "type": "commandRan", "verb": "traceroute", "host": "sensor" } }
+  ],
+  "hints": [
+    "Probá net traceroute sensor (va a fallar limpio: sin ruta)",
+    "Agregá la ruta que falta: net route add operator campo",
+    "Reintentá net traceroute sensor para confirmar el camino"
+  ],
+  "maxCommands": 3
+}

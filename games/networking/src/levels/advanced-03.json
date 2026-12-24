@@ -1,0 +1,27 @@
+{
+  "id": "advanced-03",
+  "title": "Ruta de un solo sentido",
+  "description": "La subred 'datos' guarda los backups del host 'backup'. Ya existe una ruta configurada para que 'datos' pueda enviar tráfico hacia vos (por ejemplo, para mandar logs), pero las rutas son direccionales: eso no te sirve para llegar VOS hacia 'datos'.",
+  "initialState": {
+    "hosts": {
+      "backup": { "name": "backup", "ip": "10.0.7.10", "port": 22, "protocol": "TCP", "subnet": "datos" }
+    },
+    "firewall": { "22": "allow" },
+    "subnets": {
+      "datos": { "name": "datos" }
+    },
+    "routes": [
+      { "from": "datos", "to": "operator" }
+    ]
+  },
+  "objectives": [
+    { "description": "'backup' debe quedar alcanzable desde tu subred", "check": { "type": "hostReachable", "host": "backup", "reachable": true } }
+  ],
+  "hints": [
+    "Probá net ping backup (te va a fallar: sin ruta, aunque el firewall ya esté abierto)",
+    "Ya existe una ruta, pero fijate bien el sentido: datos -> operator no te sirve para llegar vos hacia datos",
+    "Agregá la ruta que falta, en el sentido correcto: net route add operator datos",
+    "Confirmá con net ping backup"
+  ],
+  "maxCommands": 3
+}
