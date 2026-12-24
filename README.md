@@ -1,6 +1,6 @@
 # oh-my-linux
 
-Sexto juego del ecosistema oh-my-devops — aprendé Linux y la terminal jugando, con una shell simulada que acepta comandos reales.
+Parte de [oh-my-devops](https://github.com/LautaroSanz/oh-my-devops): diez juegos para aprender DevOps. **[Jugar online](https://oh-my-linux.vercel.app)** · aprendé Linux y la terminal jugando, con una shell simulada que acepta comandos reales.
 
 ## Estado actual
 
