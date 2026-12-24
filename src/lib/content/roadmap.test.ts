@@ -54,9 +54,10 @@ describe('roadmap content', () => {
     }
   })
 
-  it('no node has a repoUrl yet (repos are private in this phase)', () => {
+  it('every game links to its own public repo (merge only once the repos are public)', () => {
     for (const node of ROADMAP_NODES) {
-      expect(node.repoUrl).toBeUndefined()
+      const game = node.gameUrl?.match(/https:\/\/(oh-my-[a-z]+)\.vercel\.app/)?.[1]
+      expect(node.repoUrl).toBe(game ? `https://github.com/LautaroSanz/${game}` : undefined)
     }
   })
 
