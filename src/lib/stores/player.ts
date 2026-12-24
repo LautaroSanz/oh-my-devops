@@ -3,12 +3,19 @@ import type { LevelProgress } from '../game/objectives'
 import type { PlayerStats } from '../gamification/achievements'
 import { checkAchievements } from '../gamification/achievements'
 
+export interface StreakState {
+  current: number
+  longest: number
+  lastActiveDate: string | null
+}
+
 export interface PlayerSave {
   levels: Record<string, LevelProgress>
   achievements: string[]
   totalScore: number
   stats: PlayerStats
   hasSeenOnboarding: boolean
+  streak: StreakState
 }
 
 const STORAGE_KEY = 'oh-my-iac-save'
@@ -25,6 +32,7 @@ function freshSave(): PlayerSave {
       destroysUsed: 0,
     },
     hasSeenOnboarding: false,
+    streak: { current: 0, longest: 0, lastActiveDate: null },
   }
 }
 
@@ -56,6 +64,37 @@ export function updateLevelProgress(levelId: string, progress: LevelProgress): v
 
     return { ...p, levels, totalScore }
   })
+
+  // A completed level counts as practising today — feed the daily streak.
+  if (progress.completed) recordDailyActivity()
+}
+
+// Local calendar date as YYYY-MM-DD (streak is "did you practise today", so
+// local time, not UTC).
+function todayStr(now: Date = new Date()): string {
+  const y = now.getFullYear()
+  const m = String(now.getMonth() + 1).padStart(2, '0')
+  const d = String(now.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+// Whole days from `a` to `b` (YYYY-MM-DD). Math.round absorbs 23h/25h DST days.
+function daysBetween(a: string, b: string): number {
+  const da = new Date(`${a}T00:00:00`).getTime()
+  const db = new Date(`${b}T00:00:00`).getTime()
+  return Math.round((db - da) / 86_400_000)
+}
+
+export function recordDailyActivity(now: Date = new Date()): void {
+  const today = todayStr(now)
+  playerSave.update((p) => {
+    const last = p.streak.lastActiveDate
+    if (last === today) return p // already counted today
+    const current = last && daysBetween(last, today) === 1 ? p.streak.current + 1 : 1
+    const longest = Math.max(p.streak.longest, current)
+    return { ...p, streak: { current, longest, lastActiveDate: today } }
+  })
+  savePlayerSave()
 }
 
 export function incrementResourcesApplied(count: number): void {
@@ -91,6 +130,7 @@ function mergeWithDefaults(parsed: Partial<PlayerSave>): PlayerSave {
     ...defaults,
     ...parsed,
     stats: { ...defaults.stats, ...parsed.stats },
+    streak: { ...defaults.streak, ...parsed.streak },
   }
 }
 

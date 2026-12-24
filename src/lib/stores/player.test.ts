@@ -12,6 +12,7 @@ import {
   resetPlayerSave,
   savePlayerSave,
   loadPlayerSave,
+  recordDailyActivity,
 } from './player'
 
 beforeEach(() => {
@@ -159,6 +160,7 @@ describe('savePlayerSave / loadPlayerSave', () => {
       totalScore: 0,
       stats: { resourcesApplied: 0, driftsFixed: 0, importsUsed: 0, destroysUsed: 0 },
       hasSeenOnboarding: false,
+      streak: { current: 0, longest: 0, lastActiveDate: null },
     })
   })
 
@@ -168,5 +170,28 @@ describe('savePlayerSave / loadPlayerSave', () => {
     loadPlayerSave()
 
     expect(get(playerSave).levels).toEqual({})
+  })
+})
+
+describe('daily streak', () => {
+  it('starts at 1, does not double-count same day, increments consecutive, resets after gap', () => {
+    recordDailyActivity(new Date('2026-01-01T10:00:00'))
+    expect(get(playerSave).streak).toEqual({ current: 1, longest: 1, lastActiveDate: '2026-01-01' })
+
+    recordDailyActivity(new Date('2026-01-01T20:00:00'))
+    expect(get(playerSave).streak.current).toBe(1)
+
+    recordDailyActivity(new Date('2026-01-02T10:00:00'))
+    expect(get(playerSave).streak.current).toBe(2)
+    expect(get(playerSave).streak.longest).toBe(2)
+
+    recordDailyActivity(new Date('2026-01-05T10:00:00'))
+    expect(get(playerSave).streak.current).toBe(1)
+    expect(get(playerSave).streak.longest).toBe(2)
+  })
+
+  it('a completed level feeds the streak', () => {
+    updateLevelProgress('basics-01', { completed: true, stars: 3, hintsUsed: 0 })
+    expect(get(playerSave).streak.current).toBe(1)
   })
 })

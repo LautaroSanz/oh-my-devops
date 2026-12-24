@@ -4,6 +4,7 @@
   import { playerSave } from '../lib/stores/player'
   import { isLevelUnlocked } from '../lib/game/progression'
   import { checkAchievements, getAllAchievements } from '../lib/gamification/achievements'
+  import { certObjectiveFor } from '../lib/content/certAlignment'
   import type { Level } from '../lib/game/objectives'
 
   const levels = getAllLevels()
@@ -29,6 +30,11 @@
     return '★'.repeat(won) + '☆'.repeat(3 - won)
   }
 
+  function certLine(level: Level): string {
+    const c = certObjectiveFor(level)
+    return `${c.cert} · ${c.domain}`
+  }
+
   function select(level: Level): void {
     if (locked(level)) return
     startLevel(level)
@@ -42,6 +48,16 @@
   </header>
   <p>Elegí un nivel para empezar</p>
 
+  {#if $playerSave.streak.current > 0}
+    <p
+      class="streak"
+      title="Días seguidos practicando · racha más larga: {$playerSave.streak.longest}"
+      style="margin:4px 0 12px;color:var(--orange,#fab387);font-size:14px;font-weight:600"
+    >
+      🔥 {$playerSave.streak.current} día{$playerSave.streak.current === 1 ? '' : 's'} de racha
+    </p>
+  {/if}
+
   <section>
     <h2>Básicos</h2>
     <ul>
@@ -50,6 +66,7 @@
           <button onclick={() => select(level)}>
             <span class="title">{level.title}</span>
             <span class="desc">{level.description}</span>
+            <span class="cert" style="display:inline-block;margin-top:4px;font-size:11px;color:var(--muted,#89b4fa)">🎓 {certLine(level)}</span>
             {#if stars(level) > 0}
               <span class="stars">{starDisplay(level)}</span>
             {/if}
@@ -74,6 +91,7 @@
           >
             <span class="title">{locked(level) ? '🔒 ' : ''}{level.title}</span>
             <span class="desc">{level.description}</span>
+            <span class="cert" style="display:inline-block;margin-top:4px;font-size:11px;color:var(--muted,#89b4fa)">🎓 {certLine(level)}</span>
             {#if !locked(level) && stars(level) > 0}
               <span class="stars">{starDisplay(level)}</span>
             {/if}
@@ -98,6 +116,7 @@
           >
             <span class="title">{locked(level) ? '🔒 ' : ''}{level.title}</span>
             <span class="desc">{level.description}</span>
+            <span class="cert" style="display:inline-block;margin-top:4px;font-size:11px;color:var(--muted,#89b4fa)">🎓 {certLine(level)}</span>
             {#if !locked(level) && stars(level) > 0}
               <span class="stars">{starDisplay(level)}</span>
             {/if}
