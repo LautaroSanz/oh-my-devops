@@ -1,6 +1,6 @@
 # oh-my-pipeline
 
-Tercer juego del ecosistema [oh-my-devops](https://github.com/) — aprendé CI/CD jugando, disparando y observando la ejecución de un pipeline.
+Parte de [oh-my-devops](https://github.com/LautaroSanz/oh-my-devops): diez juegos para aprender DevOps. **[Jugar online](https://oh-my-pipeline.vercel.app)** · aprendé CI/CD jugando, disparando y observando la ejecución de un pipeline.
 
 ## Estado actual
 
