@@ -1,0 +1,26 @@
+{
+  "id": "challenges-02",
+  "title": "Stack de dos servicios",
+  "description": "Tenés un docker-compose.yml con dos servicios ('api' y 'db'). Levantá todo el stack de una sola vez.",
+  "category": "challenges",
+  "difficulty": 2,
+  "initialState": {
+    "images": {},
+    "containers": {},
+    "volumes": {},
+    "networks": {}
+  },
+  "objectives": [
+    { "description": "Tené 2 contenedores corriendo ('api' y 'db')", "check": { "type": "containerCount", "status": "running", "count": 2 } },
+    { "description": "El servicio 'db' está corriendo", "check": { "type": "containerRunning", "name": "db" } }
+  ],
+  "hints": [
+    "docker compose up levanta todos los servicios definidos en un solo comando",
+    "docker compose up"
+  ],
+  "maxCommands": 1,
+  "composeServices": [
+    { "name": "api", "image": "myapi:latest" },
+    { "name": "db", "image": "postgres:16" }
+  ]
+}

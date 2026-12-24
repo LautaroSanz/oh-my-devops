@@ -1,0 +1,25 @@
+{
+  "id": "advanced-09",
+  "title": "Inspeccionando un contenedor",
+  "description": "Necesitás ver el detalle interno del contenedor 'app' (su imagen, estado y redes) sin modificar nada.",
+  "category": "advanced",
+  "difficulty": 3,
+  "initialState": {
+    "images": {
+      "node:20": { "name": "node", "tag": "20", "id": "2b3c4d5e6f1a" }
+    },
+    "containers": {
+      "app": { "name": "app", "image": "node:20", "status": "running", "logs": [], "networks": [], "env": {}, "ports": [], "mounts": [] }
+    },
+    "volumes": {},
+    "networks": {}
+  },
+  "objectives": [
+    { "description": "Inspeccioná el contenedor 'app'", "check": { "type": "commandRan", "verb": "inspect", "name": "app" } }
+  ],
+  "hints": [
+    "docker inspect es de solo lectura: no cambia el estado de nada",
+    "docker inspect app"
+  ],
+  "maxCommands": 1
+}

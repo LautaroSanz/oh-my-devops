@@ -1,0 +1,25 @@
+{
+  "id": "advanced-04",
+  "title": "Montando volúmenes",
+  "description": "Ya existe el volumen 'db-data'. Corré la base de datos montándolo para que sus datos persistan.",
+  "category": "advanced",
+  "difficulty": 2,
+  "initialState": {
+    "images": {
+      "postgres:16": { "name": "postgres", "tag": "16", "id": "d4e5f6a1b2c3" }
+    },
+    "containers": {},
+    "volumes": {
+      "db-data": { "name": "db-data" }
+    },
+    "networks": {}
+  },
+  "objectives": [
+    { "description": "Corré 'db' montando el volumen 'db-data' en /var/lib/postgresql/data", "check": { "type": "containerHasMount", "name": "db", "volume": "db-data", "path": "/var/lib/postgresql/data" } }
+  ],
+  "hints": [
+    "Usá -v <volumen>:<ruta> para montar un volumen ya existente",
+    "docker run --name db -v db-data:/var/lib/postgresql/data -d postgres:16"
+  ],
+  "maxCommands": 1
+}

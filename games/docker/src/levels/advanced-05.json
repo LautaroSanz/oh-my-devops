@@ -1,0 +1,23 @@
+{
+  "id": "advanced-05",
+  "title": "Publicando puertos",
+  "description": "Corré un servidor web accesible desde el host, publicando el puerto 8080 hacia el 80 del contenedor.",
+  "category": "advanced",
+  "difficulty": 2,
+  "initialState": {
+    "images": {
+      "nginx:latest": { "name": "nginx", "tag": "latest", "id": "e5f6a1b2c3d4" }
+    },
+    "containers": {},
+    "volumes": {},
+    "networks": {}
+  },
+  "objectives": [
+    { "description": "Corré 'web' publicando el puerto 8080 del host al 80 del contenedor", "check": { "type": "containerHasPort", "name": "web", "host": 8080, "container": 80 } }
+  ],
+  "hints": [
+    "Usá -p <puerto-host>:<puerto-contenedor> para publicar un puerto",
+    "docker run --name web -p 8080:80 -d nginx"
+  ],
+  "maxCommands": 1
+}

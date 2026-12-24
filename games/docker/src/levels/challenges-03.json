@@ -1,0 +1,26 @@
+{
+  "id": "challenges-03",
+  "title": "Orden de baja",
+  "description": "Dos contenedores están corriendo: 'web' y 'cache'. Dado de baja: sacá 'web' del sistema por completo, pero dejá 'cache' funcionando.",
+  "category": "challenges",
+  "difficulty": 2,
+  "initialState": {
+    "images": { "nginx:latest": { "name": "nginx", "tag": "latest", "id": "a1b2c3d4e5f6" } },
+    "containers": {
+      "web": { "name": "web", "image": "nginx:latest", "status": "running", "logs": [], "networks": [], "env": {}, "ports": [], "mounts": [] },
+      "cache": { "name": "cache", "image": "redis:latest", "status": "running", "logs": [], "networks": [], "env": {}, "ports": [], "mounts": [] }
+    },
+    "volumes": {},
+    "networks": {}
+  },
+  "objectives": [
+    { "description": "El contenedor 'web' ya no existe", "check": { "type": "containerNotExists", "name": "web" } },
+    { "description": "El contenedor 'cache' sigue corriendo", "check": { "type": "containerRunning", "name": "cache" } }
+  ],
+  "hints": [
+    "Un contenedor corriendo no se puede borrar directamente",
+    "docker stop web",
+    "docker rm web — no toques 'cache'"
+  ],
+  "maxCommands": 2
+}

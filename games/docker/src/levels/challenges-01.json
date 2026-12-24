@@ -1,0 +1,22 @@
+{
+  "id": "challenges-01",
+  "title": "Imagen propia",
+  "description": "Construí tu propia imagen a partir del contexto actual y corré un contenedor con ella.",
+  "category": "challenges",
+  "difficulty": 2,
+  "initialState": {
+    "images": {},
+    "containers": {},
+    "volumes": {},
+    "networks": {}
+  },
+  "objectives": [
+    { "description": "Construí una imagen llamada 'miapp' con docker build", "check": { "type": "imageExists", "name": "miapp" } },
+    { "description": "Corré un contenedor llamado 'app' con esa imagen", "check": { "type": "containerRunning", "name": "app" } }
+  ],
+  "hints": [
+    "docker build -t miapp:1.0 .",
+    "docker run --name app -d miapp:1.0"
+  ],
+  "maxCommands": 2
+}
