@@ -1,0 +1,27 @@
+{
+  "id": "expert-08",
+  "title": "Archivo seguro",
+  "description": "El bucket 'contracts' guarda contratos legales y un contratista externo todavía tiene acceso de edición. Etiquetalo por retención legal, mandalo a la clase 'archive', y sacale el acceso de escritura al contratista.",
+  "category": "expert",
+  "initialState": {
+    "instances": {},
+    "buckets": {
+      "contracts": { "name": "contracts", "region": "us-east1" }
+    },
+    "iamGrants": [
+      { "principal": "contractor", "role": "editor" }
+    ],
+    "autoscale": null
+  },
+  "objectives": [
+    { "description": "Etiquetá 'contracts' con retention=legal", "check": { "type": "resourceTagged", "kind": "bucket", "name": "contracts", "key": "retention", "value": "legal" } },
+    { "description": "Llevá 'contracts' a la clase 'archive'", "check": { "type": "bucketStorageClass", "name": "contracts", "storageClass": "archive" } },
+    { "description": "'contractor' no debería poder escribir en 'contracts'", "check": { "type": "iamAccessCheck", "principal": "contractor", "action": "write", "expected": false } }
+  ],
+  "hints": [
+    "Probá cloud storage tag contracts retention legal",
+    "Probá cloud storage lifecycle contracts 1 archive y después cloud clock tick",
+    "Probá cloud iam deny contractor editor"
+  ],
+  "maxCommands": 4
+}

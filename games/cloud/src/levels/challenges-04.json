@@ -1,0 +1,25 @@
+{
+  "id": "challenges-04",
+  "title": "Día de lanzamiento",
+  "description": "Es el día del lanzamiento. Levantá 'app' en 'us-east1' y 'app-eu' en 'europe-west1' para cubrir ambas regiones, dale acceso de 'admin' a 'ops' para que puedan responder a incidentes, y configurá el autoescalado entre 4 y 12 instancias para el pico de tráfico esperado.",
+  "category": "challenges",
+  "initialState": {
+    "instances": {},
+    "buckets": {},
+    "iamGrants": [],
+    "autoscale": null
+  },
+  "objectives": [
+    { "description": "Creá 'app' en 'us-east1'", "check": { "type": "instanceStatus", "name": "app", "status": "running" } },
+    { "description": "Creá 'app-eu' en 'europe-west1'", "check": { "type": "instanceStatus", "name": "app-eu", "status": "running" } },
+    { "description": "Otorgale el rol 'admin' a 'ops'", "check": { "type": "iamGrantExists", "principal": "ops", "role": "admin" } },
+    { "description": "Configurá el autoescalado entre 4 y 12 instancias", "check": { "type": "autoscaleConfig", "min": 4, "max": 12 } }
+  ],
+  "hints": [
+    "Probá cloud instance create app us-east1",
+    "Probá cloud instance create app-eu europe-west1",
+    "Probá cloud iam grant ops admin",
+    "Probá cloud autoscale set 4 12"
+  ],
+  "maxCommands": 4
+}

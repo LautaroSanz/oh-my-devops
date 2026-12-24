@@ -1,0 +1,25 @@
+{
+  "id": "challenges-03",
+  "title": "Backups y limpieza",
+  "description": "Antes de la auditoría de seguridad hay que ordenar la cuenta: creá el bucket 'backups' en 'us-central1' para el nuevo proceso de respaldo, otorgale el rol 'viewer' al servicio 'backup-service', y apagá 'staging-old', una instancia de pruebas que nadie usa hace semanas.",
+  "category": "challenges",
+  "initialState": {
+    "instances": {
+      "staging-old": { "name": "staging-old", "zone": "us-central1", "size": "small", "status": "running" }
+    },
+    "buckets": {},
+    "iamGrants": [],
+    "autoscale": null
+  },
+  "objectives": [
+    { "description": "Creá el bucket 'backups' en 'us-central1'", "check": { "type": "commandRan", "verb": "storage-create", "name": "backups" } },
+    { "description": "Otorgale el rol 'viewer' a 'backup-service'", "check": { "type": "iamGrantExists", "principal": "backup-service", "role": "viewer" } },
+    { "description": "Apagá 'staging-old'", "check": { "type": "instanceStatus", "name": "staging-old", "status": "stopped" } }
+  ],
+  "hints": [
+    "Probá cloud storage create backups us-central1",
+    "Probá cloud iam grant backup-service viewer",
+    "Probá cloud instance stop staging-old"
+  ],
+  "maxCommands": 3
+}

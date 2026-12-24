@@ -1,0 +1,19 @@
+{
+  "id": "expert-02",
+  "title": "Clases de almacenamiento",
+  "description": "El bucket 'cold-data' guarda datos que casi nunca se leen. Cambiale la clase de almacenamiento a una más barata para ese patrón de acceso.",
+  "category": "expert",
+  "initialState": {
+    "instances": {},
+    "buckets": {
+      "cold-data": { "name": "cold-data", "region": "us-east1" }
+    },
+    "iamGrants": [],
+    "autoscale": null
+  },
+  "objectives": [
+    { "description": "Cambiá 'cold-data' a la clase 'archive'", "check": { "type": "bucketStorageClass", "name": "cold-data", "storageClass": "archive" } }
+  ],
+  "hints": ["Probá cloud storage set-class cold-data archive"],
+  "maxCommands": 1
+}

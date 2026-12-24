@@ -1,0 +1,26 @@
+{
+  "id": "expert-07",
+  "title": "Auditoría de gastos",
+  "description": "Antes de cerrar el mes, dejá 'api' y 'worker' en un tamaño razonable para bajar el costo, y marcalas como auditadas.",
+  "category": "expert",
+  "initialState": {
+    "instances": {
+      "api": { "name": "api", "zone": "us-east1", "size": "medium", "status": "running" },
+      "worker": { "name": "worker", "zone": "us-east1", "size": "large", "status": "running" }
+    },
+    "buckets": {},
+    "iamGrants": [],
+    "autoscale": null
+  },
+  "objectives": [
+    { "description": "Bajá el costo estimado a $4/hora o menos", "check": { "type": "costUnderBudget", "maxHourlyCost": 4 } },
+    { "description": "Marcá 'api' como auditada", "check": { "type": "resourceTagged", "kind": "instance", "name": "api", "key": "audited", "value": "yes" } },
+    { "description": "Marcá 'worker' como auditada", "check": { "type": "resourceTagged", "kind": "instance", "name": "worker", "key": "audited", "value": "yes" } }
+  ],
+  "hints": [
+    "Probá cloud instance resize api small",
+    "Probá cloud instance resize worker small",
+    "Después etiquetá ambas con audited=yes"
+  ],
+  "maxCommands": 4
+}

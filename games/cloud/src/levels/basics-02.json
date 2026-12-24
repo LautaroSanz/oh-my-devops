@@ -1,0 +1,19 @@
+{
+  "id": "basics-02",
+  "title": "Apagar para ahorrar costos",
+  "description": "La instancia 'web' quedó corriendo fuera de horario y está generando costo de más. Apagala.",
+  "category": "basics",
+  "initialState": {
+    "instances": {
+      "web": { "name": "web", "zone": "us-east1", "size": "small", "status": "running" }
+    },
+    "buckets": {},
+    "iamGrants": [],
+    "autoscale": null
+  },
+  "objectives": [
+    { "description": "Apagá la instancia 'web'", "check": { "type": "instanceStatus", "name": "web", "status": "stopped" } }
+  ],
+  "hints": ["Probá cloud instance stop web"],
+  "maxCommands": 1
+}

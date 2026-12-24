@@ -1,0 +1,17 @@
+{
+  "id": "expert-04",
+  "title": "Tráfico en aumento",
+  "description": "El autoescalado de 'web' ya está configurado entre 2 y 10 instancias. Simulá una carga del 50% y avanzá el reloj para ver cuántas instancias recomienda.",
+  "category": "expert",
+  "initialState": {
+    "instances": {},
+    "buckets": {},
+    "iamGrants": [],
+    "autoscale": { "min": 2, "max": 10 }
+  },
+  "objectives": [
+    { "description": "Con 50% de carga, el autoescalado debería recomendar 6 instancias", "check": { "type": "autoscaleCurrentInstances", "count": 6 } }
+  ],
+  "hints": ["Probá cloud load set 50", "Después probá cloud clock tick"],
+  "maxCommands": 2
+}

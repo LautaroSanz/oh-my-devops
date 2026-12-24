@@ -1,0 +1,22 @@
+{
+  "id": "expert-06",
+  "title": "Etiquetar para cost centers",
+  "description": "Para poder repartir el gasto entre equipos, etiquetá la instancia 'web' y el bucket 'data' con el equipo dueño del recurso.",
+  "category": "expert",
+  "initialState": {
+    "instances": {
+      "web": { "name": "web", "zone": "us-east1", "size": "small", "status": "running" }
+    },
+    "buckets": {
+      "data": { "name": "data", "region": "us-east1" }
+    },
+    "iamGrants": [],
+    "autoscale": null
+  },
+  "objectives": [
+    { "description": "Etiquetá 'web' con team=payments", "check": { "type": "resourceTagged", "kind": "instance", "name": "web", "key": "team", "value": "payments" } },
+    { "description": "Etiquetá 'data' con team=payments", "check": { "type": "resourceTagged", "kind": "bucket", "name": "data", "key": "team", "value": "payments" } }
+  ],
+  "hints": ["Probá cloud instance tag web team payments", "Probá cloud storage tag data team payments"],
+  "maxCommands": 2
+}

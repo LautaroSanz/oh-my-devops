@@ -1,0 +1,21 @@
+{
+  "id": "expert-05",
+  "title": "Acceso denegado",
+  "description": "A 'temp', un contratista temporal, le quedaron otorgados dos roles por error: 'viewer' y un 'editor' de más. Sacale el acceso de escritura sin tocar su acceso de lectura.",
+  "category": "expert",
+  "initialState": {
+    "instances": {},
+    "buckets": {},
+    "iamGrants": [
+      { "principal": "temp", "role": "viewer" },
+      { "principal": "temp", "role": "editor" }
+    ],
+    "autoscale": null
+  },
+  "objectives": [
+    { "description": "'temp' no debería poder escribir", "check": { "type": "iamAccessCheck", "principal": "temp", "action": "write", "expected": false } },
+    { "description": "'temp' debería seguir pudiendo leer", "check": { "type": "iamAccessCheck", "principal": "temp", "action": "read", "expected": true } }
+  ],
+  "hints": ["Probá cloud iam deny temp editor"],
+  "maxCommands": 1
+}
