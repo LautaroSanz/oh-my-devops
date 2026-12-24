@@ -12,6 +12,12 @@ export interface PlayerSettings {
   clusterView: ClusterViewMode
 }
 
+export interface StreakState {
+  current: number
+  longest: number
+  lastActiveDate: string | null
+}
+
 export interface PlayerSave {
   levels: Record<string, LevelProgress>
   achievements: string[]
@@ -21,6 +27,7 @@ export interface PlayerSave {
   hasSeenOnboarding: boolean
   seenConcepts: string[]
   seenTutorials: string[]
+  streak: StreakState
 }
 
 const defaultSave: PlayerSave = {
@@ -38,6 +45,7 @@ const defaultSave: PlayerSave = {
   hasSeenOnboarding: false,
   seenConcepts: [],
   seenTutorials: [],
+  streak: { current: 0, longest: 0, lastActiveDate: null },
 }
 
 export const playerSave = writable<PlayerSave>(defaultSave)
@@ -74,6 +82,38 @@ export function updateLevelProgress(levelId: string, progress: LevelProgress): v
 
     return { ...$p, levels: updatedLevels, totalScore }
   })
+
+  // A completed level counts as practising today — feed the daily streak.
+  if (progress.completed) recordDailyActivity()
+}
+
+// Local calendar date as YYYY-MM-DD (streak is about "did you practise today",
+// so local time, not UTC, is what the player expects).
+function todayStr(now: Date = new Date()): string {
+  const y = now.getFullYear()
+  const m = String(now.getMonth() + 1).padStart(2, '0')
+  const d = String(now.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+// Whole days from `a` to `b` (both YYYY-MM-DD). Math.round absorbs the 23h/25h
+// days at DST boundaries so consecutive calendar days always read as 1.
+function daysBetween(a: string, b: string): number {
+  const da = new Date(`${a}T00:00:00`).getTime()
+  const db = new Date(`${b}T00:00:00`).getTime()
+  return Math.round((db - da) / 86_400_000)
+}
+
+export function recordDailyActivity(now: Date = new Date()): void {
+  const today = todayStr(now)
+  playerSave.update(($p) => {
+    const last = $p.streak.lastActiveDate
+    if (last === today) return $p // already counted today
+    const current = last && daysBetween(last, today) === 1 ? $p.streak.current + 1 : 1
+    const longest = Math.max($p.streak.longest, current)
+    return { ...$p, streak: { current, longest, lastActiveDate: today } }
+  })
+  saveToFile()
 }
 
 export function incrementApplyUsed(): void {
@@ -235,6 +275,19 @@ function sanitizeSettings(value: unknown, fallback: PlayerSettings): PlayerSetti
   }
 }
 
+function sanitizeStreak(value: unknown, fallback: StreakState): StreakState {
+  const source = isPlainObject(value) ? value : {}
+  const numberOr = (key: keyof StreakState, fb: number): number =>
+    typeof source[key] === 'number' && Number.isFinite(source[key]) ? (source[key] as number) : fb
+
+  return {
+    current: numberOr('current', fallback.current),
+    longest: numberOr('longest', fallback.longest),
+    lastActiveDate:
+      typeof source.lastActiveDate === 'string' ? source.lastActiveDate : fallback.lastActiveDate,
+  }
+}
+
 export function mergeWithDefaults(parsed: unknown): PlayerSave {
   const source = isPlainObject(parsed) ? parsed : {}
 
@@ -253,6 +306,7 @@ export function mergeWithDefaults(parsed: unknown): PlayerSave {
         : defaultSave.hasSeenOnboarding,
     seenConcepts: sanitizeStringArray(source.seenConcepts),
     seenTutorials: sanitizeStringArray(source.seenTutorials),
+    streak: sanitizeStreak(source.streak, defaultSave.streak),
   }
 }
 

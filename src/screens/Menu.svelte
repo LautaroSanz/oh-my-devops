@@ -26,6 +26,16 @@
   <h1>oh-my-kube</h1>
   <p class="subtitle">Learn Kubernetes interactively</p>
 
+  {#if $playerSave.streak.current > 0}
+    <p
+      class="streak"
+      title="Consecutive days practising · longest streak: {$playerSave.streak.longest}"
+      style="margin:4px 0 0;color:var(--orange,#fab387);font-size:14px;font-weight:600"
+    >
+      🔥 {$playerSave.streak.current} day{$playerSave.streak.current === 1 ? '' : 's'} streak
+    </p>
+  {/if}
+
   <div class="actions">
     <button class="sandbox-btn" onclick={() => setScreen('sandbox')}>
       🔧 Sandbox

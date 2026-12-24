@@ -3,12 +3,17 @@
   import { gameState, isLevelComplete, revealHint, completeLevel, setScreen, startLevel } from '../lib/stores/game'
   import { loadLevel } from '../lib/game/levelManager'
   import { playerSave } from '../lib/stores/player'
+  import { certObjectiveFor } from '../lib/content/certAlignment'
 
   interface Props {
     onTypeCommand?: (command: string) => void
   }
 
   let { onTypeCommand }: Props = $props()
+
+  let certObjective = $derived(
+    $gameState.currentLevel ? certObjectiveFor($gameState.currentLevel) : null,
+  )
 
   let revealedHints: string[] = $state([])
   let elapsed = $state(0)
@@ -111,6 +116,14 @@
         {/each}
       </div>
     </div>
+
+    {#if certObjective}
+      <div class="cert-badge" title="This level maps to a real {certObjective.cert} exam domain">
+        <span class="cert-tag">{certObjective.cert}</span>
+        <span class="cert-domain">{certObjective.domain}</span>
+        <span class="cert-weight">{certObjective.weight}</span>
+      </div>
+    {/if}
 
     <p class="description">{$gameState.currentLevel.description}</p>
 
@@ -217,6 +230,33 @@
     display: flex;
     gap: 2px;
     flex-shrink: 0;
+  }
+
+  .cert-badge {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 6px 0 2px;
+    font-size: 11px;
+    color: #a6adc8;
+  }
+
+  .cert-tag {
+    font-weight: 700;
+    color: #1e1e2e;
+    background: #89b4fa;
+    padding: 1px 6px;
+    border-radius: 4px;
+    letter-spacing: 0.03em;
+  }
+
+  .cert-domain {
+    color: #cdd6f4;
+  }
+
+  .cert-weight {
+    color: #6c7086;
   }
 
   .star {

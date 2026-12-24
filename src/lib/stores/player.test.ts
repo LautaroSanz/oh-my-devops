@@ -12,6 +12,7 @@ import {
   incrementSandboxResources,
   updateLevelProgress,
   mergeWithDefaults,
+  recordDailyActivity,
 } from './player'
 
 describe('player store defaults', () => {
@@ -251,5 +252,50 @@ describe('loadFromFile — legacy save migration', () => {
     expect(p.seenConcepts).toEqual([])
     expect(p.stats.totalPodsCreated).toBe(5)
     expect(p.stats.totalApplyUsed).toBe(0)
+  })
+})
+
+describe('daily streak', () => {
+  beforeEach(() => {
+    playerSave.set(mergeWithDefaults({}))
+  })
+
+  it('starts a streak at 1 on first activity', () => {
+    recordDailyActivity(new Date('2026-01-01T10:00:00'))
+    expect(get(playerSave).streak).toEqual({
+      current: 1,
+      longest: 1,
+      lastActiveDate: '2026-01-01',
+    })
+  })
+
+  it('does not double-count the same day', () => {
+    recordDailyActivity(new Date('2026-01-01T08:00:00'))
+    recordDailyActivity(new Date('2026-01-01T20:00:00'))
+    expect(get(playerSave).streak.current).toBe(1)
+  })
+
+  it('increments on consecutive days', () => {
+    recordDailyActivity(new Date('2026-01-01T10:00:00'))
+    recordDailyActivity(new Date('2026-01-02T10:00:00'))
+    expect(get(playerSave).streak.current).toBe(2)
+    expect(get(playerSave).streak.longest).toBe(2)
+  })
+
+  it('resets after a gap but keeps the longest', () => {
+    recordDailyActivity(new Date('2026-01-01T10:00:00'))
+    recordDailyActivity(new Date('2026-01-02T10:00:00'))
+    recordDailyActivity(new Date('2026-01-05T10:00:00'))
+    expect(get(playerSave).streak.current).toBe(1)
+    expect(get(playerSave).streak.longest).toBe(2)
+  })
+
+  it('a completed level feeds the streak', () => {
+    updateLevelProgress('basics-01', {
+      completed: true,
+      stars: 3,
+      hintsUsed: 0,
+    })
+    expect(get(playerSave).streak.current).toBe(1)
   })
 })
