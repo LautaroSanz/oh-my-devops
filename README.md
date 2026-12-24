@@ -1,6 +1,6 @@
 # oh-my-monitoring
 
-Sexto juego del ecosistema oh-my-devops — aprendé Monitoring / Observability jugando, con un CLI simulado propio (`mon`).
+Parte de [oh-my-devops](https://github.com/LautaroSanz/oh-my-devops): diez juegos para aprender DevOps. **[Jugar online](https://oh-my-monitoring.vercel.app)** · aprendé Monitoring / Observability jugando, con un CLI simulado propio (`mon`).
 
 ## MVP (Fase 6)
 
