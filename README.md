@@ -1,6 +1,6 @@
 # oh-my-helm
 
-Quinto juego del ecosistema oh-my-devops — aprendé Helm / empaquetado jugando, con un CLI simulado tipo `helm`.
+Parte de [oh-my-devops](https://github.com/LautaroSanz/oh-my-devops): diez juegos para aprender DevOps. **[Jugar online](https://oh-my-helm.vercel.app)** · aprendé Helm / empaquetado jugando, con un CLI simulado tipo `helm`.
 
 ## MVP actual
 
