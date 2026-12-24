@@ -1,0 +1,34 @@
+{
+  "id": "challenges-03",
+  "title": "Bajar el ambiente de staging",
+  "description": "Staging ya cumplió su función. Desmantelalo entero — incluyendo un recurso que nadie había importado todavía.",
+  "initialState": {
+    "resources": {
+      "instance.staging-web": {
+        "type": "instance",
+        "name": "staging-web",
+        "attributes": { "size": "small" },
+        "status": "applied",
+        "desiredAttributes": { "size": "small" }
+      },
+      "database.staging": {
+        "type": "database",
+        "name": "staging",
+        "attributes": { "size": "small" },
+        "status": "unmanaged",
+        "desiredAttributes": { "size": "small" }
+      }
+    }
+  },
+  "objectives": [
+    { "description": "instance.staging-web ya no existe", "check": { "type": "resourceNotExists", "name": "instance.staging-web" } },
+    { "description": "database.staging ya no existe", "check": { "type": "resourceNotExists", "name": "database.staging" } }
+  ],
+  "hints": [
+    "iac destroy instance.staging-web",
+    "database.staging es unmanaged — no se puede destruir directamente",
+    "iac import database.staging",
+    "iac destroy database.staging"
+  ],
+  "maxCommands": 3
+}

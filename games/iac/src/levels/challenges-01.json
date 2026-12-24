@@ -1,0 +1,36 @@
+{
+  "id": "challenges-01",
+  "title": "Auditoría heredada",
+  "description": "Heredaste esta infraestructura de otro equipo: hay un recurso por crear, uno con drift, y uno que nadie declaró jamás. Poné todo en orden.",
+  "initialState": {
+    "resources": {
+      "instance.api": {
+        "type": "instance",
+        "name": "api",
+        "attributes": {},
+        "status": "planned",
+        "desiredAttributes": { "size": "medium", "region": "us-east" }
+      },
+      "storage.assets": {
+        "type": "storage",
+        "name": "assets",
+        "attributes": { "region": "us-west" },
+        "status": "drifted",
+        "desiredAttributes": { "region": "us-east" }
+      },
+      "database.legacy": {
+        "type": "database",
+        "name": "legacy",
+        "attributes": { "size": "small" },
+        "status": "unmanaged",
+        "desiredAttributes": { "size": "small" }
+      }
+    }
+  },
+  "objectives": [
+    { "description": "instance.api y storage.assets están sincronizados", "check": { "type": "allSynced" } },
+    { "description": "database.legacy está bajo control", "check": { "type": "resourceStatus", "name": "database.legacy", "status": "applied" } }
+  ],
+  "hints": ["iac plan", "iac apply", "iac import database.legacy"],
+  "maxCommands": 2
+}

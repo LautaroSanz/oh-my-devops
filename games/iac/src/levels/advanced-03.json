@@ -1,0 +1,33 @@
+{
+  "id": "advanced-03",
+  "title": "Organizar por módulos",
+  "description": "Frontend y backend son módulos separados. El módulo backend ya está sincronizado — dejalo así y sincronizá sólo el frontend.",
+  "initialState": {
+    "resources": {
+      "instance.web": {
+        "type": "instance",
+        "name": "web",
+        "attributes": {},
+        "status": "planned",
+        "desiredAttributes": { "size": "small" },
+        "module": "frontend"
+      },
+      "database.legacy": {
+        "type": "database",
+        "name": "legacy",
+        "attributes": { "size": "small" },
+        "status": "applied",
+        "desiredAttributes": { "size": "small" },
+        "module": "backend"
+      }
+    }
+  },
+  "objectives": [
+    { "description": "El módulo frontend está sincronizado", "check": { "type": "moduleSynced", "module": "frontend" } }
+  ],
+  "hints": [
+    "iac state --module frontend para ver sólo ese módulo",
+    "iac apply"
+  ],
+  "maxCommands": 1
+}

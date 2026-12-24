@@ -1,0 +1,39 @@
+{
+  "id": "advanced-09",
+  "title": "Todo junto",
+  "description": "Una variable valida el tamaño, una dependencia ordena el import antes del apply, y un módulo agrupa todo el conjunto. Cerrá el círculo.",
+  "initialState": {
+    "resources": {
+      "network.vpc": {
+        "type": "network",
+        "name": "vpc",
+        "attributes": { "cidr": "10.0.0.0/16" },
+        "status": "unmanaged",
+        "desiredAttributes": { "cidr": "10.0.0.0/16" },
+        "module": "infra"
+      },
+      "instance.web": {
+        "type": "instance",
+        "name": "web",
+        "attributes": {},
+        "status": "planned",
+        "desiredAttributes": { "size": "${var.size}" },
+        "dependsOn": ["network.vpc"],
+        "module": "infra"
+      }
+    },
+    "variables": {
+      "size": { "value": "small", "allowedValues": ["small", "large"] }
+    }
+  },
+  "objectives": [
+    { "description": "size vale \"large\"", "check": { "type": "variableEquals", "name": "size", "value": "large" } },
+    { "description": "El módulo infra está sincronizado", "check": { "type": "moduleSynced", "module": "infra" } }
+  ],
+  "hints": [
+    "iac var set size large",
+    "iac import network.vpc",
+    "iac apply"
+  ],
+  "maxCommands": 3
+}

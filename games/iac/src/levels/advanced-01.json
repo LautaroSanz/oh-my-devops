@@ -1,0 +1,34 @@
+{
+  "id": "advanced-01",
+  "title": "Orden de dependencias",
+  "description": "instance.web depende de network.vpc. Borrarlos en el orden equivocado va a fallar.",
+  "initialState": {
+    "resources": {
+      "network.vpc": {
+        "type": "network",
+        "name": "vpc",
+        "attributes": { "cidr": "10.0.0.0/16" },
+        "status": "applied",
+        "desiredAttributes": { "cidr": "10.0.0.0/16" }
+      },
+      "instance.web": {
+        "type": "instance",
+        "name": "web",
+        "attributes": { "size": "small" },
+        "status": "applied",
+        "desiredAttributes": { "size": "small" },
+        "dependsOn": ["network.vpc"]
+      }
+    }
+  },
+  "objectives": [
+    { "description": "network.vpc ya no existe", "check": { "type": "resourceNotExists", "name": "network.vpc" } },
+    { "description": "instance.web ya no existe", "check": { "type": "resourceNotExists", "name": "instance.web" } }
+  ],
+  "hints": [
+    "iac destroy network.vpc va a fallar mientras instance.web dependa de él",
+    "iac destroy instance.web",
+    "iac destroy network.vpc"
+  ],
+  "maxCommands": 2
+}

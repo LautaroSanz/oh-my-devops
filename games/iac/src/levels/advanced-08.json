@@ -1,0 +1,27 @@
+{
+  "id": "advanced-08",
+  "title": "Bloqueo de estado",
+  "description": "Alguien dejó el estado bloqueado tras una ejecución interrumpida. Liberalo para poder aplicar los cambios.",
+  "initialState": {
+    "resources": {
+      "instance.web": {
+        "type": "instance",
+        "name": "web",
+        "attributes": {},
+        "status": "planned",
+        "desiredAttributes": { "size": "small" }
+      }
+    },
+    "lock": { "holder": "ci-pipeline" }
+  },
+  "objectives": [
+    { "description": "Todos los recursos están sincronizados", "check": { "type": "allSynced" } }
+  ],
+  "hints": [
+    "iac apply va a fallar mientras el estado esté bloqueado",
+    "iac state unlock va a fallar: el lock es de otra persona",
+    "iac state unlock --force",
+    "iac apply"
+  ],
+  "maxCommands": 2
+}

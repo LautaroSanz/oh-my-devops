@@ -1,0 +1,30 @@
+{
+  "id": "advanced-06",
+  "title": "Cambiar de workspace",
+  "description": "El workspace \"prod\" ya existe con su propio estado, separado del que estás viendo ahora. Cambiate ahí y aplicá lo que falta.",
+  "initialState": {
+    "resources": {},
+    "currentWorkspace": "default",
+    "workspaces": {
+      "prod": {
+        "instance.web": {
+          "type": "instance",
+          "name": "web",
+          "attributes": {},
+          "status": "planned",
+          "desiredAttributes": { "size": "small" }
+        }
+      }
+    }
+  },
+  "objectives": [
+    { "description": "Estás en el workspace \"prod\"", "check": { "type": "workspaceIs", "name": "prod" } },
+    { "description": "instance.web está aplicado", "check": { "type": "resourceStatus", "name": "instance.web", "status": "applied" } }
+  ],
+  "hints": [
+    "iac workspace list",
+    "iac workspace select prod",
+    "iac apply"
+  ],
+  "maxCommands": 2
+}

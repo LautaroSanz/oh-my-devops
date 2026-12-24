@@ -1,0 +1,33 @@
+{
+  "id": "advanced-02",
+  "title": "Depender de lo importado",
+  "description": "instance.web depende de network.vpc, y todavía nadie declaró esa red. No podés aplicar hasta resolver la dependencia.",
+  "initialState": {
+    "resources": {
+      "network.vpc": {
+        "type": "network",
+        "name": "vpc",
+        "attributes": { "cidr": "10.0.0.0/16" },
+        "status": "unmanaged",
+        "desiredAttributes": { "cidr": "10.0.0.0/16" }
+      },
+      "instance.web": {
+        "type": "instance",
+        "name": "web",
+        "attributes": {},
+        "status": "planned",
+        "desiredAttributes": { "size": "small" },
+        "dependsOn": ["network.vpc"]
+      }
+    }
+  },
+  "objectives": [
+    { "description": "Todos los recursos están sincronizados", "check": { "type": "allSynced" } }
+  ],
+  "hints": [
+    "iac apply va a fallar: la dependencia todavía es unmanaged",
+    "iac import network.vpc",
+    "iac apply"
+  ],
+  "maxCommands": 2
+}

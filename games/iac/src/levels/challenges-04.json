@@ -1,0 +1,44 @@
+{
+  "id": "challenges-04",
+  "title": "Migración completa",
+  "description": "El último empujón: crear lo que falta, corregir el drift, adoptar lo que nadie trackeaba, y dar de baja lo que ya no se usa.",
+  "initialState": {
+    "resources": {
+      "instance.api": {
+        "type": "instance",
+        "name": "api",
+        "attributes": {},
+        "status": "planned",
+        "desiredAttributes": { "size": "medium", "region": "us-east" }
+      },
+      "storage.backups": {
+        "type": "storage",
+        "name": "backups",
+        "attributes": { "region": "us-west" },
+        "status": "drifted",
+        "desiredAttributes": { "region": "us-east" }
+      },
+      "network.legacy": {
+        "type": "network",
+        "name": "legacy",
+        "attributes": { "cidr": "10.0.0.0/16" },
+        "status": "unmanaged",
+        "desiredAttributes": { "cidr": "10.0.0.0/16" }
+      },
+      "database.deprecated": {
+        "type": "database",
+        "name": "deprecated",
+        "attributes": { "size": "small" },
+        "status": "applied",
+        "desiredAttributes": { "size": "small" }
+      }
+    }
+  },
+  "objectives": [
+    { "description": "instance.api y storage.backups están sincronizados", "check": { "type": "allSynced" } },
+    { "description": "network.legacy está bajo control", "check": { "type": "resourceStatus", "name": "network.legacy", "status": "applied" } },
+    { "description": "database.deprecated ya no existe", "check": { "type": "resourceNotExists", "name": "database.deprecated" } }
+  ],
+  "hints": ["iac plan", "iac apply", "iac import network.legacy", "iac destroy database.deprecated"],
+  "maxCommands": 3
+}
